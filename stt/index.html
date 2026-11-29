@@ -2,133 +2,794 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Space Travel &amp; Transport — démos</title>
-<meta name="description" content="Space Travel &amp; Transport : l'Observation des étoiles, la présentation du jeu, Véhicules cyber et Infinity Network City en vol libre, dans le navigateur.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Space Travel &amp; Transport — les démos</title>
+<meta id="desc" name="description" content="Les démos de Space Travel &amp; Transport : Observation des étoiles, la présentation, Véhicules cyber et Infinity Network City en vol libre.">
+<meta name="theme-color" content="#0b1220">
+<meta name="color-scheme" content="dark light">
+<!-- Page des démos Space Travel & Transport : le design du lanceur du jeu (mcgivrer/stt, apps/lanceur) sans le jeu lui-même :
+     fenêtres à coins ambre, fenêtre de détail au survol, fond d'étoiles animé, langues FR/EN/ES/DE et thème clair/sombre/système.
+     CSS et JS en ligne (convention du blog) ; polices JetBrains Mono et Barlow Condensed servies depuis polices/ (licence OFL). -->
+<script>(function () {
+  var c = 'systeme', d = document.documentElement;
+  try { var s = localStorage.getItem('csblog.stt.theme'); if (s === 'clair' || s === 'sombre') c = s; } catch (e) {}
+  d.dataset.choix = c;
+  d.dataset.theme = c === 'clair' || (c === 'systeme' && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+})();</script>
+<link rel="preload" href="polices/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="polices/jetbrains-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{--bg:#0b1220;--panel:#0f1a30;--line:#25375c;--ink:#e8edf5;--muted:#a9b6d0;--amber:#ffb454;--cyan:#5eead4;color-scheme:dark}
-*{box-sizing:border-box}
-html{background:radial-gradient(60rem 30rem at 85% -10%,rgba(94,234,212,.08),transparent 60%),radial-gradient(50rem 26rem at 0% 0%,rgba(255,180,84,.06),transparent 55%),var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;scrollbar-width:thin;scrollbar-color:var(--line) var(--bg)}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
-main{width:min(1240px,100%)}
-header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px 24px;margin-bottom:26px}
-h1{margin:0 0 4px;font:800 clamp(1.6rem,4vw,2.4rem)/1.1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.06em;text-transform:uppercase}
-h1 span{color:var(--amber)}
-p.sub{margin:0;color:var(--muted);max-width:60ch}
-/* sélecteur de langue : boutons carrés accolés, l'ambre marque la langue choisie (comme le lanceur du jeu) */
-.langs{display:flex;flex:none}
-.langs button{font:700 .72rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;min-width:2.8rem;min-height:2.4rem;padding:.55rem .5rem;margin-left:-1px;border:1px solid var(--line);border-radius:0;background:rgba(11,18,32,.5);color:#5d6f92;cursor:pointer}
-.langs button:first-child{margin-left:0}
-.langs button:hover,.langs button:focus-visible{color:var(--amber);border-color:var(--amber);position:relative;z-index:1;outline:none}
-.langs button[aria-pressed="true"]{color:#0b1220;background:var(--amber);border-color:var(--amber);position:relative;z-index:2}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
-a.card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);text-decoration:none;color:inherit;overflow:hidden;transition:border-color .2s,transform .2s,box-shadow .2s}
-a.card:hover,a.card:focus-visible{border-color:var(--amber);outline:none;transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.45)}
-a.card .pv{position:relative;aspect-ratio:16/9;background:#060a14;overflow:hidden}
-a.card .pv img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s}
-a.card:hover .pv img,a.card:focus-visible .pv img{transform:scale(1.05)}
-a.card .pv::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(15,26,48,.85),rgba(15,26,48,0) 45%)}
-a.card .tx{padding:14px 18px 18px}
-a.card b{display:block;color:var(--amber);font:700 .72rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
-a.card h2{margin:0 0 6px;font-size:1.15rem}
-a.card p{margin:0;color:var(--muted);font-size:.92rem}
-footer{margin-top:28px;font-size:.85rem;color:var(--muted)}
-footer a{color:var(--cyan)}
-@media (prefers-reduced-motion:reduce){a.card,a.card .pv img{transition:none}a.card:hover{transform:none}a.card:hover .pv img{transform:none}}
+  /* Lanceur STT — galerie : un produit par fenêtre, dessinée comme les fenêtres du jeu (cadre fin, coins ambre, bandeau
+     en petites capitales, JetBrains Mono, angles vifs) ; au survol (ou au focus, ou au toucher) l'image s'avance et une
+     fenêtre de détail monte par-dessus avec la description, quelques faits et les actions.
+     Couleurs du HUD du jeu et du kit du logo (docs/logo/README.md) ; JetBrains Mono (fenêtres) et Barlow Condensed (grands
+     titres) sont celles du jeu, servies ici pour marcher hors ligne ; texte courant dans la police du système. */
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-style: normal; font-display: swap;
+    src: url("polices/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: swap;
+    src: url("polices/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; font-display: swap;
+    src: url("polices/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: normal; font-display: swap;
+    src: url("polices/barlow-condensed-latin-800-normal.woff2") format("woff2"); }
+  :root {
+    --nuit: #0b1220;      /* fond */
+    --coque: #0f1a30;     /* tuile, panneaux */
+    --trait: #25375c;     /* filets (--line du jeu) */
+    --encre: #e8edf5;     /* texte */
+    --brume: #a9b6d0;     /* texte secondaire */
+    --brume-2: #5d6f92;   /* petites capitales des bandeaux (--muted-2 du jeu) */
+    --cyan: #5eead4;      /* état « sur cet appareil », focus */
+    --ambre: #ffb454;     /* action principale, traînée */
+    --sur-ambre: #0b1220; /* texte sur fond ambre */
+    --voile: rgba(11, 18, 32, .5);   /* fond des boutons carrés */
+    --tuile-fond: rgba(15, 26, 48, .94);   /* fond des fenêtres-vignettes */
+    --titre: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --texte: system-ui, -apple-system, "Segoe UI", Roboto, "Inter", sans-serif;
+    --marge: clamp(1rem, 3.5vw, 2.75rem);
+    --duree: .26s;
+    /* les coins ambre des fenêtres du jeu (--stt-corners de sources/src/css/main.css) : quatre équerres dessinées en fond */
+    --coin: 14px; --coin-w: 1.5px;
+    --coins: linear-gradient(var(--ambre), var(--ambre)) 0 0 / var(--coin) var(--coin-w) no-repeat border-box,
+             linear-gradient(var(--ambre), var(--ambre)) 0 0 / var(--coin-w) var(--coin) no-repeat border-box,
+             linear-gradient(var(--ambre), var(--ambre)) 100% 0 / var(--coin) var(--coin-w) no-repeat border-box,
+             linear-gradient(var(--ambre), var(--ambre)) 100% 0 / var(--coin-w) var(--coin) no-repeat border-box,
+             linear-gradient(var(--ambre), var(--ambre)) 0 100% / var(--coin) var(--coin-w) no-repeat border-box,
+             linear-gradient(var(--ambre), var(--ambre)) 0 100% / var(--coin-w) var(--coin) no-repeat border-box,
+             linear-gradient(var(--ambre), var(--ambre)) 100% 100% / var(--coin) var(--coin-w) no-repeat border-box,
+             linear-gradient(var(--ambre), var(--ambre)) 100% 100% / var(--coin-w) var(--coin) no-repeat border-box;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { color: var(--encre); font: 1rem/1.5 var(--texte); -webkit-text-size-adjust: 100%;
+    background: radial-gradient(80rem 40rem at 85% -10%, rgba(94, 234, 212, .07), transparent 60%),
+                radial-gradient(60rem 30rem at 0% 0%, rgba(255, 180, 84, .05), transparent 55%), var(--nuit); }
+  body { margin: 0; min-height: 100vh; }
+  /* le fond animé (fond.js) : étoiles et nébuleuses, derrière toute la page */
+  .fond { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.8s ease; }
+  .fond.pret { opacity: 1; }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  /* ── barre du haut ── */
+  .barre { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: calc(1.1rem + env(safe-area-inset-top)) var(--marge) .6rem; }
+  .barre h1 { margin: 0 auto 0 0; }
+  .barre h1 img { width: clamp(11rem, 22vw, 15.5rem); }
+  /* le sélecteur de langue : les quatre du jeu, boutons carrés accolés comme ceux de l'écran-titre du jeu ; l'ambre marque la langue choisie */
+  .langues, .themes { display: flex; align-items: center; }
+  .langues button, .themes button { font: 700 .6875rem/1 var(--mono); letter-spacing: .1em; min-width: 2.7rem; min-height: 2.4rem; padding: .55rem .5rem; margin-left: -1px;
+    border: 1px solid var(--trait); border-radius: 0; background: var(--voile); color: var(--brume-2); cursor: pointer; }
+  .langues button:first-child, .themes button:first-child { margin-left: 0; }
+  .langues button:hover, .themes button:hover { color: var(--ambre); border-color: var(--ambre); position: relative; z-index: 1; }
+  .langues button[aria-pressed="true"], .themes button[aria-pressed="true"] { color: var(--sur-ambre); background: var(--ambre); border-color: var(--ambre); position: relative; z-index: 2; }
+  /* ── boutons : ceux des fenêtres du jeu (angles vifs, JetBrains Mono, trait fin ; l'ambre pour l'action principale) ── */
+  .bouton { font: 700 .8125rem/1 var(--mono); letter-spacing: .02em; border-radius: 0; padding: .7rem 1.05rem;
+    border: 1px solid transparent; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+    justify-content: center; min-height: 2.6rem; white-space: nowrap; }
+  .bouton-principal { background: var(--ambre); color: var(--sur-ambre); border-color: var(--ambre); }
+  .bouton-principal:hover { background: #ffc677; border-color: #ffc677; }
+  .bouton-clair { background: transparent; color: var(--encre); border-color: var(--trait); }
+  .bouton-clair:hover { border-color: var(--ambre); color: var(--ambre); }
+  .bouton-discret { background: none; color: var(--cyan); padding-left: .2rem; padding-right: .2rem; min-height: 2.6rem;
+    font: 500 .75rem/1.2 var(--mono); text-decoration: underline; text-underline-offset: .3em;
+    text-decoration-color: rgba(94, 234, 212, .45); }
+  .bouton-discret:hover { text-decoration-color: var(--cyan); }
+  .bouton[aria-disabled="true"], .bouton:disabled { opacity: .45; pointer-events: none; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; }
+  /* ── galerie : une fenêtre du jeu par produit ──
+     Cadre fin (--trait), coins ambre dessinés en fond (--coins, comme --stt-corners du jeu), voile cyan qui s'éteint vers le
+     bas, fond bleu nuit. Bandeau en petites capitales espacées (genre en ambre, « ● sur cet appareil » en cyan, comme le
+     « ● en ligne » du HUD), vue encadrée, nom en JetBrains Mono. */
+  .galerie { list-style: none; margin: 0; padding: 0 var(--marge);
+    display: grid; gap: clamp(.6rem, 1.2vw, 1rem); grid-template-columns: minmax(0, 1fr); grid-auto-flow: dense; }
+  .tuile { position: relative; display: flex; flex-direction: column; overflow: hidden; isolation: isolate; container-type: inline-size;
+    border: 1px solid var(--trait); border-radius: 0;
+    background: var(--coins), linear-gradient(180deg, rgba(94, 234, 212, .05), transparent 60%), var(--tuile-fond);
+    aspect-ratio: 1 / 1.04; min-height: 17.5rem;   /* presque carrée : la fenêtre de détail a la place de tout dire */
+    transition: border-color var(--duree) ease, box-shadow var(--duree) ease; }
+  /* une colonne : la vedette est haute */
+  /* deux colonnes : la vedette prend toute la largeur, avec sa propre proportion (sans elle, ses deux rangées n'ont rien
+     à contenir et elle s'écrase sous les vignettes) ; trois et quatre colonnes : elle tient deux colonnes sur deux rangées,
+     à côté des deux premières vignettes */
+  @media (min-width: 42.01rem) {
+    .galerie { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 64rem) {
+    .galerie { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  /* le bandeau : genre à gauche, état à droite */
+  .tuile-barre { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .62rem .85rem .5rem;
+    font: 500 .6875rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--brume-2); }
+  .tuile-genre { color: var(--ambre); }
+  .tuile-barre, .tuile-legende { transition: opacity var(--duree) ease; }
+  /* la vue : l'image dans un cadre fin, un léger voile pour que le panneau de détail se lise */
+  .tuile-vue { position: relative; flex: 1 1 0; min-height: 0; margin: 0 .85rem; overflow: hidden; background: var(--nuit);
+    box-shadow: 0 0 0 1px rgba(37, 55, 92, .9); }
+  .tuile-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0;
+    transition: transform .6s cubic-bezier(.2, .7, .2, 1), filter var(--duree) ease; filter: saturate(.9) brightness(.92); }
+  .tuile-vue::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(0deg, rgba(11, 18, 32, .55) 0%, rgba(11, 18, 32, 0) 35%); }
+  /* le nom, sous la vue */
+  .tuile-legende { padding: .7rem .85rem .85rem; pointer-events: none; }
+  .tuile-nom { display: block; font: 700 clamp(.9rem, 4.7cqi, 1.1rem)/1.2 var(--mono); letter-spacing: 0; text-wrap: balance; }
+  /* le nom du jeu tient sur une ligne à toutes les largeurs : sa taille suit celle de la vignette (cqi) */
+  /* la fenêtre de détail, par-dessus l'image : même fenêtre que celles du jeu (cadre fin, coins ambre, nom en ambre) */
+  .panneau { position: absolute; z-index: 2; inset: .5rem; overflow: auto; display: flex; flex-direction: column; justify-content: flex-end;
+    padding: .85rem 1rem .75rem; border: 1px solid var(--trait); border-radius: 0;
+    background: var(--coins), linear-gradient(180deg, rgba(94, 234, 212, .04), transparent 60%), rgba(11, 18, 32, .16);   /* quasi transparent : on voit l'image à travers */
+    backdrop-filter: blur(3px) brightness(.68) saturate(1.1); -webkit-backdrop-filter: blur(3px) brightness(.68) saturate(1.1);   /* un voile sombre sur ce qui est derrière, pour que le texte se lise */
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 12px rgba(0, 0, 0, .55);
+    opacity: 0; transform: translateY(1rem); visibility: hidden;
+    transition: opacity var(--duree) ease, transform var(--duree) ease, visibility 0s linear var(--duree);
+    scrollbar-width: thin; scrollbar-color: var(--trait) transparent; }
+  .panneau-genre { margin: 0 0 .25rem; font: 500 .6875rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--brume-2); }
+  .panneau-nom { margin: 0 0 .45rem; font: 700 1.05rem/1.2 var(--mono); color: var(--ambre); }
+  .panneau-resume { margin: 0 0 .5rem; font-size: .875rem; line-height: 1.45; }
+  .panneau-infos { margin: 0 0 .5rem; padding: 0; list-style: none; font-size: .78125rem; line-height: 1.4; color: var(--brume); }
+  .panneau-infos li { padding-left: .9rem; position: relative; }
+  .panneau-infos li::before { content: ""; position: absolute; left: 0; top: .72em; width: .4rem; height: 1px; background: var(--ambre); }
+  .panneau .actions { margin-top: .5rem; }
+  .panneau .bouton { min-height: 2.4rem; padding-top: .55rem; padding-bottom: .55rem; }
+  /* survol, focus clavier, toucher : le cadre passe à l'ambre, l'image s'avance, la fenêtre de détail monte */
+  .tuile:hover, .tuile:focus-within, .tuile.ouverte { border-color: var(--ambre); box-shadow: 0 0 0 1px rgba(255, 180, 84, .25), 0 14px 34px rgba(0, 0, 0, .45); }
+  .tuile:hover .tuile-image, .tuile:focus-within .tuile-image, .tuile.ouverte .tuile-image { transform: scale(1.05); filter: saturate(1.1) brightness(1); }
+  /* le bandeau et le nom s'effacent : la fenêtre de détail, presque transparente, les redit et ils transparaîtraient en double */
+  .tuile:hover .tuile-barre, .tuile:focus-within .tuile-barre, .tuile.ouverte .tuile-barre,
+  .tuile:hover .tuile-legende, .tuile:focus-within .tuile-legende, .tuile.ouverte .tuile-legende { opacity: 0; }
+  .tuile:hover .panneau, .tuile:focus-within .panneau, .tuile.ouverte .panneau {
+    opacity: 1; transform: none; visibility: visible; transition: opacity var(--duree) ease, transform var(--duree) ease, visibility 0s; }
+  /* un appui (ou un clic) sur l'image ouvre ou ferme le panneau : indispensable sur écran tactile, et au clic il reste
+     ouvert quand la souris s'en va ; le survol « collant » des mobiles est neutralisé */
+  .tuile-toucher { position: absolute; inset: 0; z-index: 0; width: 100%; border: 0; padding: 0; background: none; cursor: pointer; }
+  .tuile-toucher:focus-visible { outline-offset: -3px; }
+  @media (hover: none), (pointer: coarse) {
+    .tuile:hover:not(.ouverte):not(:focus-within) { border-color: var(--trait); box-shadow: none; }
+    .tuile:hover:not(.ouverte):not(:focus-within) .panneau { opacity: 0; visibility: hidden; transform: translateY(1rem); }
+    .tuile:hover:not(.ouverte):not(:focus-within) .tuile-image { transform: none; filter: saturate(.9) brightness(.92); }
+    .tuile:hover:not(.ouverte):not(:focus-within) .tuile-barre, .tuile:hover:not(.ouverte):not(:focus-within) .tuile-legende { opacity: 1; }
+  }
+  /* état : poids à télécharger, ou présence sur l'appareil (pastille cyan) */
+  /* la traînée du cargo sur l'orbite du logo, par-dessus l'image du jeu : le seul mouvement non demandé de la page */
+  @media (prefers-reduced-motion: reduce) {
+    .tuile, .tuile-image, .panneau { transition: none; }
+    .tuile:hover .tuile-image, .tuile:focus-within .tuile-image, .tuile.ouverte .tuile-image { transform: none; }
+    .panneau { transform: none; }
+  }
+  /* ── pied ── */
+  .pied { padding: 2.25rem var(--marge) calc(2.5rem + env(safe-area-inset-bottom)); max-width: 72rem; color: var(--brume); font-size: .9375rem; }
+  .pied > p { margin: 0 0 1rem; }
+  .pied .credit { margin: 2rem 0 0; font: 400 .75rem/1.5 var(--mono); letter-spacing: .04em; color: var(--brume-2); }
+  .pied .credit a { text-decoration-color: var(--trait); text-underline-offset: .2em; }
+  .pied .credit a:hover { color: var(--ambre); text-decoration-color: var(--ambre); }
+  /* ── bulle d'aide à l'installation (Safari, Firefox : pas d'invite programmable) ── */
+  /* ── écrans étroits : une colonne, la vedette garde sa double hauteur ── */
+  @media (max-width: 42rem) {
+    .tuile { aspect-ratio: 1 / .92; }
+  }
+  /* ── ouverture animée (fond.js, ouverture() de lanceur.js) ──
+     Jouée seulement quand <html> porte « ouverture » (décidé dans le <head> : pas de réduction d'animations, pas de
+     ?capture, pas d'automatisation). Le logo, le titre en grand et la jaquette du jeu apparaissent sur le fond d'étoiles,
+     puis s'effacent ; « revele » lance alors l'apparition des vignettes, une à une. */
+  /* la traînée du cargo part quand la galerie apparaît */
+  /* téléphone couché (peu de hauteur) : le logo et le titre à gauche, l'affiche portrait à droite */
+  /* la galerie qui se découvre : l'en-tête, puis chaque vignette (la vedette d'abord), avec un petit décalage */
+  @media (prefers-reduced-motion: reduce) {
+    .fond { transition: none; }
+  }
+  /* ascenseur aux couleurs du jeu : rail sombre, curseur bleu-nuit des filets, ambre au survol */
+  html { scrollbar-width: thin; scrollbar-color: var(--trait) var(--nuit); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--nuit); }
+  ::-webkit-scrollbar-thumb { background: var(--trait); border: 2px solid var(--nuit); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--ambre); }
+  ::-webkit-scrollbar-corner { background: var(--nuit); }
+  /* « Installer l'appli » : même largeur dans les quatre langues (le texte le plus long, en espagnol, fait 22 signes, plus l’espacement des lettres) */
+  /* ── sélecteur de thème : trois boutons carrés à icône (clair, sombre, système), comme ceux des langues ── */
+  .themes button { display: grid; place-items: center; min-width: 2.4rem; padding: .45rem; }
+  .themes svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .pour-clair { display: none; }
+  html[data-theme="light"] .barre .pour-clair { display: block; }
+  html[data-theme="light"] .barre .pour-sombre { display: none; }
+  /* ── thème clair : la page et les cadres des vignettes prennent le jour (gris très clair) ; la fenêtre de détail, posée sur l'image,
+     et l'écran d'ouverture gardent la palette sombre du jeu ── */
+  html[data-theme="light"] {
+    --nuit: #eef2f8; --coque: #ffffff; --trait: #b4c0d6; --encre: #14203a; --brume: #3d4e6e; --brume-2: #5b6c8c;
+    --cyan: #0b7f72; --ambre: #c97400; --sur-ambre: #ffffff; --voile: rgba(255, 255, 255, .6); --tuile-fond: #f5f7fa;
+    color-scheme: light;
+  }
+  html[data-theme="light"] {
+    background: radial-gradient(80rem 40rem at 85% -10%, rgba(11, 127, 114, .10), transparent 60%),
+                radial-gradient(60rem 30rem at 0% 0%, rgba(201, 116, 0, .08), transparent 55%), var(--nuit);
+  }
+  html[data-theme="light"] .fond { display: none; }
+  html[data-theme="light"] .tuile { box-shadow: 0 8px 24px rgba(20, 32, 58, .18); }
+  html[data-theme="light"] .tuile:hover, html[data-theme="light"] .tuile:focus-within, html[data-theme="light"] .tuile.ouverte { box-shadow: 0 0 0 1px rgba(255, 180, 84, .25), 0 14px 34px rgba(20, 32, 58, .3); }
+  html[data-theme="light"] .panneau { background: var(--coins), linear-gradient(180deg, rgba(94, 234, 212, .04), transparent 60%), rgba(11, 18, 32, .5); }
+  /* sur un cadre clair, la fenêtre de détail a besoin d'un voile plus net pour se lire */
+
+  /* ── page des démos du blog : en-tête, introduction et pied ── */
+  .barre h1 img{ width:clamp(11rem, 22vw, 15.5rem); }
+  .intro{ margin:.25rem var(--marge) 1.25rem; color:var(--brume); }
+  .tuile-image{ object-position:center; }
+  .tuile-taille{ margin:0; font:400 .75rem/1.4 var(--mono); color:var(--brume); }
+  .pied .credit a{ color:inherit; }
+  .pied .liens{ margin:0 0 .4rem; font-size:.9375rem; }
+  .pied .liens a{ color:var(--cyan); }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <div>
-      <h1>Space Travel <span>&amp;</span> Transport</h1>
-      <p class="sub" data-i18n="sub">Un univers procédural de voyages spatiaux, dans le navigateur. Quatre démos à ouvrir.</p>
-    </div>
-    <div class="langs" id="langs" role="group" aria-label="Langue"></div>
-  </header>
-  <div class="cards">
-    <a class="card" href="observation-des-etoiles.html">
-      <div class="pv"><img src="img/preview-ode.webp" width="640" height="360" alt="" loading="lazy"></div>
-      <div class="tx"><b data-i18n="kDemo">Démo</b><h2 data-i18n="odeT">Observation des étoiles</h2>
-      <p data-i18n="odeD">Une caméra automatique visite l'univers : systèmes, vaisseaux, escales, combats, plongée vers une planète. Aucune action requise ; le bouton SHOTS permet de choisir un plan.</p></div>
-    </a>
-    <a class="card" href="presentation.html">
-      <div class="pv"><img src="img/preview-presentation.webp" width="640" height="360" alt="" loading="lazy"></div>
-      <div class="tx"><b data-i18n="kPres">Présentation</b><h2 data-i18n="presT">Voyage spatial</h2>
-      <p data-i18n="presD">Le jeu en diaporama, sur un fond de cinéma temps réel de l'univers.</p></div>
-    </a>
-    <a class="card" href="cyber-cars.html">
-      <div class="pv"><img src="img/preview-cyber.webp" width="640" height="360" alt="" loading="lazy"></div>
-      <div class="tx"><b data-i18n="kDemo">Démo</b><h2 data-i18n="cyberT">Véhicules cyber</h2>
-      <p data-i18n="cyberD">L'éditeur de véhicules (voiture, moto, camion, bus) et Infinity Network City, où l'on envoie le véhicule rouler : météo, piétons, son et musique, mode photo. Un seul fichier, hors ligne.</p></div>
-    </a>
-    <a class="card" href="inc-demo.html">
-      <div class="pv"><img src="img/preview-vol-libre.webp" width="640" height="360" alt="" loading="lazy"></div>
-      <div class="tx"><b data-i18n="kDemo">Démo</b><h2 data-i18n="incT">Infinity Network City — vol libre</h2>
-      <p data-i18n="incD">Prenez la caméra au clavier, à la souris ou à la manette : la ville de nuit se construit autour de vous, sans limite. Un seul fichier, hors ligne.</p></div>
-    </a>
+
+<canvas class="fond" id="fond" aria-hidden="true"></canvas>
+
+<header class="barre">
+  <h1><img class="pour-sombre" src="img/stt-logo-horizontal-dark.svg" alt="Space Travel &amp; Transport" width="622" height="106"><img class="pour-clair" src="img/stt-logo-horizontal-light.svg" alt="" width="622" height="106"></h1>
+  <div class="themes" id="themes" role="group" aria-label="Thème">
+    <button type="button" data-theme-choix="clair" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M5.3 18.7l1.9-1.9M16.8 7.2l1.9-1.9"/></svg></button>
+    <button type="button" data-theme-choix="sombre" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+    <button type="button" data-theme-choix="systeme" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1"/><path d="M8.5 20h7M12 16.5V20"/></svg></button>
   </div>
-  <footer><span data-i18n="foot">Pages lourdes (1 à 11 Mo) : un navigateur récent avec WebGL 2 est nécessaire.</span> <span data-i18n="code">Code et jeu :</span> <a href="https://github.com/mcgivrer/stt">github.com/mcgivrer/stt</a> · <a href="../" data-i18n="back">retour au blog</a></footer>
+  <div class="langues" id="langues" role="group" aria-label="Langue"></div>
+</header>
+
+<main>
+  <p class="intro" id="intro">Quatre démos de Space Travel &amp; Transport, dans le navigateur. Survolez une image pour en savoir plus.</p>
+  <ul class="galerie" id="galerie" aria-label="Les démos"></ul>
 </main>
+
+<footer class="pied">
+  <p class="liens"><span data-i18n="foot">Pages lourdes (1 à 11 Mo) : un navigateur récent avec WebGL 2 est nécessaire.</span></p>
+  <p class="liens"><span data-i18n="code">Le jeu et son code :</span> <a href="https://github.com/mcgivrer/stt">github.com/mcgivrer/stt</a> · <a href="../" data-i18n="back">retour au blog</a></p>
+  <p class="credit">© 2026 Frédéric Delorme – McG Games Interactive</p>
+</footer>
+
+<template id="modele-tuile">
+  <li class="tuile">
+    <div class="tuile-barre" aria-hidden="true"><span class="tuile-genre"></span></div>
+    <div class="tuile-vue">
+      <img class="tuile-image" alt="" width="640" height="360" loading="lazy">
+      <button class="tuile-toucher" type="button" aria-expanded="false"></button>
+    </div>
+    <div class="tuile-legende" aria-hidden="true"><span class="tuile-nom"></span></div>
+    <div class="panneau">
+      <p class="panneau-genre"></p>
+      <h2 class="panneau-nom"></h2>
+      <p class="panneau-resume"></p>
+      <ul class="panneau-infos"></ul>
+      <p class="tuile-taille"></p>
+      <div class="actions"><a class="bouton bouton-principal" href="#"></a></div>
+    </div>
+  </li>
+</template>
+
 <script>
-/* langues : celles du jeu (français, anglais, espagnol, allemand) ; ?lang=, puis le choix gardé, puis le navigateur, sinon le français */
+/* Lanceur STT — fond animé : des étoiles à trois profondeurs qui dérivent et scintillent, deux nébuleuses (bruit fractal
+   teinté aux couleurs du jeu) qui se croisent lentement, une étoile filante de temps en temps. Dessiné en 2D sur un canvas
+   fixe derrière la page, sans dépendance ni ressource externe (marche hors ligne). Une seule image fixe quand l'utilisateur
+   demande moins d'animations (prefers-reduced-motion) ; arrêt quand l'onglet est caché. */
 (function () {
-  var T = {
-    fr: { title: "Space Travel & Transport — démos", desc: "Space Travel & Transport : l'Observation des étoiles, la présentation du jeu, Véhicules cyber et Infinity Network City en vol libre, dans le navigateur.",
-      group: "Langue", sub: "Un univers procédural de voyages spatiaux, dans le navigateur. Quatre démos à ouvrir.", kDemo: "Démo", kPres: "Présentation",
-      odeT: "Observation des étoiles", odeD: "Une caméra automatique visite l'univers : systèmes, vaisseaux, escales, combats, plongée vers une planète. Aucune action requise ; le bouton SHOTS permet de choisir un plan.",
-      presT: "Voyage spatial", presD: "Le jeu en diaporama, sur un fond de cinéma temps réel de l'univers.",
-      incT: "Infinity Network City — vol libre", incD: "Prenez la caméra au clavier, à la souris ou à la manette : la ville de nuit se construit autour de vous, sans limite. Un seul fichier, hors ligne.",
-      cyberT: "Véhicules cyber", cyberD: "L'éditeur de véhicules (voiture, moto, camion, bus) et Infinity Network City, où l'on envoie le véhicule rouler : météo, piétons, son et musique, mode photo. Un seul fichier, hors ligne.",
-      foot: "Pages lourdes (1 à 11 Mo) : un navigateur récent avec WebGL 2 est nécessaire.", code: "Code et jeu :", back: "retour au blog" },
-    en: { title: "Space Travel & Transport — demos", desc: "Space Travel & Transport: Star Observation, the game presentation, Cyber Vehicles and Infinity Network City free flight, in your browser.",
-      group: "Language", sub: "A procedural universe of space travel, in your browser. Four demos to open.", kDemo: "Demo", kPres: "Presentation",
-      odeT: "Star Observation", odeD: "An automatic camera tours the universe: star systems, ships, stopovers, fights, a dive towards a planet. No input needed; the SHOTS button lets you pick a shot.",
-      presT: "Space Voyage", presD: "The game as a slide deck, played over a real-time cinematic of the universe.",
-      incT: "Infinity Network City — free flight", incD: "Take the camera with keyboard, mouse or gamepad: the night city builds itself around you, without limits. A single offline file.",
-      cyberT: "Cyber Vehicles", cyberD: "The vehicle editor (car, bike, truck, bus) and Infinity Network City, where you send the vehicle driving: weather, pedestrians, sound and music, photo mode. A single offline file.",
-      foot: "Heavy pages (1 to 11 MB): a recent browser with WebGL 2 is required.", code: "Code and game:", back: "back to the blog" },
-    es: { title: "Space Travel & Transport — demos", desc: "Space Travel & Transport: Observación de estrellas, la presentación del juego, Vehículos cyber e Infinity Network City en vuelo libre, en el navegador.",
-      group: "Idioma", sub: "Un universo procedural de viajes espaciales, en el navegador. Cuatro demos para abrir.", kDemo: "Demo", kPres: "Presentación",
-      odeT: "Observación de estrellas", odeD: "Una cámara automática recorre el universo: sistemas, naves, escalas, combates, inmersión hacia un planeta. No hace falta hacer nada; el botón SHOTS permite elegir un plano.",
-      presT: "Viaje espacial", presD: "El juego como presentación de diapositivas, sobre un fondo de cine en tiempo real del universo.",
-      incT: "Infinity Network City — vuelo libre", incD: "Toma la cámara con el teclado, el ratón o el mando: la ciudad nocturna se construye a tu alrededor, sin límites. Un solo archivo, sin conexión.",
-      cyberT: "Vehículos cyber", cyberD: "El editor de vehículos (coche, moto, camión, autobús) e Infinity Network City, donde se envía el vehículo a rodar: clima, peatones, sonido y música, modo foto. Un solo archivo, sin conexión.",
-      foot: "Páginas pesadas (1 a 11 MB): hace falta un navegador reciente con WebGL 2.", code: "Código y juego:", back: "volver al blog" },
-    de: { title: "Space Travel & Transport — Demos", desc: "Space Travel & Transport: Sternenbeobachtung, die Präsentation des Spiels, Cyber-Fahrzeuge und Infinity Network City im Freiflug, im Browser.",
-      group: "Sprache", sub: "Ein prozedurales Universum für Weltraumreisen, im Browser. Vier Demos zum Öffnen.", kDemo: "Demo", kPres: "Präsentation",
-      odeT: "Sternenbeobachtung", odeD: "Eine automatische Kamera durchstreift das Universum: Sternsysteme, Schiffe, Zwischenstopps, Kämpfe, Sinkflug auf einen Planeten. Keine Eingabe nötig; mit der Schaltfläche SHOTS wählt man eine Einstellung.",
-      presT: "Weltraumreise", presD: "Das Spiel als Diashow, vor einem Echtzeit-Film des Universums.",
-      incT: "Infinity Network City — Freiflug", incD: "Übernimm die Kamera mit Tastatur, Maus oder Gamepad: die nächtliche Stadt baut sich um dich herum auf, ohne Grenzen. Eine einzige Datei, offline.",
-      cyberT: "Cyber-Fahrzeuge", cyberD: "Der Fahrzeugeditor (Auto, Motorrad, Lkw, Bus) und Infinity Network City, in der man das Fahrzeug fahren lässt: Wetter, Fußgänger, Ton und Musik, Fotomodus. Eine einzige Datei, offline.",
-      foot: "Große Seiten (1 bis 11 MB): ein aktueller Browser mit WebGL 2 ist nötig.", code: "Code und Spiel:", back: "zurück zum Blog" }
-  };
-  var ORDER = ['fr', 'en', 'es', 'de'], KEY = 'csblog.stt.langue', lang = 'fr';
-  function pick() {
-    var q = new URLSearchParams(location.search).get('lang');
-    if (q && T[q]) return q;
-    try { var s = localStorage.getItem(KEY); if (s && T[s]) return s; } catch (e) {}
-    var n = navigator.languages || [navigator.language || 'fr'];
-    for (var i = 0; i < n.length; i++) { var c = String(n[i]).slice(0, 2).toLowerCase(); if (T[c]) return c; }
-    return 'fr';
+  'use strict';
+  const toile = document.getElementById('fond');
+  if (!toile || !toile.getContext) return;
+  const g = toile.getContext('2d');
+  const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tactile = matchMedia('(hover: none)').matches;
+  let L = 0, H = 0, dpr = 1;
+  const bas = document.createElement('canvas'), gb = bas.getContext('2d'), ECH = 0.4;      // nébuleuses : tampon à 40 % de la définition
+
+  /* hasard déterministe (mulberry32) : le même ciel à chaque ouverture */
+  function graine(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  /* bruit de valeur lissé, fractal (4 octaves) : sert de matière aux nébuleuses */
+  function nuage(taille, alea, couleurs, force) {
+    const n = 8, grille = Array.from({ length: (n + 1) * (n + 1) }, alea);
+    const lisse = t => t * t * (3 - 2 * t);
+    const bruit = (x, y, f) => {
+      const X = x * f, Y = y * f, i = Math.floor(X), j = Math.floor(Y), u = lisse(X - i), v = lisse(Y - j);
+      const at = (a, b) => grille[((b % n + n) % n) * (n + 1) + ((a % n + n) % n)];
+      return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+    };
+    const c = document.createElement('canvas'); c.width = c.height = taille;
+    const x = c.getContext('2d'), img = x.createImageData(taille, taille), d = img.data;
+    for (let py = 0; py < taille; py++) for (let px = 0; px < taille; px++) {
+      const u = px / taille, v = py / taille;
+      const w = bruit(u + 0.35 * bruit(u, v, 2), v + 0.35 * bruit(v, u, 2), 1.4);        // un peu de déformation : des volutes
+      let s = 0, a = 0.5, f = 1;
+      for (let o = 0; o < 4; o++) { s += a * bruit(u + w, v - w, f * 1.7); a *= 0.5; f *= 2; }
+      const dx = u - 0.5, dy = v - 0.5, bord = Math.max(0, 1 - Math.hypot(dx, dy) * 2.05);  // fondu aux bords : pas de carré visible
+      const k = Math.pow(Math.max(0, s - 0.24) / 0.5, 1.25) * bord * force;
+      const m = Math.min(1, k * 1.5), p = (py * taille + px) * 4;
+      const [c1, c2] = couleurs;
+      d[p] = c1[0] + (c2[0] - c1[0]) * m; d[p + 1] = c1[1] + (c2[1] - c1[1]) * m; d[p + 2] = c1[2] + (c2[2] - c1[2]) * m;
+      d[p + 3] = Math.min(255, k * 255);
+    }
+    x.putImageData(img, 0, 0);
+    return c;
   }
-  var box = document.getElementById('langs');
-  ORDER.forEach(function (c) {
-    var b = document.createElement('button'); b.type = 'button'; b.textContent = c.toUpperCase(); b.dataset.lang = c;
-    b.addEventListener('click', function () { apply(c, true); }); box.appendChild(b);
-  });
-  function apply(c, save) {
-    lang = c; var d = T[c];
-    document.documentElement.lang = c; document.title = d.title;
-    document.querySelector('meta[name="description"]').setAttribute('content', d.desc);
-    box.setAttribute('aria-label', d.group);
-    document.querySelectorAll('[data-i18n]').forEach(function (e) { var v = d[e.dataset.i18n]; if (v !== undefined) e.textContent = v; });
-    document.querySelectorAll('.card').forEach(function (a) { var h = a.querySelector('h2'); a.querySelector('img').alt = h ? h.textContent : ''; });
-    box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === c)); });
-    if (save) { try { localStorage.setItem(KEY, c); } catch (e) {} }
+
+  const alea = graine(20261122);
+  /* couleurs du jeu : cyan du HUD et violet de la distorsion ; ambre du logo et rose de la brume des étoiles chaudes */
+  const nebuleuses = [
+    { img: nuage(220, alea, [[25, 130, 165], [165, 120, 255]], 1.25), x: 0.74, y: 0.26, taille: 1.3, vx: 0.011, vy: 0.007, rot: 0.010, alpha: 0.85 },
+    { img: nuage(220, alea, [[170, 70, 90], [255, 175, 105]], 1.15), x: 0.18, y: 0.8, taille: 1.15, vx: -0.009, vy: -0.006, rot: -0.013, alpha: 0.7 },
+    { img: nuage(220, alea, [[20, 90, 140], [94, 234, 212]], 0.9), x: 0.45, y: 0.5, taille: 0.9, vx: 0.007, vy: -0.009, rot: 0.016, alpha: 0.4 },
+  ];
+  /* étoiles : [x, y, rayon, phase, vitesse de scintillement, couleur] par couche de profondeur */
+  const teintes = ['232,237,245', '255,236,200', '190,225,255', '255,200,170'];
+  function etoiles(nb, rmin, rmax) {
+    return Array.from({ length: nb }, () => ({ x: alea(), y: alea(), r: rmin + alea() * (rmax - rmin), p: alea() * 6.283,
+      f: 0.6 + alea() * 2.2, c: teintes[Math.floor(alea() * teintes.length)] }));
   }
-  apply(pick(), false);
+  const couches = [
+    { liste: etoiles(150, 0.4, 0.8), vitesse: 2.5, prof: 0.2, alpha: 0.55 },
+    { liste: etoiles(60, 0.7, 1.3), vitesse: 6, prof: 0.5, alpha: 0.8 },
+    { liste: etoiles(22, 1.2, 2.2), vitesse: 13, prof: 1, alpha: 1, halo: true },
+  ];
+
+  let filante = null, prochaine = 4;
+  let px = 0, py = 0, cx = 0, cy = 0;         // parallaxe de la souris, lissée
+  function dimensions() {
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    L = innerWidth; H = innerHeight;
+    toile.width = Math.round(L * dpr); toile.height = Math.round(H * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bas.width = Math.ceil(L * ECH); bas.height = Math.ceil(H * ECH); gb.setTransform(ECH, 0, 0, ECH, 0, 0);
+  }
+
+  function image(t) {
+    g.clearRect(0, 0, L, H); gb.clearRect(0, 0, L, H);
+    cx += (px - cx) * 0.04; cy += (py - cy) * 0.04;
+    gb.globalCompositeOperation = 'screen';
+    for (const n of nebuleuses) {
+      const s = Math.max(L, H) * n.taille, ox = Math.sin(t * n.vx * 6.283 + n.x * 9) * L * 0.08, oy = Math.cos(t * n.vy * 6.283 + n.y * 9) * H * 0.07;
+      gb.save();
+      gb.translate(n.x * L + ox + cx * 14, n.y * H + oy + cy * 14); gb.rotate(t * n.rot);
+      gb.globalAlpha = n.alpha * (0.88 + 0.12 * Math.sin(t * 0.25 + n.x * 5));
+      gb.drawImage(n.img, -s / 2, -s / 2, s, s);
+      gb.restore();
+    }
+    g.drawImage(bas, 0, 0, L, H);
+    for (const c of couches) {
+      const dec = (t * c.vitesse) / L;
+      for (const e of c.liste) {
+        let x = (e.x - dec) % 1; if (x < 0) x += 1;
+        const X = x * L + cx * 22 * c.prof, Y = e.y * H + cy * 22 * c.prof;
+        const sc = 0.65 + 0.35 * Math.sin(t * e.f + e.p);
+        g.fillStyle = 'rgba(' + e.c + ',' + (c.alpha * sc).toFixed(3) + ')';
+        g.beginPath(); g.arc(X, Y, e.r, 0, 6.283); g.fill();
+        if (c.halo && sc > 0.8) { g.fillStyle = 'rgba(' + e.c + ',' + (0.12 * sc).toFixed(3) + ')'; g.beginPath(); g.arc(X, Y, e.r * 4, 0, 6.283); g.fill(); }
+      }
+    }
+    g.globalCompositeOperation = 'source-over';
+    if (voy) saut(t);
+    if (filante) {
+      const f = filante, k = (t - f.t0) / f.duree;
+      if (k >= 1) filante = null;
+      else {
+        const x = f.x + f.dx * k, y = f.y + f.dy * k, a = Math.sin(k * Math.PI);
+        const gr = g.createLinearGradient(x, y, x - f.dx * 0.12, y - f.dy * 0.12);
+        gr.addColorStop(0, 'rgba(255,236,210,' + (0.9 * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,180,84,0)');
+        g.strokeStyle = gr; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x - f.dx * 0.12, y - f.dy * 0.12); g.stroke();
+      }
+    } else if (t > prochaine) {
+      const a = (0.1 + alea() * 0.5) * L;
+      filante = { t0: t, duree: 1.1 + alea() * 0.5, x: a, y: alea() * H * 0.4, dx: L * (0.25 + alea() * 0.2), dy: H * (0.12 + alea() * 0.18) };
+      prochaine = t + 7 + alea() * 6;
+    }
+  }
+
+  /* le voyage (un clic hors des vignettes) : les étoiles s'étirent en traits qui jaillissent du centre, de plus en plus vite, un éclair
+     au milieu (c'est là que lanceur.js change de page), puis tout ralentit. Pas de moteur 3D : le lanceur reste léger. */
+  let voy = null;
+  const traits = Array.from({ length: 260 }, () => ({ a: alea() * 6.283, z: alea(), v: 0.6 + alea() * 0.9, c: alea() }));
+  function saut(t) {
+    if (voy.debut === null) voy.debut = t;
+    const k = (t - voy.debut) / voy.duree;
+    if (k >= 1) { voy = null; return; }
+    const env = Math.pow(Math.sin(k * Math.PI), 1.4), prog = k * k * (3 - 2 * k) * 3.2, R = Math.hypot(L, H) / 2;
+    g.globalCompositeOperation = 'lighter';
+    for (const s of traits) {
+      const zt = s.z + prog * s.v, zq = zt - env * 0.3 * s.v;
+      const tete = Math.pow(zt % 1, 2) * R, queue = Math.pow(((zq % 1) + 1) % 1, 2) * R;
+      if (queue > tete) continue;                         // la traînée a franchi le bord : on la saute
+      const ca = Math.cos(s.a), sa = Math.sin(s.a), x0 = L / 2 + ca * queue, y0 = H / 2 + sa * queue, x1 = L / 2 + ca * tete, y1 = H / 2 + sa * tete;
+      const col = s.c < 0.55 ? '255,255,255' : s.c < 0.8 ? '94,234,212' : '255,180,84';
+      const gr = g.createLinearGradient(x0, y0, x1, y1);
+      gr.addColorStop(0, 'rgba(' + col + ',0)'); gr.addColorStop(1, 'rgba(' + col + ',' + (0.35 + 0.65 * env).toFixed(3) + ')');
+      g.strokeStyle = gr; g.lineWidth = 0.7 + 2 * tete / R; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    }
+    const eclair = Math.exp(-Math.pow((k - 0.5) / 0.09, 2));
+    const lueur = g.createRadialGradient(L / 2, H / 2, 0, L / 2, H / 2, R * 0.9);
+    lueur.addColorStop(0, 'rgba(210,235,255,' + (0.55 * env * env + 0.4 * eclair).toFixed(3) + ')'); lueur.addColorStop(1, 'rgba(94,234,212,0)');
+    g.fillStyle = lueur; g.fillRect(0, 0, L, H);
+    g.fillStyle = 'rgba(255,255,255,' + (0.7 * eclair).toFixed(3) + ')'; g.fillRect(0, 0, L, H);
+    g.globalCompositeOperation = 'source-over';
+  }
+  /* voyage(secondes) : lance le saut ; faux quand il n'y a rien à animer (animations réduites) */
+  self.__FOND = { voyage(duree) { if (reduit) return false; voy = { debut: null, duree }; return true; } };
+
+  dimensions();
+  addEventListener('resize', () => { dimensions(); if (reduit) image(8); });
+  if (reduit) { image(8); toile.classList.add('pret'); return; }      // une image fixe
+  if (!tactile) addEventListener('pointermove', e => { px = e.clientX / L - 0.5; py = e.clientY / H - 0.5; }, { passive: true });
+  let t0 = null, vu = true;
+  document.addEventListener('visibilitychange', () => { vu = !document.hidden; if (vu) { t0 = null; requestAnimationFrame(boucle); } });
+  let dernier = 0;
+  function boucle(ts) {
+    if (!vu) return;
+    if (ts - dernier < 30) { requestAnimationFrame(boucle); return; }      // 30 images par seconde : la dérive est lente, la page garde de la marge
+    dernier = ts;
+    if (t0 === null) t0 = ts - (self.__fondT || 0) * 1000;
+    const t = (ts - t0) / 1000; self.__fondT = t;
+    const r = document.documentElement.classList;
+    if (document.documentElement.dataset.theme !== 'light' || r.contains('ouverture') || r.contains('voyage')) image(t);      // thème clair : canvas masqué (sauf ouverture et voyage), rien à dessiner
+    if (!toile.classList.contains('pret')) toile.classList.add('pret');      // fondu d'entrée à la première image
+    requestAnimationFrame(boucle);
+  }
+  requestAnimationFrame(boucle);
 })();
+
+</script>
+<script>
+
+const T = {
+ "fr": {
+  "title": "Space Travel & Transport — les démos",
+  "desc": "Les démos de Space Travel & Transport : Observation des étoiles, la présentation, Véhicules cyber et Infinity Network City en vol libre.",
+  "intro": "Quatre démos de Space Travel & Transport, dans le navigateur. Survolez une image pour en savoir plus.",
+  "introT": "Quatre démos de Space Travel & Transport, dans le navigateur. Touchez une image pour en savoir plus.",
+  "lang": "Langue",
+  "theme": "Thème",
+  "clair": "Clair",
+  "sombre": "Sombre",
+  "systeme": "Système",
+  "galerie": "Les démos",
+  "demo": "Démo",
+  "pres": "Présentation",
+  "open": "Ouvrir",
+  "size": "Taille : {s}",
+  "foot": "Pages lourdes (1 à 11 Mo) : un navigateur récent avec WebGL 2 est nécessaire.",
+  "code": "Le jeu et son code :",
+  "back": "retour au blog",
+  "openName": "Ouvrir {n}",
+  "infosOn": "Infos sur {n}",
+  "sizes": {
+   "ode": "9,7 Mo",
+   "pres": "11,2 Mo",
+   "cyber": "3,4 Mo",
+   "inc": "1,3 Mo"
+  },
+  "p": {
+   "ode": {
+    "nom": "Observation des étoiles",
+    "resume": "Une caméra automatique visite l'univers : systèmes, vaisseaux, escales, combats, plongée vers une planète.",
+    "infos": [
+     "Version 8.5",
+     "Aucune action requise : la caméra se dirige seule",
+     "Choix des plans : touche P"
+    ]
+   },
+   "pres": {
+    "nom": "Voyage spatial, la présentation",
+    "resume": "26 diapositives sur un fond cinématique calculé en temps réel.",
+    "infos": [
+     "Présente le jeu v2.23",
+     "Descente vers une ville, vaisseaux en orbite",
+     "Diapositive suivante : flèche droite"
+    ]
+   },
+   "cyber": {
+    "nom": "Véhicules cyber",
+    "resume": "Dessinez un véhicule, puis conduisez-le dans la ville, sous la pluie ou la neige.",
+    "infos": [
+     "Version 1.2.0",
+     "Mobilier urbain qui s’abîme, piétons et circulation qui s’écartent",
+     "Mode photo : Y, vidéo : Maj + Y"
+    ]
+   },
+   "inc": {
+    "nom": "Infinity Network City, vol libre",
+    "resume": "Prenez la caméra au clavier, à la souris ou à la manette : la ville se construit autour de vous.",
+    "infos": [
+     "Version 1.2.0",
+     "Marche sans réseau : tout est dans le fichier",
+     "Manette de jeu et commandes tactiles"
+    ]
+   }
+  }
+ },
+ "en": {
+  "title": "Space Travel & Transport — the demos",
+  "desc": "The Space Travel & Transport demos: Star Observation, the presentation, Cyber Vehicles and Infinity Network City free flight.",
+  "intro": "Four Space Travel & Transport demos, in your browser. Hover an image to learn more.",
+  "introT": "Four Space Travel & Transport demos, in your browser. Tap an image to learn more.",
+  "lang": "Language",
+  "theme": "Theme",
+  "clair": "Light",
+  "sombre": "Dark",
+  "systeme": "System",
+  "galerie": "The demos",
+  "demo": "Demo",
+  "pres": "Presentation",
+  "open": "Open",
+  "size": "Size: {s}",
+  "foot": "Heavy pages (1 to 11 MB): a recent browser with WebGL 2 is required.",
+  "code": "The game and its code:",
+  "back": "back to the blog",
+  "openName": "Open {n}",
+  "infosOn": "About {n}",
+  "sizes": {
+   "ode": "9.7 MB",
+   "pres": "11.2 MB",
+   "cyber": "3.4 MB",
+   "inc": "1.3 MB"
+  },
+  "p": {
+   "ode": {
+    "nom": "Star Observation",
+    "resume": "An automatic camera tours the universe: star systems, ships, stopovers, fights, a dive towards a planet.",
+    "infos": [
+     "Version 8.5",
+     "No input needed: the camera directs itself",
+     "Shot picker: P key"
+    ]
+   },
+   "pres": {
+    "nom": "Space Voyage, the presentation",
+    "resume": "26 slides over a cinematic background computed in real time.",
+    "infos": [
+     "Presents the game v2.23",
+     "Descent to a city, ships in orbit",
+     "Next slide: right arrow"
+    ]
+   },
+   "cyber": {
+    "nom": "Cyber vehicles",
+    "resume": "Design a vehicle, then drive it through the city, in the rain or snow.",
+    "infos": [
+     "Version 1.2.0",
+     "Street furniture that gets damaged, pedestrians and traffic that make way",
+     "Photo mode: Y, video: Shift + Y"
+    ]
+   },
+   "inc": {
+    "nom": "Infinity Network City, free flight",
+    "resume": "Take the camera with keyboard, mouse or gamepad: the city builds itself around you.",
+    "infos": [
+     "Version 1.2.0",
+     "Works without a network: everything is in the file",
+     "Gamepad and touch controls"
+    ]
+   }
+  }
+ },
+ "es": {
+  "title": "Space Travel & Transport — las demos",
+  "desc": "Las demos de Space Travel & Transport: Observación de estrellas, la presentación, Vehículos cyber e Infinity Network City en vuelo libre.",
+  "intro": "Cuatro demos de Space Travel & Transport, en el navegador. Pasa el ratón por una imagen para saber más.",
+  "introT": "Cuatro demos de Space Travel & Transport, en el navegador. Toca una imagen para saber más.",
+  "lang": "Idioma",
+  "theme": "Tema",
+  "clair": "Claro",
+  "sombre": "Oscuro",
+  "systeme": "Sistema",
+  "galerie": "Las demos",
+  "demo": "Demo",
+  "pres": "Presentación",
+  "open": "Abrir",
+  "size": "Tamaño: {s}",
+  "foot": "Páginas pesadas (1 a 11 MB): hace falta un navegador reciente con WebGL 2.",
+  "code": "El juego y su código:",
+  "back": "volver al blog",
+  "openName": "Abrir {n}",
+  "infosOn": "Información sobre {n}",
+  "sizes": {
+   "ode": "9,7 MB",
+   "pres": "11,2 MB",
+   "cyber": "3,4 MB",
+   "inc": "1,3 MB"
+  },
+  "p": {
+   "ode": {
+    "nom": "Observación de estrellas",
+    "resume": "Una cámara automática recorre el universo: sistemas, naves, escalas, combates, inmersión hacia un planeta.",
+    "infos": [
+     "Versión 8.5",
+     "No hace falta hacer nada: la cámara se dirige sola",
+     "Elección de planos: tecla P"
+    ]
+   },
+   "pres": {
+    "nom": "Viaje espacial, la presentación",
+    "resume": "26 diapositivas sobre un fondo cinematográfico calculado en tiempo real.",
+    "infos": [
+     "Presenta el juego v2.23",
+     "Descenso a una ciudad, naves en órbita",
+     "Siguiente diapositiva: flecha derecha"
+    ]
+   },
+   "cyber": {
+    "nom": "Vehículos cyber",
+    "resume": "Diseña un vehículo y conduce por la ciudad, bajo la lluvia o la nieve.",
+    "infos": [
+     "Versión 1.2.0",
+     "Mobiliario urbano que se deteriora, peatones y tráfico que se apartan",
+     "Modo foto: Y, vídeo: Mayús + Y"
+    ]
+   },
+   "inc": {
+    "nom": "Infinity Network City, vuelo libre",
+    "resume": "Toma la cámara con teclado, ratón o mando: la ciudad se construye a tu alrededor.",
+    "infos": [
+     "Versión 1.2.0",
+     "Funciona sin red: todo está en el archivo",
+     "Mando y controles táctiles"
+    ]
+   }
+  }
+ },
+ "de": {
+  "title": "Space Travel & Transport — die Demos",
+  "desc": "Die Demos von Space Travel & Transport: Sternenbeobachtung, die Präsentation, Cyber-Fahrzeuge und Infinity Network City im Freiflug.",
+  "intro": "Vier Demos von Space Travel & Transport, im Browser. Fahre über ein Bild, um mehr zu erfahren.",
+  "introT": "Vier Demos von Space Travel & Transport, im Browser. Tippe auf ein Bild, um mehr zu erfahren.",
+  "lang": "Sprache",
+  "theme": "Design",
+  "clair": "Hell",
+  "sombre": "Dunkel",
+  "systeme": "System",
+  "galerie": "Die Demos",
+  "demo": "Demo",
+  "pres": "Präsentation",
+  "open": "Öffnen",
+  "size": "Größe: {s}",
+  "foot": "Große Seiten (1 bis 11 MB): ein aktueller Browser mit WebGL 2 ist nötig.",
+  "code": "Das Spiel und sein Code:",
+  "back": "zurück zum Blog",
+  "openName": "{n} öffnen",
+  "infosOn": "Infos zu {n}",
+  "sizes": {
+   "ode": "9,7 MB",
+   "pres": "11,2 MB",
+   "cyber": "3,4 MB",
+   "inc": "1,3 MB"
+  },
+  "p": {
+   "ode": {
+    "nom": "Sternenbeobachtung",
+    "resume": "Eine automatische Kamera durchstreift das Universum: Sternsysteme, Schiffe, Zwischenstopps, Kämpfe, Sinkflug auf einen Planeten.",
+    "infos": [
+     "Version 8.5",
+     "Keine Eingabe nötig: die Kamera steuert sich selbst",
+     "Einstellung wählen: Taste P"
+    ]
+   },
+   "pres": {
+    "nom": "Weltraumreise, die Präsentation",
+    "resume": "26 Folien auf einem filmischen Hintergrund, der in Echtzeit berechnet wird.",
+    "infos": [
+     "Stellt das Spiel v2.23 vor",
+     "Abstieg zu einer Stadt, Schiffe im Orbit",
+     "Nächste Folie: Pfeil nach rechts"
+    ]
+   },
+   "cyber": {
+    "nom": "Cyber-Fahrzeuge",
+    "resume": "Entwirf ein Fahrzeug und fahre damit durch die Stadt, bei Regen oder Schnee.",
+    "infos": [
+     "Version 1.2.0",
+     "Stadtmobiliar, das beschädigt wird, Fußgänger und Verkehr, die ausweichen",
+     "Fotomodus: Y, Video: Umschalt + Y"
+    ]
+   },
+   "inc": {
+    "nom": "Infinity Network City, freier Flug",
+    "resume": "Steuere die Kamera mit Tastatur, Maus oder Gamepad: Die Stadt entsteht um dich herum.",
+    "infos": [
+     "Version 1.2.0",
+     "Läuft ohne Netzwerk: alles steckt in der Datei",
+     "Gamepad und Touch-Steuerung"
+    ]
+   }
+  }
+ }
+};
+const P = [{"id": "ode", "genre": "demo", "href": "observation-des-etoiles.html", "img": "img/preview-ode.webp"}, {"id": "pres", "genre": "pres", "href": "presentation.html", "img": "img/preview-presentation.webp"}, {"id": "cyber", "genre": "demo", "href": "cyber-cars.html", "img": "img/preview-cyber.webp"}, {"id": "inc", "genre": "demo", "href": "inc-demo.html", "img": "img/preview-vol-libre.webp"}];
+const ORDER = ['fr', 'en', 'es', 'de'], KL = 'csblog.stt.langue', KT = 'csblog.stt.theme';
+const R = document.documentElement, $ = (id) => document.getElementById(id);
+let lang = 'fr';
+const tactile = matchMedia('(hover: none), (pointer: coarse)').matches;
+const fill = (s, v) => Object.keys(v).reduce((a, k) => a.split('{' + k + '}').join(v[k]), s);
+
+/* langue : ?lang=, puis le choix gardé, puis le navigateur, sinon le français */
+function pick() {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q && T[q]) return q;
+  try { const s = localStorage.getItem(KL); if (s && T[s]) return s; } catch (e) {}
+  for (const n of navigator.languages || [navigator.language || 'fr']) { const c = String(n).slice(0, 2).toLowerCase(); if (T[c]) return c; }
+  return 'fr';
+}
+
+/* les tuiles : une fenêtre du jeu par démo (bandeau, vue, nom) et, au survol, au focus ou au toucher, la fenêtre de détail */
+const gal = $('galerie'), tpl = $('modele-tuile');
+const tuiles = P.map((p) => {
+  const li = tpl.content.firstElementChild.cloneNode(true);
+  li.querySelector('.tuile-image').src = p.img;
+  li.querySelector('.actions a').href = p.href;
+  const b = li.querySelector('.tuile-toucher');
+  b.addEventListener('click', () => { const ouvre = !li.classList.contains('ouverte'); fermer(); if (ouvre) { li.classList.add('ouverte'); b.setAttribute('aria-expanded', 'true'); } });
+  gal.appendChild(li); return { p, li };
+});
+function fermer() { tuiles.forEach(({ li }) => { li.classList.remove('ouverte'); li.querySelector('.tuile-toucher').setAttribute('aria-expanded', 'false'); }); }
+document.addEventListener('click', (e) => { if (!e.target.closest('.tuile')) fermer(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermer(); });
+
+function applique(c, memo) {
+  lang = c; const d = T[c];
+  R.lang = c; document.title = d.title; $('desc').content = d.desc;
+  $('intro').textContent = tactile ? d.introT : d.intro;
+  $('galerie').setAttribute('aria-label', d.galerie);
+  $('langues').setAttribute('aria-label', d.lang); $('themes').setAttribute('aria-label', d.theme);
+  document.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = d[e.dataset.i18n]; });
+  tuiles.forEach(({ p, li }) => {
+    const t = d.p[p.id], genre = d[p.genre];
+    li.querySelector('.tuile-genre').textContent = genre;
+    li.querySelector('.tuile-nom').textContent = t.nom;
+    li.querySelector('.panneau-genre').textContent = genre;
+    li.querySelector('.panneau-nom').textContent = t.nom;
+    li.querySelector('.panneau-resume').textContent = t.resume;
+    li.querySelector('.panneau-infos').innerHTML = t.infos.map((x) => '<li></li>').join('');
+    li.querySelectorAll('.panneau-infos li').forEach((e, i) => { e.textContent = t.infos[i]; });
+    li.querySelector('.tuile-taille').textContent = fill(d.size, { s: d.sizes[p.id] });
+    const a = li.querySelector('.actions a'); a.textContent = d.open; a.setAttribute('aria-label', fill(d.openName, { n: t.nom }));
+    li.querySelector('.tuile-image').alt = t.nom;
+    li.querySelector('.tuile-toucher').setAttribute('aria-label', fill(d.infosOn, { n: t.nom }));
+  });
+  document.querySelectorAll('#langues button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.langue === c)));
+  document.querySelectorAll('#themes button').forEach((b) => { const k = b.dataset.themeChoix, n = d[k]; b.title = n; b.setAttribute('aria-label', n); });
+  if (memo) { try { localStorage.setItem(KL, c); } catch (e) {} }
+}
+ORDER.forEach((c) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = c.toUpperCase(); b.dataset.langue = c;
+  b.addEventListener('click', () => applique(c, true)); $('langues').appendChild(b);
+});
+
+/* thème : clair, sombre ou système (le choix est posé avant l'affichage par le script de l'en-tête) */
+const sys = matchMedia('(prefers-color-scheme: light)');
+function theme(choix, memo) {
+  const clair = choix === 'clair' || (choix === 'systeme' && sys.matches);
+  R.dataset.choix = choix; R.dataset.theme = clair ? 'light' : 'dark';
+  document.querySelector('meta[name="theme-color"]').content = clair ? '#eef2f8' : '#0b1220';
+  document.querySelectorAll('#themes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeChoix === choix)));
+  if (memo) { try { localStorage.setItem(KT, choix); } catch (e) {} }
+}
+document.querySelectorAll('#themes button').forEach((b) => b.addEventListener('click', () => theme(b.dataset.themeChoix, true)));
+sys.addEventListener('change', () => { if (R.dataset.choix === 'systeme') theme('systeme', false); });
+theme(R.dataset.choix || 'systeme', false);
+applique(pick(), false);
+
 </script>
 </body>
 </html>
