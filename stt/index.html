@@ -224,6 +224,12 @@
                 radial-gradient(60rem 30rem at 0% 0%, rgba(201, 116, 0, .08), transparent 55%), var(--nuit);
   }
   html[data-theme="light"] .fond { display: none; }
+  /* la fenêtre de détail, posée sur l'image, garde la palette sombre du jeu : sinon son texte prend les couleurs sombres du thème clair */
+  html[data-theme="light"] .panneau {
+    --nuit: #0b1220; --coque: #0f1a30; --trait: #25375c; --encre: #e8edf5; --brume: #a9b6d0; --brume-2: #5d6f92;
+    --cyan: #5eead4; --ambre: #ffb454; --sur-ambre: #0b1220; --voile: rgba(11, 18, 32, .5);
+    color: var(--encre);
+  }
   html[data-theme="light"] .tuile { box-shadow: 0 8px 24px rgba(20, 32, 58, .18); }
   html[data-theme="light"] .tuile:hover, html[data-theme="light"] .tuile:focus-within, html[data-theme="light"] .tuile.ouverte { box-shadow: 0 0 0 1px rgba(255, 180, 84, .25), 0 14px 34px rgba(20, 32, 58, .3); }
   html[data-theme="light"] .panneau { background: var(--coins), linear-gradient(180deg, rgba(94, 234, 212, .04), transparent 60%), rgba(11, 18, 32, .5); }
