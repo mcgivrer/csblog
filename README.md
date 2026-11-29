@@ -39,11 +39,11 @@ Trois pages générées, copiées depuis le dépôt du jeu [mcgivrer/stt](https:
 
 | Fichier | Contenu | Origine dans `mcgivrer/stt` |
 |---|---|---|
-| `stt/index.html` | Page d'accueil des trois démos (écrite pour le blog) | — |
+| `stt/index.html` | Page d'accueil des trois démos, écrite pour le blog : sélecteur de langue FR / EN / ES / DE (`?lang=`, choix gardé dans le navigateur, sinon langue du navigateur) et images de preview | — |
 | `stt/observation-des-etoiles.html` | *Observation des étoiles* v8.5, caméra automatique dans l'univers du jeu (≈ 9,7 Mo, autonome) | `demos/observation-des-etoiles/observation-des-etoiles-v8.5.min.html` |
 | `stt/presentation.html` | Présentation du jeu, fond cinématique temps réel (≈ 11,2 Mo, autonome) | `demos/presentation/dist/presentation.min.html` |
 | `stt/cyber-cars.html` | *Véhicules cyber* v1.2.1 : éditeur de véhicules et ville Infinity Network City, un seul fichier hors ligne (≈ 3,3 Mo) | `demos/cyber-cars/cyber-cars.html` |
-| `stt/img/` | Vignettes de la page d'accueil du blog | `apps/lanceur/img/ode-96.png`, `presentation-96.png`, `cyber-96.png` |
+| `stt/img/` | Vignettes du blog (`ode.png`, `presentation.png`, `cyber-cars.png`) et previews 640×360 de `stt/index.html` (`preview-*.webp`) | `apps/lanceur/img/ode-96.png`, `presentation-96.png`, `cyber-96.png` ; `ode.webp`, `presentation.webp`, `cyber.webp` |
 
 Les pages sont autonomes : seules les polices Google Fonts viennent d'un CDN. Elles demandent un navigateur récent avec WebGL 2.
 
