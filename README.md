@@ -15,9 +15,17 @@ python3 -m http.server 8000
 
 | Fichier | Contenu |
 |---|---|
-| `index.html` | Page d'accueil courante ; sa section « Latest updates » renvoie vers les démos, dont celles de `stt/` |
+| `index.html` | Page d'accueil courante, dont les news (bloc généré, voir plus bas) ; sa section « Latest updates » renvoie vers les démos, dont celles de `stt/` |
 | `index-1998.html` | Variante rétro, style 1998 |
 | `index-cyberspace.html` | Variante « cyberspace », présentée comme un flux |
+
+## News et archives
+
+La section « Latest updates » de `index.html` affiche les **4 news les plus récentes en cartes** et les autres **en liste** ; la date de publication est un tag, suivi des tags de thème et de langage (cliquables : ils ouvrent les archives filtrées). Les **archives** sont sur `archives/` ([`archives/index.html`](./archives/index.html), une page par mois `archives/AAAA-MM.html`) : zone de recherche, filtre par un ou plusieurs tags (cumulatifs : la news doit porter tous les tags choisis), liens profonds `?q=…&tag=…`.
+
+Tout vient d'un **index JSON statique**, [`archives/news.json`](./archives/news.json) : `tags` (thèmes et langages avec leur libellé) et `news` (id, date, titre, url, texte HTML, vignette `img` ou `svg`, image large optionnelle `image`, `themes`, `langages`). Les pages d'archives le chargent par `fetch` et gardent une copie intégrée pour s'ouvrir aussi hors serveur.
+
+**Ajouter une news** : ajouter son objet en tête de `archives/news.json` (avec des tags déclarés dans `tags`), puis lancer `python3 tools/news.py` : il régénère `index.html` (entre `NEWS:START` et `NEWS:END`, ne pas y toucher à la main), `archives/index.html` et les pages mensuelles. `python3 tools/news.py --check` vérifie que tout est à jour. Seule la bibliothèque standard de Python est nécessaire.
 
 ## Démos
 
@@ -55,6 +63,8 @@ Les pages sont autonomes : seules les polices Google Fonts viennent d'un CDN. El
 ```
 index*.html                  pages d'accueil
 demos/                       démos autonomes
+archives/                    index des news (news.json) et archives mensuelles générées
+tools/news.py                générateur des archives et du bloc de news de l'accueil
 stt/                         Space Travel & Transport en ligne (pages générées, voir ci-dessus)
 images/                      images des pages d'accueil
 spec-space_travel_and_transport-2.6.md   ancienne spécification du simulateur spatial
