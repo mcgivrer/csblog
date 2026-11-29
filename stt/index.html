@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Space Travel &amp; Transport — démos</title>
-<meta name="description" content="Space Travel &amp; Transport : l'Observation des étoiles, la présentation du jeu et Véhicules cyber, dans le navigateur.">
+<meta name="description" content="Space Travel &amp; Transport : l'Observation des étoiles, la présentation du jeu, Véhicules cyber et Infinity Network City en vol libre, dans le navigateur.">
 <style>
 :root{--bg:#0b1220;--panel:#0f1a30;--line:#25375c;--ink:#e8edf5;--muted:#a9b6d0;--amber:#ffb454;--cyan:#5eead4;color-scheme:dark}
 *{box-sizing:border-box}
 html{background:radial-gradient(60rem 30rem at 85% -10%,rgba(94,234,212,.08),transparent 60%),radial-gradient(50rem 26rem at 0% 0%,rgba(255,180,84,.06),transparent 55%),var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;scrollbar-width:thin;scrollbar-color:var(--line) var(--bg)}
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
-main{width:min(1040px,100%)}
+main{width:min(1240px,100%)}
 header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px 24px;margin-bottom:26px}
 h1{margin:0 0 4px;font:800 clamp(1.6rem,4vw,2.4rem)/1.1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.06em;text-transform:uppercase}
 h1 span{color:var(--amber)}
@@ -21,7 +21,7 @@ p.sub{margin:0;color:var(--muted);max-width:60ch}
 .langs button:first-child{margin-left:0}
 .langs button:hover,.langs button:focus-visible{color:var(--amber);border-color:var(--amber);position:relative;z-index:1;outline:none}
 .langs button[aria-pressed="true"]{color:#0b1220;background:var(--amber);border-color:var(--amber);position:relative;z-index:2}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
 a.card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);text-decoration:none;color:inherit;overflow:hidden;transition:border-color .2s,transform .2s,box-shadow .2s}
 a.card:hover,a.card:focus-visible{border-color:var(--amber);outline:none;transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.45)}
 a.card .pv{position:relative;aspect-ratio:16/9;background:#060a14;overflow:hidden}
@@ -42,7 +42,7 @@ footer a{color:var(--cyan)}
   <header>
     <div>
       <h1>Space Travel <span>&amp;</span> Transport</h1>
-      <p class="sub" data-i18n="sub">Un univers procédural de voyages spatiaux, dans le navigateur. Trois démos à ouvrir.</p>
+      <p class="sub" data-i18n="sub">Un univers procédural de voyages spatiaux, dans le navigateur. Quatre démos à ouvrir.</p>
     </div>
     <div class="langs" id="langs" role="group" aria-label="Langue"></div>
   </header>
@@ -62,37 +62,46 @@ footer a{color:var(--cyan)}
       <div class="tx"><b data-i18n="kDemo">Démo</b><h2 data-i18n="cyberT">Véhicules cyber</h2>
       <p data-i18n="cyberD">L'éditeur de véhicules (voiture, moto, camion, bus) et Infinity Network City, où l'on envoie le véhicule rouler : météo, piétons, son et musique, mode photo. Un seul fichier, hors ligne.</p></div>
     </a>
+    <a class="card" href="inc-demo.html">
+      <div class="pv"><img src="img/preview-vol-libre.webp" width="640" height="360" alt="" loading="lazy"></div>
+      <div class="tx"><b data-i18n="kDemo">Démo</b><h2 data-i18n="incT">Infinity Network City — vol libre</h2>
+      <p data-i18n="incD">Prenez la caméra au clavier, à la souris ou à la manette : la ville de nuit se construit autour de vous, sans limite. Un seul fichier, hors ligne.</p></div>
+    </a>
   </div>
-  <footer><span data-i18n="foot">Pages lourdes (3 à 11 Mo) : un navigateur récent avec WebGL 2 est nécessaire.</span> <span data-i18n="code">Code et jeu :</span> <a href="https://github.com/mcgivrer/stt">github.com/mcgivrer/stt</a> · <a href="../" data-i18n="back">retour au blog</a></footer>
+  <footer><span data-i18n="foot">Pages lourdes (1 à 11 Mo) : un navigateur récent avec WebGL 2 est nécessaire.</span> <span data-i18n="code">Code et jeu :</span> <a href="https://github.com/mcgivrer/stt">github.com/mcgivrer/stt</a> · <a href="../" data-i18n="back">retour au blog</a></footer>
 </main>
 <script>
 /* langues : celles du jeu (français, anglais, espagnol, allemand) ; ?lang=, puis le choix gardé, puis le navigateur, sinon le français */
 (function () {
   var T = {
-    fr: { title: "Space Travel & Transport — démos", desc: "Space Travel & Transport : l'Observation des étoiles, la présentation du jeu et Véhicules cyber, dans le navigateur.",
-      group: "Langue", sub: "Un univers procédural de voyages spatiaux, dans le navigateur. Trois démos à ouvrir.", kDemo: "Démo", kPres: "Présentation",
+    fr: { title: "Space Travel & Transport — démos", desc: "Space Travel & Transport : l'Observation des étoiles, la présentation du jeu, Véhicules cyber et Infinity Network City en vol libre, dans le navigateur.",
+      group: "Langue", sub: "Un univers procédural de voyages spatiaux, dans le navigateur. Quatre démos à ouvrir.", kDemo: "Démo", kPres: "Présentation",
       odeT: "Observation des étoiles", odeD: "Une caméra automatique visite l'univers : systèmes, vaisseaux, escales, combats, plongée vers une planète. Aucune action requise ; le bouton SHOTS permet de choisir un plan.",
       presT: "Voyage spatial", presD: "Le jeu en diaporama, sur un fond de cinéma temps réel de l'univers.",
+      incT: "Infinity Network City — vol libre", incD: "Prenez la caméra au clavier, à la souris ou à la manette : la ville de nuit se construit autour de vous, sans limite. Un seul fichier, hors ligne.",
       cyberT: "Véhicules cyber", cyberD: "L'éditeur de véhicules (voiture, moto, camion, bus) et Infinity Network City, où l'on envoie le véhicule rouler : météo, piétons, son et musique, mode photo. Un seul fichier, hors ligne.",
-      foot: "Pages lourdes (3 à 11 Mo) : un navigateur récent avec WebGL 2 est nécessaire.", code: "Code et jeu :", back: "retour au blog" },
-    en: { title: "Space Travel & Transport — demos", desc: "Space Travel & Transport: Star Observation, the game presentation and Cyber Vehicles, in your browser.",
-      group: "Language", sub: "A procedural universe of space travel, in your browser. Three demos to open.", kDemo: "Demo", kPres: "Presentation",
+      foot: "Pages lourdes (1 à 11 Mo) : un navigateur récent avec WebGL 2 est nécessaire.", code: "Code et jeu :", back: "retour au blog" },
+    en: { title: "Space Travel & Transport — demos", desc: "Space Travel & Transport: Star Observation, the game presentation, Cyber Vehicles and Infinity Network City free flight, in your browser.",
+      group: "Language", sub: "A procedural universe of space travel, in your browser. Four demos to open.", kDemo: "Demo", kPres: "Presentation",
       odeT: "Star Observation", odeD: "An automatic camera tours the universe: star systems, ships, stopovers, fights, a dive towards a planet. No input needed; the SHOTS button lets you pick a shot.",
       presT: "Space Voyage", presD: "The game as a slide deck, played over a real-time cinematic of the universe.",
+      incT: "Infinity Network City — free flight", incD: "Take the camera with keyboard, mouse or gamepad: the night city builds itself around you, without limits. A single offline file.",
       cyberT: "Cyber Vehicles", cyberD: "The vehicle editor (car, bike, truck, bus) and Infinity Network City, where you send the vehicle driving: weather, pedestrians, sound and music, photo mode. A single offline file.",
-      foot: "Heavy pages (3 to 11 MB): a recent browser with WebGL 2 is required.", code: "Code and game:", back: "back to the blog" },
-    es: { title: "Space Travel & Transport — demos", desc: "Space Travel & Transport: Observación de estrellas, la presentación del juego y Vehículos cyber, en el navegador.",
-      group: "Idioma", sub: "Un universo procedural de viajes espaciales, en el navegador. Tres demos para abrir.", kDemo: "Demo", kPres: "Presentación",
+      foot: "Heavy pages (1 to 11 MB): a recent browser with WebGL 2 is required.", code: "Code and game:", back: "back to the blog" },
+    es: { title: "Space Travel & Transport — demos", desc: "Space Travel & Transport: Observación de estrellas, la presentación del juego, Vehículos cyber e Infinity Network City en vuelo libre, en el navegador.",
+      group: "Idioma", sub: "Un universo procedural de viajes espaciales, en el navegador. Cuatro demos para abrir.", kDemo: "Demo", kPres: "Presentación",
       odeT: "Observación de estrellas", odeD: "Una cámara automática recorre el universo: sistemas, naves, escalas, combates, inmersión hacia un planeta. No hace falta hacer nada; el botón SHOTS permite elegir un plano.",
       presT: "Viaje espacial", presD: "El juego como presentación de diapositivas, sobre un fondo de cine en tiempo real del universo.",
+      incT: "Infinity Network City — vuelo libre", incD: "Toma la cámara con el teclado, el ratón o el mando: la ciudad nocturna se construye a tu alrededor, sin límites. Un solo archivo, sin conexión.",
       cyberT: "Vehículos cyber", cyberD: "El editor de vehículos (coche, moto, camión, autobús) e Infinity Network City, donde se envía el vehículo a rodar: clima, peatones, sonido y música, modo foto. Un solo archivo, sin conexión.",
-      foot: "Páginas pesadas (3 a 11 MB): hace falta un navegador reciente con WebGL 2.", code: "Código y juego:", back: "volver al blog" },
-    de: { title: "Space Travel & Transport — Demos", desc: "Space Travel & Transport: Sternenbeobachtung, die Präsentation des Spiels und Cyber-Fahrzeuge, im Browser.",
-      group: "Sprache", sub: "Ein prozedurales Universum für Weltraumreisen, im Browser. Drei Demos zum Öffnen.", kDemo: "Demo", kPres: "Präsentation",
+      foot: "Páginas pesadas (1 a 11 MB): hace falta un navegador reciente con WebGL 2.", code: "Código y juego:", back: "volver al blog" },
+    de: { title: "Space Travel & Transport — Demos", desc: "Space Travel & Transport: Sternenbeobachtung, die Präsentation des Spiels, Cyber-Fahrzeuge und Infinity Network City im Freiflug, im Browser.",
+      group: "Sprache", sub: "Ein prozedurales Universum für Weltraumreisen, im Browser. Vier Demos zum Öffnen.", kDemo: "Demo", kPres: "Präsentation",
       odeT: "Sternenbeobachtung", odeD: "Eine automatische Kamera durchstreift das Universum: Sternsysteme, Schiffe, Zwischenstopps, Kämpfe, Sinkflug auf einen Planeten. Keine Eingabe nötig; mit der Schaltfläche SHOTS wählt man eine Einstellung.",
       presT: "Weltraumreise", presD: "Das Spiel als Diashow, vor einem Echtzeit-Film des Universums.",
+      incT: "Infinity Network City — Freiflug", incD: "Übernimm die Kamera mit Tastatur, Maus oder Gamepad: die nächtliche Stadt baut sich um dich herum auf, ohne Grenzen. Eine einzige Datei, offline.",
       cyberT: "Cyber-Fahrzeuge", cyberD: "Der Fahrzeugeditor (Auto, Motorrad, Lkw, Bus) und Infinity Network City, in der man das Fahrzeug fahren lässt: Wetter, Fußgänger, Ton und Musik, Fotomodus. Eine einzige Datei, offline.",
-      foot: "Große Seiten (3 bis 11 MB): ein aktueller Browser mit WebGL 2 ist nötig.", code: "Code und Spiel:", back: "zurück zum Blog" }
+      foot: "Große Seiten (1 bis 11 MB): ein aktueller Browser mit WebGL 2 ist nötig.", code: "Code und Spiel:", back: "zurück zum Blog" }
   };
   var ORDER = ['fr', 'en', 'es', 'de'], KEY = 'csblog.stt.langue', lang = 'fr';
   function pick() {
