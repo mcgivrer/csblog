@@ -1,5 +1,5 @@
 // Motion — service worker : démarrage instantané et fonctionnement hors ligne.
-const VERSION = 'motion-79c4a0addcaf';
+const VERSION = 'motion-06c2bbe38d28';
 const SHELL = ["index.html","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/maskable-192.png","icons/maskable-512.png","icons/apple-touch-icon.png","icons/favicon-32.png","icons/motion-icon.svg"];
 
 self.addEventListener('install', e => {

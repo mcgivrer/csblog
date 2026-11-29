@@ -25,4 +25,4 @@ Bon à savoir
   - Ouvert depuis le disque (file://), index.html marche mais ne s'installe pas : les navigateurs
     n'installent que des pages servies en HTTPS (ou localhost).
 
-Version 79c4a0addcaf
+Version 06c2bbe38d28
