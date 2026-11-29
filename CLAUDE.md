@@ -20,6 +20,10 @@ python3 -m http.server 8000   # then http://localhost:8000
 - `images/` (landing-page images) and `demos/img/` (demo screenshots) are the only shared asset folders.
 - `spec-space_travel_and_transport-2.6.md` at the root is an obsolete spec; current docs live in `demos/space-travel/docs/`.
 
+## News: `archives/news.json` and `tools/news.py`
+
+The "Latest updates" block of `index.html` (between the `NEWS:START` / `NEWS:END` comments), `archives/index.html` and the monthly pages `archives/YYYY-MM.html` are **generated** from the static index `archives/news.json` by `python3 tools/news.py` (stdlib only; `--check` fails when a generated file is stale). Add a news at the top of the JSON (with `themes` / `langages` tags declared in `tags`), then regenerate; never edit the generated blocks or pages by hand. The 4 most recent news are cards, the others a list; the date is a tag. The home-page ticker and site search read `#log .log-row`, `.log-date` and `.log-desc`, so keep those classes in the generated markup. This is the second exception to the "no build tools" rule, with `demos/space-travel/`.
+
 ## Exception: `demos/space-travel/`
 
 This is the one place where the "no build tools" rule does not hold. It contains two projects with real Python/Node build pipelines that generate the shipped HTML from modular sources. **Never edit the generated `.html`/`.min.html` there.** Read `demos/space-travel/CLAUDE.md` before touching anything under it.

@@ -436,6 +436,48 @@
   .log-desc a{color:var(--ink); border-bottom:1px dotted var(--muted-2); text-decoration:none;}
   .log-desc a:hover{color:var(--amber); border-color:var(--amber);}
 
+  /* ---------- News : les 4 plus récentes en cartes, les autres en liste (généré par tools/news.py) ---------- */
+  .tag{
+    display:inline-block;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    line-height:1;
+    padding:4px 8px;
+    border:1px solid var(--line);
+    color:var(--muted);
+    text-decoration:none;
+    white-space:nowrap;
+  }
+  a.tag:hover{ border-color:var(--amber); color:var(--amber); }
+  .tag-date, .log-date.tag{ display:inline-block; margin-bottom:0; color:var(--cyan); border-color:rgba(94,234,212,.45); }
+  .news-tags{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .news-cards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(190px, 1fr));
+    gap:16px;
+    margin-bottom:16px;
+  }
+  .news-card{
+    flex-direction:column;
+    align-items:stretch;
+    gap:0;
+    padding:0;
+    border:1px solid var(--line);
+    background:var(--panel);
+    overflow:hidden;
+    transition:border-color .2s, transform .2s;
+  }
+  .news-card:last-child{ border-bottom:1px solid var(--line); }
+  .news-card:hover{ border-color:var(--amber); transform:translateY(-2px); }
+  .news-visual{ aspect-ratio:16/9; background:#0b1220; overflow:hidden; }
+  .news-visual img, .news-visual svg{ display:block; width:100%; height:100%; object-fit:cover; }
+  .news-card .log-body{ padding:12px 14px 14px; }
+  .news-card .log-desc > a:first-child{ display:block; margin-bottom:4px; font-size:15px; font-weight:600; border-bottom:none; }
+  .news-card .log-desc .sep{ display:none; }
+  .news-more{ margin:12px 0 0; font-size:13px; color:var(--muted); }
+  .news-more a{ color:var(--cyan); }
+  @media (prefers-reduced-motion:reduce){ .news-card{ transition:none; } .news-card:hover{ transform:none; } }
+
   @media (max-width:480px){
     .log-thumb{ width:44px; height:44px; }
   }
@@ -711,202 +753,111 @@
       <h2 class="section-title">Latest updates</h2>
       <div class="section-rule"></div>
     </div>
+    <!-- NEWS:START (généré par tools/news.py, ne pas éditer à la main) -->
+<div class="news-cards">
+      <article class="log-row news-card">
+        <div class="news-visual"><img src="stt/img/preview-vol-libre.webp" alt="" loading="lazy"></div>
+        <div class="log-body">
+          <div class="news-tags"><span class="log-date tag tag-date">2026-11-29</span><a class="tag" href="archives/?tag=city">City</a><a class="tag" href="archives/?tag=3d">3D</a><a class="tag" href="archives/?tag=simulation">Simulation</a><a class="tag" href="archives/?tag=javascript">JavaScript</a></div>
+          <div class="log-desc"><a href="stt/inc-demo.html" target="_blank" rel="noopener">Infinity Network City — free flight</a><span class="sep"> — </span>take the camera (keyboard, mouse, touch or gamepad) and watch an endless futuristic night city build itself around you, with its traffic and weather. A single offline file.</div>
+        </div>
+      </article>
+      <article class="log-row news-card">
+        <div class="news-visual"><img src="demos/motion/icons/maskable-192.png" alt="" loading="lazy"></div>
+        <div class="log-body">
+          <div class="news-tags"><span class="log-date tag tag-date">2026-11-29</span><a class="tag" href="archives/?tag=presentation">Presentation</a><a class="tag" href="archives/?tag=tools">Tools</a><a class="tag" href="archives/?tag=3d">3D</a><a class="tag" href="archives/?tag=javascript">JavaScript</a><a class="tag" href="archives/?tag=html">HTML</a></div>
+          <div class="log-desc"><a href="demos/motion/" target="_blank" rel="noopener">Motion</a><span class="sep"> — </span>an animated presentation editor in the browser: slide templates, three.js animated backgrounds, transitions, colour and font themes, textured 3D models (.OBJ) and MP4 video export. Installable as an app, works offline.</div>
+        </div>
+      </article>
+      <article class="log-row news-card">
+        <div class="news-visual"><img src="stt/img/preview-cyber.webp" alt="" loading="lazy"></div>
+        <div class="log-body">
+          <div class="news-tags"><span class="log-date tag tag-date">2026-11-29</span><a class="tag" href="archives/?tag=game">Game</a><a class="tag" href="archives/?tag=city">City</a><a class="tag" href="archives/?tag=3d">3D</a><a class="tag" href="archives/?tag=javascript">JavaScript</a></div>
+          <div class="log-desc"><a href="stt/cyber-cars.html" target="_blank" rel="noopener">Cyber cars</a><span class="sep"> — </span>a vehicle editor (car, bike, truck, bus) and a night city to drive them in: weather, pedestrians, procedural sound and music, photo mode. A single offline file.</div>
+        </div>
+      </article>
+      <article class="log-row news-card">
+        <div class="news-visual"><img src="stt/img/preview-ode.webp" alt="" loading="lazy"></div>
+        <div class="log-body">
+          <div class="news-tags"><span class="log-date tag tag-date">2026-11-29</span><a class="tag" href="archives/?tag=space">Space</a><a class="tag" href="archives/?tag=simulation">Simulation</a><a class="tag" href="archives/?tag=3d">3D</a><a class="tag" href="archives/?tag=javascript">JavaScript</a></div>
+          <div class="log-desc"><a href="stt/observation-des-etoiles.html" target="_blank" rel="noopener">Observation des étoiles</a><span class="sep"> — </span>an endless, auto-directed cinematic of the Space Travel &amp; Transport universe: star systems, ships, stopovers, fights, and a dive into a night city. No input needed. <a href="stt/" target="_blank" rel="noopener">All the STT demos</a>.</div>
+        </div>
+      </article>
+    </div>
     <div class="log">
       <div class="log-row">
-        <div class="log-thumb"><img src="stt/img/vol-libre.png" alt="" loading="lazy"></div>
+        <div class="log-thumb"><img src="stt/img/preview-presentation.webp" alt="" loading="lazy"></div>
         <div class="log-body">
-          <span class="log-date">2026-11-29</span>
-          <div class="log-desc"><a href="stt/inc-demo.html" target="_blank" rel="noopener">Infinity Network City — free flight</a> — take the camera (keyboard, mouse, touch or gamepad) and watch an endless futuristic night city build itself around you, with its traffic and weather. A single offline file.</div>
+          <div class="news-tags"><span class="log-date tag tag-date">2026-11-29</span><a class="tag" href="archives/?tag=space">Space</a><a class="tag" href="archives/?tag=presentation">Presentation</a><a class="tag" href="archives/?tag=3d">3D</a><a class="tag" href="archives/?tag=javascript">JavaScript</a></div>
+          <div class="log-desc"><a href="stt/presentation.html" target="_blank" rel="noopener">Space Travel &amp; Transport — the presentation</a><span class="sep"> — </span>the game as a slide deck, played over a real-time cinematic of the universe.</div>
         </div>
       </div>
       <div class="log-row">
-        <div class="log-thumb"><img src="demos/motion/icons/maskable-192.png" alt="" loading="lazy"></div>
+        <div class="log-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b1220"/><g fill="#e8edf5"><circle cx="12" cy="14" r="1.2"/><circle cx="48" cy="10" r="1"/><circle cx="54" cy="26" r="1.4"/><circle cx="10" cy="40" r="1"/><circle cx="20" cy="52" r="1.2"/><circle cx="52" cy="50" r="1"/></g><g stroke="#ffb454" stroke-width="1.6" fill="none"><path d="M32 10 L40 40 L32 34 L24 40 Z"/><path d="M32 34 L32 50"/></g><path d="M27 42 L23 52 M37 42 L41 52" stroke="#5eead4" stroke-width="1.4"/></svg></div>
         <div class="log-body">
-          <span class="log-date">2026-11-29</span>
-          <div class="log-desc"><a href="demos/motion/" target="_blank" rel="noopener">Motion</a> — an animated presentation editor in the browser: slide templates, three.js animated backgrounds, transitions, colour and font themes, textured 3D models (.OBJ) and MP4 video export. Installable as an app, works offline.</div>
-        </div>
-      </div>
-      <div class="log-row">
-        <div class="log-thumb"><img src="stt/img/cyber-cars.png" alt="" loading="lazy"></div>
-        <div class="log-body">
-          <span class="log-date">2026-11-29</span>
-          <div class="log-desc"><a href="stt/cyber-cars.html" target="_blank" rel="noopener">Cyber cars</a> — a vehicle editor (car, bike, truck, bus) and a night city to drive them in: weather, pedestrians, procedural sound and music, photo mode. A single offline file.</div>
-        </div>
-      </div>
-      <div class="log-row">
-        <div class="log-thumb"><img src="stt/img/ode.png" alt="" loading="lazy"></div>
-        <div class="log-body">
-          <span class="log-date">2026-11-29</span>
-          <div class="log-desc"><a href="stt/observation-des-etoiles.html" target="_blank" rel="noopener">Observation des étoiles</a> — an endless, auto-directed cinematic of the Space Travel &amp; Transport universe: star systems, ships, stopovers, fights, and a dive into a night city. No input needed. <a href="stt/" target="_blank" rel="noopener">All the STT demos</a>.</div>
-        </div>
-      </div>
-      <div class="log-row">
-        <div class="log-thumb"><img src="stt/img/presentation.png" alt="" loading="lazy"></div>
-        <div class="log-body">
-          <span class="log-date">2026-11-29</span>
-          <div class="log-desc"><a href="stt/presentation.html" target="_blank" rel="noopener">Space Travel &amp; Transport — the presentation</a> — the game as a slide deck, played over a real-time cinematic of the universe.</div>
-        </div>
-      </div>
-      <div class="log-row">
-        <div class="log-thumb">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" fill="#0b1220"/>
-            <g fill="#e8edf5">
-              <circle cx="12" cy="14" r="1.2"/>
-              <circle cx="48" cy="10" r="1"/>
-              <circle cx="54" cy="26" r="1.4"/>
-              <circle cx="10" cy="40" r="1"/>
-              <circle cx="20" cy="52" r="1.2"/>
-              <circle cx="52" cy="50" r="1"/>
-            </g>
-            <g stroke="#ffb454" stroke-width="1.6" fill="none">
-              <path d="M32 10 L40 40 L32 34 L24 40 Z"/>
-              <path d="M32 34 L32 50"/>
-            </g>
-            <path d="M27 42 L23 52 M37 42 L41 52" stroke="#5eead4" stroke-width="1.4"/>
-          </svg>
-        </div>
-        <div class="log-body">
-          <span class="log-date">2026-09-13</span>
-          <div class="log-desc"><a href="stt/" target="_blank" rel="noopener">Voyage spatial — Navigation quantique</a> — a procedurally generated deep-space flight sim: realistic star field, nebulae, a plotted flight plan and a full HUD.</div>
+          <div class="news-tags"><span class="log-date tag tag-date">2026-09-13</span><a class="tag" href="archives/?tag=space">Space</a><a class="tag" href="archives/?tag=game">Game</a><a class="tag" href="archives/?tag=simulation">Simulation</a><a class="tag" href="archives/?tag=javascript">JavaScript</a></div>
+          <div class="log-desc"><a href="stt/" target="_blank" rel="noopener">Voyage spatial — Navigation quantique</a><span class="sep"> — </span>a procedurally generated deep-space flight sim: realistic star field, nebulae, a plotted flight plan and a full HUD.</div>
         </div>
       </div>
       <div class="log-row">
         <div class="log-thumb"><img src="demos/img/cyberdeck-files.jpg" alt="" loading="lazy"></div>
         <div class="log-body">
-          <span class="log-date">2026-09-10</span>
-          <div class="log-desc"><a href="demos/cyberdeck.html" target="_blank" rel="noopener">Cyberdeck</a> — a pocket text-first computer built around an ESP32-S3-RLCD-4.2 board, a Rii i518BT mini keyboard, and SolarOS.</div>
+          <div class="news-tags"><span class="log-date tag tag-date">2026-09-10</span><a class="tag" href="archives/?tag=hardware">Hardware</a></div>
+          <div class="log-desc"><a href="demos/cyberdeck.html" target="_blank" rel="noopener">Cyberdeck</a><span class="sep"> — </span>a pocket text-first computer built around an ESP32-S3-RLCD-4.2 board, a Rii i518BT mini keyboard, and SolarOS.</div>
         </div>
       </div>
       <div class="log-row">
-        <div class="log-thumb">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" fill="#0b1220"/>
-            <g stroke="#ffb454" stroke-width="1.5" fill="none">
-              <rect x="8" y="30" width="8" height="26"/>
-              <rect x="20" y="18" width="8" height="38"/>
-              <rect x="32" y="24" width="8" height="32"/>
-              <rect x="44" y="12" width="8" height="44"/>
-            </g>
-            <line x1="4" y1="56" x2="60" y2="56" stroke="#25375c"/>
-          </svg>
-        </div>
+        <div class="log-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b1220"/><g stroke="#ffb454" stroke-width="1.5" fill="none"><rect x="8" y="30" width="8" height="26"/><rect x="20" y="18" width="8" height="38"/><rect x="32" y="24" width="8" height="32"/><rect x="44" y="12" width="8" height="44"/></g><line x1="4" y1="56" x2="60" y2="56" stroke="#25375c"/></svg></div>
         <div class="log-body">
-          <span class="log-date">2026-08-30</span>
-          <div class="log-desc"><a href="demos/3d-city.html" target="_blank" rel="noopener">3D City</a> — this is a 3D version of the ASCII City, this time with some vehicules models and new missions.</div>
+          <div class="news-tags"><span class="log-date tag tag-date">2026-08-30</span><a class="tag" href="archives/?tag=city">City</a><a class="tag" href="archives/?tag=3d">3D</a><a class="tag" href="archives/?tag=game">Game</a><a class="tag" href="archives/?tag=javascript">JavaScript</a></div>
+          <div class="log-desc"><a href="demos/3d-city.html" target="_blank" rel="noopener">3D City</a><span class="sep"> — </span>this is a 3D version of the ASCII City, this time with some vehicules models and new missions.</div>
         </div>
       </div>
       <div class="log-row">
-        <div class="log-thumb">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" fill="#0b1220"/>
-            <g stroke="#5eead4" stroke-width="1.6" fill="none">
-              <path d="M4 22 Q12 14 20 22 T36 22 T52 22 T64 22"/>
-              <path d="M4 34 Q12 26 20 34 T36 34 T52 34 T64 34"/>
-              <path d="M4 46 Q12 38 20 46 T36 46 T52 46 T64 46"/>
-            </g>
-          </svg>
-        </div>
+        <div class="log-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b1220"/><g stroke="#5eead4" stroke-width="1.6" fill="none"><path d="M4 22 Q12 14 20 22 T36 22 T52 22 T64 22"/><path d="M4 34 Q12 26 20 34 T36 34 T52 34 T64 34"/><path d="M4 46 Q12 38 20 46 T36 46 T52 46 T64 46"/></g></svg></div>
         <div class="log-body">
-          <span class="log-date">2026-08-29</span>
-          <div class="log-desc"><a href="demos/oceans-data.html" target="_blank" rel="noopener">Oceans data display</a> — Showing winds, temperatures, and surface currents all over the world, displayed in a beautiful 3D world.</div>
+          <div class="news-tags"><span class="log-date tag tag-date">2026-08-29</span><a class="tag" href="archives/?tag=data-viz">Data viz</a><a class="tag" href="archives/?tag=3d">3D</a><a class="tag" href="archives/?tag=javascript">JavaScript</a></div>
+          <div class="log-desc"><a href="demos/oceans-data.html" target="_blank" rel="noopener">Oceans data display</a><span class="sep"> — </span>Showing winds, temperatures, and surface currents all over the world, displayed in a beautiful 3D world.</div>
         </div>
       </div>
       <div class="log-row">
-        <div class="log-thumb">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" fill="#0b1220"/>
-            <g fill="#ffb454">
-              <rect x="8" y="40" width="6" height="16"/>
-              <rect x="18" y="30" width="6" height="26"/>
-              <rect x="28" y="20" width="6" height="36"/>
-              <rect x="38" y="34" width="6" height="22"/>
-              <rect x="48" y="26" width="6" height="30"/>
-            </g>
-            <line x1="4" y1="56" x2="60" y2="56" stroke="#5eead4" stroke-width="1.2"/>
-          </svg>
-        </div>
+        <div class="log-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b1220"/><g fill="#ffb454"><rect x="8" y="40" width="6" height="16"/><rect x="18" y="30" width="6" height="26"/><rect x="28" y="20" width="6" height="36"/><rect x="38" y="34" width="6" height="22"/><rect x="48" y="26" width="6" height="30"/></g><line x1="4" y1="56" x2="60" y2="56" stroke="#5eead4" stroke-width="1.2"/></svg></div>
         <div class="log-body">
-          <span class="log-date">2026-08-23</span>
-          <div class="log-desc"><a href="demos/ascii-city.html" target="_blank" rel="noopener">ASCII CITY</a> — An GTA Like game with an ascii rendering touch. Have fun !</div>
+          <div class="news-tags"><span class="log-date tag tag-date">2026-08-23</span><a class="tag" href="archives/?tag=game">Game</a><a class="tag" href="archives/?tag=city">City</a><a class="tag" href="archives/?tag=javascript">JavaScript</a></div>
+          <div class="log-desc"><a href="demos/ascii-city.html" target="_blank" rel="noopener">ASCII CITY</a><span class="sep"> — </span>An GTA Like game with an ascii rendering touch. Have fun !</div>
         </div>
       </div>
       <div class="log-row">
-        <div class="log-thumb">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" fill="#0b1220"/>
-            <g stroke="#ffb454" stroke-width="2" fill="none">
-              <line x1="20" y1="12" x2="20" y2="52"/>
-              <path d="M20 28 C20 40 40 30 40 42"/>
-            </g>
-            <circle cx="20" cy="12" r="4" fill="#0b1220" stroke="#ffb454" stroke-width="2"/>
-            <circle cx="20" cy="52" r="4" fill="#0b1220" stroke="#ffb454" stroke-width="2"/>
-            <circle cx="40" cy="42" r="4" fill="#0b1220" stroke="#5eead4" stroke-width="2"/>
-          </svg>
-        </div>
+        <div class="log-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b1220"/><g stroke="#ffb454" stroke-width="2" fill="none"><line x1="20" y1="12" x2="20" y2="52"/><path d="M20 28 C20 40 40 30 40 42"/></g><circle cx="20" cy="12" r="4" fill="#0b1220" stroke="#ffb454" stroke-width="2"/><circle cx="20" cy="52" r="4" fill="#0b1220" stroke="#ffb454" stroke-width="2"/><circle cx="40" cy="42" r="4" fill="#0b1220" stroke="#5eead4" stroke-width="2"/></svg></div>
         <div class="log-body">
-          <span class="log-date">2026-04-13</span>
-          <div class="log-desc"><a href="https://gist.github.com/mcgivrer/81f67eddf93b0a9d46cac5f1ff4e45c6" target="_blank" rel="noopener">Humble Git Survival Guide (1.0.6)</a> — guide updated, added a tip for listing all local and remote branches.</div>
+          <div class="news-tags"><span class="log-date tag tag-date">2026-04-13</span><a class="tag" href="archives/?tag=guide">Guide</a><a class="tag" href="archives/?tag=tools">Tools</a><a class="tag" href="archives/?tag=markdown">Markdown</a><a class="tag" href="archives/?tag=shell">Shell</a></div>
+          <div class="log-desc"><a href="https://gist.github.com/mcgivrer/81f67eddf93b0a9d46cac5f1ff4e45c6" target="_blank" rel="noopener">Humble Git Survival Guide (1.0.6)</a><span class="sep"> — </span>guide updated, added a tip for listing all local and remote branches.</div>
         </div>
       </div>
       <div class="log-row">
-        <div class="log-thumb">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" fill="#0b1220"/>
-            <g stroke="#5eead4" stroke-width="1.4">
-              <line x1="16" y1="18" x2="40" y2="16"/>
-              <line x1="16" y1="18" x2="20" y2="46"/>
-              <line x1="40" y1="16" x2="48" y2="40"/>
-              <line x1="20" y1="46" x2="48" y2="40"/>
-            </g>
-            <g fill="#e8edf5">
-              <circle cx="16" cy="18" r="4"/>
-              <circle cx="40" cy="16" r="4"/>
-              <circle cx="20" cy="46" r="4"/>
-              <circle cx="48" cy="40" r="4"/>
-            </g>
-          </svg>
-        </div>
+        <div class="log-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b1220"/><g stroke="#5eead4" stroke-width="1.4"><line x1="16" y1="18" x2="40" y2="16"/><line x1="16" y1="18" x2="20" y2="46"/><line x1="40" y1="16" x2="48" y2="40"/><line x1="20" y1="46" x2="48" y2="40"/></g><g fill="#e8edf5"><circle cx="16" cy="18" r="4"/><circle cx="40" cy="16" r="4"/><circle cx="20" cy="46" r="4"/><circle cx="48" cy="40" r="4"/></g></svg></div>
         <div class="log-body">
-          <span class="log-date">2026-03-10</span>
-          <div class="log-desc"><a href="https://github.com/mcgivrer/MarkNote" target="_blank" rel="noopener">MarkNote</a> — a Markdown note editor with tag organization and network-graph exploration of linked notes.</div>
+          <div class="news-tags"><span class="log-date tag tag-date">2026-03-10</span><a class="tag" href="archives/?tag=tools">Tools</a><a class="tag" href="archives/?tag=java">Java</a></div>
+          <div class="log-desc"><a href="https://github.com/mcgivrer/MarkNote" target="_blank" rel="noopener">MarkNote</a><span class="sep"> — </span>a Markdown note editor with tag organization and network-graph exploration of linked notes.</div>
         </div>
       </div>
       <div class="log-row">
-        <div class="log-thumb">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" fill="#0b1220"/>
-            <rect x="16" y="10" width="32" height="44" fill="none" stroke="#ffb454" stroke-width="1.6"/>
-            <line x1="22" y1="22" x2="42" y2="22" stroke="#8ea0c4" stroke-width="1.4"/>
-            <line x1="22" y1="30" x2="42" y2="30" stroke="#8ea0c4" stroke-width="1.4"/>
-            <line x1="22" y1="38" x2="36" y2="38" stroke="#8ea0c4" stroke-width="1.4"/>
-          </svg>
-        </div>
+        <div class="log-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b1220"/><rect x="16" y="10" width="32" height="44" fill="none" stroke="#ffb454" stroke-width="1.6"/><line x1="22" y1="22" x2="42" y2="22" stroke="#8ea0c4" stroke-width="1.4"/><line x1="22" y1="30" x2="42" y2="30" stroke="#8ea0c4" stroke-width="1.4"/><line x1="22" y1="38" x2="36" y2="38" stroke="#8ea0c4" stroke-width="1.4"/></svg></div>
         <div class="log-body">
-          <span class="log-date">2026-02-08</span>
-          <div class="log-desc"><a href="https://github.com/mcgivrer/bloggy" target="_blank" rel="noopener">Bloggy</a> — a static site generator built from Markdown, with PlantUML support, templates and category management.</div>
+          <div class="news-tags"><span class="log-date tag tag-date">2026-02-08</span><a class="tag" href="archives/?tag=tools">Tools</a><a class="tag" href="archives/?tag=rust">Rust</a><a class="tag" href="archives/?tag=html">HTML</a></div>
+          <div class="log-desc"><a href="https://github.com/mcgivrer/bloggy" target="_blank" rel="noopener">Bloggy</a><span class="sep"> — </span>a static site generator built from Markdown, with PlantUML support, templates and category management.</div>
         </div>
       </div>
       <div class="log-row">
-        <div class="log-thumb">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" fill="#0b1220"/>
-            <g stroke="#ffb454" stroke-width="1.8" fill="none">
-              <path d="M18 24 h22 v18 a11 11 0 0 1 -22 0 z"/>
-              <path d="M40 28 h6 a6 6 0 0 1 0 12 h-6"/>
-            </g>
-            <g stroke="#5eead4" stroke-width="1.2" fill="none">
-              <path d="M22 20 q2 -4 0 -8"/>
-              <path d="M29 20 q2 -4 0 -8"/>
-            </g>
-          </svg>
-        </div>
+        <div class="log-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b1220"/><g stroke="#ffb454" stroke-width="1.8" fill="none"><path d="M18 24 h22 v18 a11 11 0 0 1 -22 0 z"/><path d="M40 28 h6 a6 6 0 0 1 0 12 h-6"/></g><g stroke="#5eead4" stroke-width="1.2" fill="none"><path d="M22 20 q2 -4 0 -8"/><path d="M29 20 q2 -4 0 -8"/></g></svg></div>
         <div class="log-body">
-          <span class="log-date">2025-04-29</span>
-          <div class="log-desc"><a href="https://mcgivrer.wordpress.com/2025/04/29/java-build-mini/" target="_blank" rel="noopener">Java build mini!</a> — a mini script for quickly building small Java projects, no external dependencies required.</div>
+          <div class="news-tags"><span class="log-date tag tag-date">2025-04-29</span><a class="tag" href="archives/?tag=tools">Tools</a><a class="tag" href="archives/?tag=java">Java</a><a class="tag" href="archives/?tag=shell">Shell</a></div>
+          <div class="log-desc"><a href="https://mcgivrer.wordpress.com/2025/04/29/java-build-mini/" target="_blank" rel="noopener">Java build mini!</a><span class="sep"> — </span>a mini script for quickly building small Java projects, no external dependencies required.</div>
         </div>
       </div>
     </div>
+    <p class="news-more"><a href="archives/">Archives</a> — every news by month, with search and tag filters</p>
+    <!-- NEWS:END -->
   </section>
   <footer>
     <span>© 2026 Frédéric Delorme — mcgivrer</span>
