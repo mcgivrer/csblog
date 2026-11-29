@@ -30,24 +30,25 @@ Chaque démo est un fichier HTML unique, sauf indication contraire. Les biblioth
 | `demos/cyberdeck.html` | Interface « cyberdeck » (captures dans `demos/img/`) |
 | `demos/oceans-data.html` | Circulation océanique : courants, température, vent (variantes `_2` et `_3`) |
 | [`demos/space-travel/`](./demos/space-travel/README.md) | Simulateur de vol spatial procédural *Space Travel & Transport*, démo cinématique *Observation des étoiles*, et [présentation à fond cinématique](./demos/space-travel/presentation/README.md) ([en ligne](https://mcgivrer.github.io/csblog/demos/space-travel/presentation/)). Seul projet doté d'un vrai build (voir son `CLAUDE.md`) |
-| [`stt/`](./stt/index.html) | *Space Travel & Transport* en ligne, versions à jour : *Observation des étoiles*, la présentation et *Véhicules cyber* (voir plus bas). Remplace la copie ancienne de `demos/space-travel/` pour ces deux pages |
+| [`stt/`](./stt/index.html) | *Space Travel & Transport* en ligne, versions à jour : *Observation des étoiles*, la présentation, *Véhicules cyber* et *Infinity Network City — vol libre* (voir plus bas). Remplace la copie ancienne de `demos/space-travel/` pour ces deux pages |
 | `demos/skill-charte-graphique-mcgivrer/` | Charte graphique McGivrer : guide HTML, Markdown, PDF, DOCX et gabarits |
 
 ## Space Travel & Transport en ligne (`stt/`)
 
-Trois pages générées, copiées depuis le dépôt du jeu [mcgivrer/stt](https://github.com/mcgivrer/stt) : **ne pas les modifier ici**, elles sont remplacées à chaque publication. Elles sont servies par GitHub Pages à `https://mcgivrer.github.io/csblog/stt/`.
+Quatre pages générées, copiées depuis le dépôt du jeu [mcgivrer/stt](https://github.com/mcgivrer/stt) : **ne pas les modifier ici**, elles sont remplacées à chaque publication. Elles sont servies par GitHub Pages à `https://mcgivrer.github.io/csblog/stt/`.
 
 | Fichier | Contenu | Origine dans `mcgivrer/stt` |
 |---|---|---|
-| `stt/index.html` | Page d'accueil des trois démos, écrite pour le blog : sélecteur de langue FR / EN / ES / DE (`?lang=`, choix gardé dans le navigateur, sinon langue du navigateur) et images de preview | — |
+| `stt/index.html` | Page d'accueil des quatre démos, écrite pour le blog : sélecteur de langue FR / EN / ES / DE (`?lang=`, choix gardé dans le navigateur, sinon langue du navigateur) et images de preview | — |
 | `stt/observation-des-etoiles.html` | *Observation des étoiles* v8.5, caméra automatique dans l'univers du jeu (≈ 9,7 Mo, autonome) | `demos/observation-des-etoiles/observation-des-etoiles-v8.5.min.html` |
 | `stt/presentation.html` | Présentation du jeu, fond cinématique temps réel (≈ 11,2 Mo, autonome) | `demos/presentation/dist/presentation.min.html` |
 | `stt/cyber-cars.html` | *Véhicules cyber* v1.2.1 : éditeur de véhicules et ville Infinity Network City, un seul fichier hors ligne (≈ 3,3 Mo) | `demos/cyber-cars/cyber-cars.html` |
-| `stt/img/` | Vignettes du blog (`ode.png`, `presentation.png`, `cyber-cars.png`) et previews 640×360 de `stt/index.html` (`preview-*.webp`) | `apps/lanceur/img/ode-96.png`, `presentation-96.png`, `cyber-96.png` ; `ode.webp`, `presentation.webp`, `cyber.webp` |
+| `stt/inc-demo.html` | *Infinity Network City — vol libre* v1.2.0 : la caméra se pilote au clavier, à la souris, au toucher ou à la manette, la ville de nuit se génère autour d'elle (≈ 1,3 Mo, autonome) | `demos/inc-demo/releases/inc-demo-v1.2.0.autonome.html` |
+| `stt/img/` | Vignettes du blog (`ode.png`, `presentation.png`, `cyber-cars.png`, `vol-libre.png`) et previews 640×360 de `stt/index.html` (`preview-*.webp`) | `apps/lanceur/img/ode-96.png`, `presentation-96.png`, `cyber-96.png` ; `ode.webp`, `presentation.webp`, `cyber.webp`, `vol-libre.webp` |
 
 Les pages sont autonomes : seules les polices Google Fonts viennent d'un CDN. Elles demandent un navigateur récent avec WebGL 2.
 
-**Mettre à jour** : dans une copie de `mcgivrer/stt` (branche `main` à jour), reconstruire ce qui change (`python3 build/build.py` dans `demos/presentation/`, snapshot publié d'ODE dans `demos/observation-des-etoiles/`), copier les fichiers ci-dessus sous leur nom du tableau, ouvrir chaque page pour vérifier qu'elle démarre, puis publier. Pour une nouvelle version d'ODE ou de Véhicules cyber, mettre à jour le numéro dans ce tableau (`demos/cyber-cars/` : `npm ci && npm run build` produit le fichier).
+**Mettre à jour** : dans une copie de `mcgivrer/stt` (branche `main` à jour), reconstruire ce qui change (`python3 build/build.py` dans `demos/presentation/`, snapshot publié d'ODE dans `demos/observation-des-etoiles/`), copier les fichiers ci-dessus sous leur nom du tableau, ouvrir chaque page pour vérifier qu'elle démarre, puis publier. Pour une nouvelle version d'ODE, de Véhicules cyber ou de la démo en vol libre (`demos/inc-demo/releases/`), mettre à jour le numéro dans ce tableau (`demos/cyber-cars/` : `npm ci && npm run build` produit le fichier).
 
 ## Structure
 
