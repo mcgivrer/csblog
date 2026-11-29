@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Travel &amp; Transport — démos</title>
+<meta name="description" content="Space Travel &amp; Transport : l'Observation des étoiles et la présentation du jeu, dans le navigateur.">
+<style>
+:root{--bg:#0b1220;--panel:#0f1a30;--line:#25375c;--ink:#e8edf5;--muted:#a9b6d0;--amber:#ffb454;--cyan:#5eead4}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
+main{width:min(880px,100%)}
+h1{margin:0 0 4px;font:800 clamp(1.6rem,4vw,2.4rem)/1.1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+h1 span{color:var(--amber)}
+p.sub{margin:0 0 28px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+a.card{display:block;padding:18px 20px;background:var(--panel);border:1px solid var(--line);text-decoration:none;color:inherit}
+a.card:hover,a.card:focus-visible{border-color:var(--amber);outline:none}
+a.card b{display:block;color:var(--amber);font:700 .72rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+a.card h2{margin:0 0 6px;font-size:1.15rem}
+a.card p{margin:0;color:var(--muted);font-size:.92rem}
+footer{margin-top:28px;font-size:.85rem;color:var(--muted)}
+footer a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Space Travel <span>&amp;</span> Transport</h1>
+  <p class="sub">Un univers procédural de voyages spatiaux, dans le navigateur. Deux démos à ouvrir.</p>
+  <div class="cards">
+    <a class="card" href="observation-des-etoiles.html">
+      <b>Démo</b><h2>Observation des étoiles</h2>
+      <p>Une caméra automatique visite l'univers : systèmes, vaisseaux, escales, combats, plongée vers une planète. Aucune action requise ; le bouton SHOTS permet de choisir un plan.</p>
+    </a>
+    <a class="card" href="presentation.html">
+      <b>Présentation</b><h2>Voyage spatial</h2>
+      <p>Le jeu en diaporama, sur un fond de cinéma temps réel de l'univers.</p>
+    </a>
+  </div>
+  <footer>Pages lourdes (≈ 10 Mo chacune) : un navigateur récent avec WebGL 2 est nécessaire. Code et jeu : <a href="https://github.com/mcgivrer/stt">github.com/mcgivrer/stt</a> · <a href="../">retour au blog</a></footer>
+</main>
+</body>
+</html>
