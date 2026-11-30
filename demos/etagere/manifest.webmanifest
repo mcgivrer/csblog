@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Calepinage d'étagère",
+  "short_name": "Étagère",
+  "description": "Planches à acheter, plan de coupe, perçages, vue 3D, aménagement de pièce et rendu photo. Fonctionne hors ligne.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e6ede8",
+  "theme_color": "#1d6b55",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/etagere-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ],
+  "screenshots": [
+    {"src": "screenshots/etagere-narrow.png", "type": "image/png", "sizes": "780x1688", "form_factor": "narrow", "label": "Le calepinage sur téléphone"},
+    {"src": "screenshots/etagere-wide.png", "type": "image/png", "sizes": "1440x900", "form_factor": "wide", "label": "Le calepinage d'étagère"}
+  ]
+}

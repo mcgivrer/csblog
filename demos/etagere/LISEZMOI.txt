@@ -1,0 +1,24 @@
+Calepinage d'étagère — version installable (application web)
+============================================================
+
+Contenu
+  index.html            l'application complète (HTML, CSS et JS dans un seul fichier)
+  lib/                  three.js et jsPDF (MIT) embarqués : aucune dépendance réseau pour le calcul et la 3D
+  sw.js                 service worker : hors ligne + mises à jour
+  manifest.webmanifest  nom, icônes et couleurs de l'application installée
+  icons/, screenshots/  icônes et captures affichées à l'installation
+  licences/             licences des bibliothèques
+
+Installer
+  1. Servir ce dossier en HTTPS (GitHub Pages…) ou, pour un essai local : « python3 -m http.server 8000 »
+     puis http://localhost:8000
+  2. Chrome / Edge : bouton « Installer » dans la barre de l'application ou icône de la barre d'adresse.
+     Android : menu ⋮ → « Installer l'application ».
+     iPhone / iPad (Safari) : Partager → « Sur l'écran d'accueil ».
+  3. Après la première ouverture, tout fonctionne sans connexion (seules les polices Google retombent sur
+     les polices système).
+
+Bon à savoir
+  - Modèles, pièce et projets sont enregistrés dans le navigateur, pour cette adresse (localStorage).
+    Pour changer d'appareil : export JSON dans l'application, puis import.
+  - Publier une nouvelle version : modifier index.html ET changer VERSION dans sw.js.
