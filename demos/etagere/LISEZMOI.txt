@@ -1,6 +1,13 @@
 Calepinage d'étagère — version installable (application web)
 ============================================================
 
+Une application de bureau dans le navigateur
+  - Barre d'outils (nouveau, projets, enregistrer, annuler, plan PDF) et palette de commandes : Ctrl+K
+  - Raccourcis : Ctrl+S enregistrer, Ctrl+Z annuler (pièce), Alt+1 à Alt+6 changer de vue
+  - Vues : Projets (gestionnaire), Meuble (éditeur), Pièce, Aménager (éditeur de pièce + bibliothèque), Rendu photo, Fabrication
+  - Un projet = la pièce + ses meubles + la bibliothèque du projet + les réglages de rendu
+  - Éditeur de meuble : « Nouveau meuble… » propose 15 modèles de départ ; double-clic sur un meuble de la pièce pour le modifier
+
 Contenu
   index.html            l'application complète (HTML, CSS et JS dans un seul fichier)
   lib/                  three.js et jsPDF (MIT) embarqués : aucune dépendance réseau pour le calcul et la 3D
