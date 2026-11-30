@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d0e12">
+<title>Calepinage d'étagères — Aide</title>
+<style>
+/*
+VOICE  : manuel d'atelier — clair, pas à pas, chaque geste a sa capture
+COLOUR : graphite, texte ivoire, accent vermillon (comme l'application)
+TYPE   : Space Grotesk (titres) + Inter (texte)
+*/
+@font-face{font-family:Inter;src:url(../fonts/Inter-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(../fonts/Inter-600.woff2) format('woff2');font-weight:500 700;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(../fonts/SpaceGrotesk-500.woff2) format('woff2');font-weight:400 500;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(../fonts/SpaceGrotesk-700.woff2) format('woff2');font-weight:600 700;font-display:swap}
+:root{color-scheme:dark;--bg:#0d0e12;--panel:#15171d;--panel2:#1c1f27;--line:#282c36;--line2:#343946;--ink:#ecebe6;--mute:#9298a6;--dim:#646a78;--acc:#ff5a36;--acc2:#ff8a6a;--accInk:#1a0904;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--display:"Space Grotesk",Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--acc2)}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:0 16px;height:46px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font:700 16px/1 var(--display);color:var(--acc)}.brand span{color:var(--ink)}
+.top .sub{color:var(--mute);font-size:13px}
+.top .sp{flex:1}
+.back{display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:8px;padding:6px 12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:13px}
+.back:hover{background:var(--panel2)}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px;max-width:1240px;margin:0 auto;padding:0 20px 80px}
+nav.toc{position:sticky;top:46px;align-self:start;max-height:calc(100vh - 46px);overflow:auto;padding:24px 0}
+nav.toc h2{font:600 11px/1 var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:0 0 10px}
+nav.toc a{display:block;padding:6px 10px;border-radius:7px;color:var(--mute);text-decoration:none;font-size:14px}
+nav.toc a:hover{background:var(--panel2);color:var(--ink)}
+nav.toc a.on{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc2)}
+nav.toc .n{display:inline-block;width:1.4em;color:var(--dim);font-family:var(--display)}
+main{padding-top:28px;max-width:860px}
+h1{font:700 34px/1.15 var(--display);margin:0 0 10px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--acc)}
+.lead{color:var(--mute);font-size:17px;margin:0 0 24px}
+section{padding-top:36px;border-top:1px solid var(--line);margin-top:36px}
+section:first-of-type{border-top:0;margin-top:0;padding-top:0}
+h2{font:700 24px/1.2 var(--display);margin:0 0 6px;letter-spacing:-.01em}
+h2 .n{color:var(--acc);margin-right:10px}
+h3{font:600 16px/1.3 var(--display);margin:24px 0 6px}
+p{margin:8px 0}
+ol,ul{padding-left:1.3em;margin:8px 0}
+li{margin:4px 0}
+li::marker{color:var(--acc2)}
+code,kbd{font:500 12px/1 var(--sans);padding:2px 6px;border-radius:5px;border:1px solid var(--line2);background:var(--bg);color:var(--mute);white-space:nowrap}
+b{font-weight:600}
+figure{margin:16px 0 20px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figure.narrow{max-width:360px}
+figure.pair{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:0}
+figure.pair img{height:100%;object-fit:cover;object-position:top}
+figcaption{padding:10px 14px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+.tip,.warn{margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);font-size:14px}
+.tip::before{content:"Astuce · ";color:var(--acc2);font-weight:600}
+.warn{border-color:var(--acc)}.warn::before{content:"À savoir · ";color:var(--acc);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.cards a{display:block;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-decoration:none;color:var(--ink)}
+.cards a:hover{border-color:var(--acc)}
+.cards b{display:block;font-family:var(--display);margin-bottom:4px}
+.cards span{color:var(--mute);font-size:13px}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}nav.toc{position:static;max-height:none;padding:16px 0 0;display:flex;flex-wrap:wrap;gap:4px}nav.toc h2{flex:1 1 100%}
+  figure.pair{grid-template-columns:minmax(0,1fr)}figure.pair img{height:auto}h1{font-size:28px}}
+html.emb header.top{display:none}html.emb nav.toc{top:0;max-height:100vh}html.emb{scroll-padding-top:20px}
+@media print{header.top,nav.toc{display:none}.wrap{display:block}body{background:#fff;color:#111}figure,.tip,.warn{border-color:#bbb;background:#fff}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Calepinage <span>d'étagères</span></span><span class="sub">Aide</span><span class="sp"></span>
+  <a class="back" id="back" href="../">← Retour à l'application</a>
+</header>
+<div class="wrap">
+<nav class="toc" aria-label="Sommaire">
+  <h2>Sommaire</h2>
+  <a href="#prise-en-main"><span class="n">1</span>Prise en main</a>
+  <a href="#piece"><span class="n">2</span>Créer un projet et une pièce</a>
+  <a href="#meuble"><span class="n">3</span>Créer un meuble</a>
+  <a href="#portes"><span class="n">4</span>Portes et poignées</a>
+  <a href="#tiroirs"><span class="n">5</span>Tiroirs</a>
+  <a href="#meubler"><span class="n">6</span>Meubler une pièce</a>
+  <a href="#rendu"><span class="n">7</span>Rendu photo</a>
+  <a href="#fabrication"><span class="n">8</span>Fabriquer : coupes, perçages, PDF</a>
+  <a href="#projets"><span class="n">9</span>Enregistrer et partager</a>
+  <a href="#raccourcis"><span class="n">10</span>Raccourcis et dépannage</a>
+</nav>
+<main>
+<h1>Dessinez, <em>calculez</em>, fabriquez.</h1>
+<p class="lead">Calepinage d'étagères calcule les planches à acheter, le plan de coupe, les perçages et la quincaillerie d'un meuble, puis le place dans une pièce en 3D. Tout se fait dans le navigateur, même sans connexion.</p>
+<div class="cards">
+  <a href="#piece"><b>Créer une pièce</b><span>Dimensions, murs, modèle de départ.</span></a>
+  <a href="#meuble"><b>Créer un meuble</b><span>18 modèles de départ, rayons, socle, fond.</span></a>
+  <a href="#meubler"><b>Meubler une pièce</b><span>Bibliothèque, glisser-déposer, conflits.</span></a>
+  <a href="#fabrication"><b>Fabriquer</b><span>Plans de coupe, perçages, PDF.</span></a>
+</div>
+
+<section id="prise-en-main">
+<h2><span class="n">1</span>Prise en main</h2>
+<p>L'application ressemble à un logiciel de bureau : une <b>barre de menus</b> en haut, six <b>vues</b> dans la colonne de gauche, et un <b>projet</b> qui regroupe tout ce que vous dessinez.</p>
+<table>
+  <tr><th>Vue</th><th>À quoi elle sert</th><th>Raccourci</th></tr>
+  <tr><td><b>Projets</b></td><td>Accueil : le projet en cours, les projets enregistrés, la bibliothèque de meubles.</td><td><kbd>Alt</kbd> <kbd>1</kbd></td></tr>
+  <tr><td><b>Meuble</b></td><td>L'éditeur de meuble : dimensions, rayons, portes, tiroirs, vue 3D.</td><td><kbd>Alt</kbd> <kbd>2</kbd></td></tr>
+  <tr><td><b>Pièce</b></td><td>Dimensions de la pièce et plan.</td><td><kbd>Alt</kbd> <kbd>3</kbd></td></tr>
+  <tr><td><b>Aménager</b></td><td>Placer les meubles dans la pièce depuis la bibliothèque.</td><td><kbd>Alt</kbd> <kbd>4</kbd></td></tr>
+  <tr><td><b>Rendu</b></td><td>Image réaliste de la pièce meublée.</td><td><kbd>Alt</kbd> <kbd>5</kbd></td></tr>
+  <tr><td><b>Fabrication</b></td><td>Plans de coupe, liste des pièces, quincaillerie, perçages.</td><td><kbd>Alt</kbd> <kbd>6</kbd></td></tr>
+</table>
+<figure><img src="img/17-menu.webp" alt="Le menu Fichier ouvert" loading="lazy" width="720" height="420"><figcaption>La barre de menus : Fichier, Meuble, Pièce, Affichage et Aide. Chaque entrée affiche son raccourci clavier.</figcaption></figure>
+<h3>La palette de commandes</h3>
+<p>Appuyez sur <kbd>Ctrl</kbd> <kbd>K</kbd> (ou cliquez sur la loupe) et tapez quelques lettres : toutes les actions de l'application sont là, sans chercher dans les menus.</p>
+<figure><img src="img/18-palette.webp" alt="La palette de commandes" loading="lazy" width="1440" height="900"><figcaption>La palette de commandes : « pdf », « tiroir », « rendu »… tapez, puis <kbd>Entrée</kbd>.</figcaption></figure>
+</section>
+
+<section id="piece">
+<h2><span class="n">2</span>Créer un projet et une pièce</h2>
+<p>Un <b>projet</b> contient la pièce, ses meubles, la bibliothèque du projet et les réglages du rendu.</p>
+<ol>
+  <li>Cliquez sur <b>Nouveau</b> dans la barre d'outils (ou <b>Fichier ▸ Nouveau projet…</b>).</li>
+  <li>Donnez un nom au projet.</li>
+  <li>Choisissez un <b>point de départ</b> : pièce vide, bureau, salon, chambre, entrée ou meuble seul. Les modèles meublent déjà la pièce.</li>
+  <li>Ajustez la <b>longueur du mur du fond</b>, la <b>profondeur</b> et la <b>hauteur sous plafond</b>, puis cliquez sur <b>Créer le projet</b>.</li>
+</ol>
+<figure><img src="img/01-nouveau-projet.webp" alt="Fenêtre Nouveau projet" loading="lazy" width="1440" height="900"><figcaption>Nouveau projet : un nom, un point de départ, les dimensions de la pièce.</figcaption></figure>
+<p>La vue <b>Pièce</b> permet de modifier ces dimensions à tout moment. Une pièce a trois murs : le <b>mur du fond</b> et les murs <b>gauche</b> et <b>droit</b>.</p>
+<figure><img src="img/03-piece.webp" alt="La vue Pièce" loading="lazy" width="1440" height="900"><figcaption>La vue Pièce : dimensions, plan vu de dessus et vue 3D.</figcaption></figure>
+<figure><img src="img/02-projets.webp" alt="La vue Projets" loading="lazy" width="1440" height="900"><figcaption>La vue Projets : le projet en cours (aperçu, dimensions, nombre de meubles) et les projets enregistrés.</figcaption></figure>
+</section>
+
+<section id="meuble">
+<h2><span class="n">3</span>Créer un meuble</h2>
+<p>Ouvrez la vue <b>Meuble</b>. Le meuble se dessine à droite dans le panneau de réglages ; la vue 3D, les pièces et les plans de coupe se mettent à jour en direct.</p>
+<h3>Partir d'un modèle</h3>
+<p>Cliquez sur <b>Nouveau meuble…</b> : 18 modèles de départ avec vignette (bibliothèques, buffets, commodes, armoires, meubles à tiroirs…). Choisissez-en un, puis modifiez ce que vous voulez.</p>
+<figure><img src="img/04-modeles.webp" alt="Les modèles de départ" loading="lazy" width="1440" height="900"><figcaption>Les modèles de départ, classés par catégorie.</figcaption></figure>
+<h3>Régler le meuble</h3>
+<figure><img src="img/05-editeur.webp" alt="L'éditeur de meuble" loading="lazy" width="1440" height="900"><figcaption>L'éditeur : vue 3D au centre, réglages à droite, boutons d'action au-dessus.</figcaption></figure>
+<ul>
+  <li><b>Étagère</b> : largeur, hauteur et profondeur hors tout, nombre de rayons. Décochez un « rayon conservé » pour le supprimer : les deux cases voisines fusionnent.</li>
+  <li><b>Socle</b> : aucun, pieds, ou bandeau en retrait.</li>
+  <li><b>Options</b> : dessus et dessous, panneau de fond (plaqué ou encastré en rainure), rotation des pièces pour réduire les chutes.</li>
+  <li><b>Planche brute</b> : dimensions et épaisseur de la planche que vous achetez, trait de scie.</li>
+  <li><b>Pièces supplémentaires</b> : ajoutez des pièces libres au plan de coupe.</li>
+</ul>
+<div class="tip">Cliquez sur une pièce dans la vue 3D (ou une ligne du tableau) pour voir sa planche et ses dimensions. Le curseur « Éclaté » écarte les pièces pour voir l'assemblage.</div>
+<h3>Réutiliser un meuble</h3>
+<p><b>+ Bibliothèque du projet</b> garde le meuble avec le projet ; <b>Meuble ▸ Enregistrer le meuble dans ma bibliothèque</b> le garde pour tous vos projets. <b>Ajouter à la pièce →</b> le place directement dans la pièce.</p>
+</section>
+
+<section id="portes">
+<h2><span class="n">4</span>Portes et poignées</h2>
+<p>Dans le groupe <b>Portes et poignées</b>, chaque case (entre deux rayons) reçoit : <b>sans porte</b>, <b>une porte</b> (charnières à gauche ou à droite), <b>deux portes</b>, ou des <b>tiroirs</b>.</p>
+<ul>
+  <li><b>Pose des portes</b> : <b>en applique</b> (la porte recouvre le devant du meuble) ou <b>encastrée</b> (la porte se loge dans l'ouverture, avec 1,5 mm de jeu autour).</li>
+  <li><b>Charnières</b> : invisibles à cuvette Ø35 mm, avec platine clipsable. Les positions des cuvettes et des platines sont données dans les perçages.</li>
+  <li><b>Poignée</b> : aucune, bouton, barre, cuvette encastrée, ou gorge en bord de porte. Réglez l'entraxe, le sens, la distance au bord et la hauteur.</li>
+  <li><b>Bord des portes</b> : droit ou biseauté.</li>
+</ul>
+<figure class="pair"><img src="img/08-panneau-portes.webp" alt="Réglages des portes" loading="lazy" width="380" height="805"><img src="img/09-portes-encastrees.webp" alt="Portes encastrées ouvertes en 3D" loading="lazy" width="960" height="740"></figure>
+<p class="figcap" style="color:var(--mute);font-size:13px;margin-top:-8px">À gauche : les réglages. À droite : le buffet aux portes encastrées, ouvert avec le curseur « Portes et tiroirs ouverts ».</p>
+<div class="warn">Au-delà de 600 mm de large, une porte peut vriller : l'application vous suggère alors deux portes.</div>
+</section>
+
+<section id="tiroirs">
+<h2><span class="n">5</span>Tiroirs</h2>
+<p>Pour mettre des tiroirs dans une case, choisissez <b>Tiroirs</b> dans la liste de cette case (groupe <b>Portes et poignées</b>). Un petit panneau apparaît.</p>
+<ol>
+  <li>Choisissez le <b>nombre de tiroirs</b> (1 à 8).</li>
+  <li>Réglez la <b>hauteur de chaque façade</b>, de haut en bas. Laissez vide pour un partage automatique ; le dernier tiroir prend toujours le reste de la case.</li>
+  <li>Dans le groupe <b>Tiroirs</b>, choisissez le système de <b>glissières</b> et la pose de la <b>façade</b>.</li>
+</ol>
+<table>
+  <tr><th>Choix</th><th>Effet</th></tr>
+  <tr><td><b>Bois, sans rails</b></td><td>La caisse repose sur deux tasseaux 15 × 15 mm vissés dans le meuble. Jeu de 2 mm de chaque côté. À cirer. Le plus économique.</td></tr>
+  <tr><td><b>Rails en kit</b></td><td>Coulisses à billes : caisse plus étroite de 26 mm, longueur égale à une longueur de rail standard (250 à 550 mm). Sortie totale, plus fluide.</td></tr>
+  <tr><td><b>Façade en applique</b></td><td>La façade recouvre le cadre du meuble.</td></tr>
+  <tr><td><b>Façade encastrée</b></td><td>La façade affleure le devant du meuble, dans l'ouverture.</td></tr>
+</table>
+<figure class="pair"><img src="img/06-panneau-tiroirs.webp" alt="Réglages des tiroirs" loading="lazy" width="380" height="805"><img src="img/07-tiroirs-ouverts.webp" alt="Commode à tiroirs, tiroirs sortis" loading="lazy" width="960" height="740"></figure>
+<p style="color:var(--mute);font-size:13px;margin-top:-8px">À gauche : les réglages. À droite : la commode à quatre tiroirs sur rails en kit, tiroirs sortis.</p>
+<p>Chaque tiroir produit une <b>façade</b> et cinq pièces de <b>caisse</b> (deux côtés, devant, arrière, fond). Elles sont intégrées au plan de coupe ; la liste de quincaillerie ajoute les tasseaux ou les coulisses et les vis, et les perçages donnent les cotes de pose.</p>
+<div class="tip">Le curseur « Portes et tiroirs ouverts » sort les tiroirs en 3D. Dans la pièce, leur zone de sortie apparaît en rectangle sur le plan.</div>
+</section>
+
+<section id="meubler">
+<h2><span class="n">6</span>Meubler une pièce</h2>
+<p>Ouvrez la vue <b>Aménager</b>. En haut, la pièce en 3D ; à droite, le plan vu de dessus ; en bas, la <b>bibliothèque de meubles</b>.</p>
+<figure><img src="img/10-amenager.webp" alt="La vue Aménager" loading="lazy" width="1440" height="900"><figcaption>La vue Aménager : pièce en 3D, plan, bibliothèque.</figcaption></figure>
+<h3>Placer un meuble</h3>
+<ol>
+  <li>Choisissez le <b>mur</b> (fond, gauche ou droit) dans « Disposition ».</li>
+  <li>Dans la bibliothèque, cliquez sur <b>+ Ajouter</b> sur un meuble, ou <b>glissez-le</b> sur la vue 3D ou sur le plan.</li>
+  <li>Déplacez-le au glisser-déposer sur le plan, ou avec les flèches de la fiche « Meubles ».</li>
+</ol>
+<figure><img src="img/11-bibliotheque.webp" alt="La bibliothèque de meubles" loading="lazy" width="870" height="298"><figcaption>La bibliothèque : « En cours dans l'éditeur », « Bibliothèque du projet », « Mes modèles » et « Départ ». Filtrez avec les onglets.</figcaption></figure>
+<h3>Modifier un meuble déjà placé</h3>
+<p>Double-cliquez dessus, ou utilisez <b>Modifier</b> dans la fiche : il s'ouvre dans l'éditeur, puis <b>Appliquer</b> le remet à sa place.</p>
+<h3>Portes, tiroirs et conflits</h3>
+<p>Cochez <b>Zones d'ouverture</b> : les quarts de disque montrent le débattement des portes, les rectangles la sortie des tiroirs. Une zone rouge ou un message signale un meuble qui se heurte à un autre, ou qui dépasse du mur ou de la pièce.</p>
+<figure><img src="img/12-zones-ouverture.webp" alt="Zones d'ouverture et tiroirs sortis" loading="lazy" width="1440" height="900"><figcaption>Portes et tiroirs ouverts, avec leurs zones d'ouverture sur le plan.</figcaption></figure>
+<div class="tip"><kbd>Ctrl</kbd> <kbd>Z</kbd> annule la dernière modification de la pièce. « Dégager l'angle et les portes » décale les meubles pour libérer l'ouverture.</div>
+</section>
+
+<section id="rendu">
+<h2><span class="n">7</span>Rendu photo</h2>
+<p>La vue <b>Rendu</b> produit une image réaliste de la pièce meublée. Choisissez un <b>style</b> (chêne naturel, scandinave, noyer et laiton, anthracite, laqué blanc, sauge et chêne), puis affinez les <b>matières et couleurs</b> du caisson, des portes, du fond et des pieds, l'<b>éclairage</b>, le <b>sol</b> et la <b>focale</b>.</p>
+<figure><img src="img/13-rendu.webp" alt="Le rendu photo" loading="lazy" width="1440" height="900"><figcaption>Rendu photo d'un meuble à tiroirs, tiroirs entrouverts.</figcaption></figure>
+<p>Les boutons <b>3/4 droit</b>, <b>3/4 gauche</b>, <b>Face</b> et <b>Dessus</b> placent la caméra ; <b>Enregistrer l'image</b> exporte le résultat. Les réglages font partie du projet.</p>
+</section>
+
+<section id="fabrication">
+<h2><span class="n">8</span>Fabriquer : coupes, perçages, PDF</h2>
+<p>La vue <b>Fabrication</b> regroupe tout ce qu'il faut à l'atelier, pour le meuble en cours dans l'éditeur.</p>
+<h3>Plans de coupe</h3>
+<p>Chaque planche à acheter est dessinée avec ses pièces repérées par code (<code>M1</code>, <code>R2</code>, <code>P1</code>, <code>T3</code>…). Les barres en haut résument le nombre de planches et le pourcentage de chute.</p>
+<figure><img src="img/14-plans-de-coupe.webp" alt="Plan de coupe d'une planche" loading="lazy" width="1440" height="900"><figcaption>Plan de coupe : une planche, ses pièces et ses chutes (hachurées).</figcaption></figure>
+<h3>Pièces, quincaillerie et perçages</h3>
+<p>L'onglet <b>Pièces et quincaillerie</b> liste les pièces avec leurs dimensions, la quincaillerie à acheter (charnières, platines, poignées, coulisses, tasseaux, vis, pieds), les rainures du fond, les <b>perçages</b> des portes et des façades de tiroir, et les étapes de coupe de chaque planche.</p>
+<figure><img src="img/15-pieces.webp" alt="Liste des pièces et quincaillerie" loading="lazy" width="1440" height="900"><figcaption>Pièces à produire et quincaillerie.</figcaption></figure>
+<figure><img src="img/16-percages.webp" alt="Perçages des façades de tiroir" loading="lazy" width="1440" height="900"><figcaption>Perçages des façades de tiroir : poignées, rails, fixation.</figcaption></figure>
+<div class="tip">« Copier le texte » copie les étapes de coupe pour les coller ailleurs. Les mesures se prennent depuis le bord fraîchement coupé : le trait de scie est déjà décompté.</div>
+<h3>Plan PDF</h3>
+<p>Le bouton <b>Plan PDF</b> (ou <b>Fichier ▸ Exporter le plan PDF</b>) crée un dossier complet : vues de face, de côté et de dessus cotées, vue 3D, pièces, quincaillerie, perçages et plans de coupe.</p>
+</section>
+
+<section id="projets">
+<h2><span class="n">9</span>Enregistrer et partager</h2>
+<ul>
+  <li><b>Enregistrer</b> : <kbd>Ctrl</kbd> <kbd>S</kbd> garde le projet dans ce navigateur. Le titre indique « Non enregistré » tant qu'il y a des changements.</li>
+  <li><b>Copie</b> : <b>Fichier ▸ Enregistrer une copie du projet</b>.</li>
+  <li><b>Exporter / importer</b> : un projet devient un fichier <code>.json</code> à garder ou à envoyer ; la vue Projets exporte aussi toute la galerie.</li>
+  <li><b>Un meuble seul</b> : l'éditeur exporte et importe des fichiers <code>.json</code> de meuble.</li>
+  <li><b>Installation</b> : bouton « Installer » du navigateur. L'application fonctionne ensuite sans connexion et propose « Mettre à jour » quand une nouvelle version existe.</li>
+</ul>
+<div class="warn">Les projets sont enregistrés dans le navigateur, pour cette adresse. Pour changer d'appareil ou de navigateur, exportez-les en <code>.json</code>.</div>
+</section>
+
+<section id="raccourcis">
+<h2><span class="n">10</span>Raccourcis et dépannage</h2>
+<table>
+  <tr><th>Raccourci</th><th>Action</th></tr>
+  <tr><td><kbd>Ctrl</kbd> <kbd>K</kbd></td><td>Palette de commandes</td></tr>
+  <tr><td><kbd>Ctrl</kbd> <kbd>S</kbd></td><td>Enregistrer le projet</td></tr>
+  <tr><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>Annuler (pièce)</td></tr>
+  <tr><td><kbd>Alt</kbd> <kbd>1</kbd> … <kbd>6</kbd></td><td>Changer de vue</td></tr>
+  <tr><td><kbd>F1</kbd></td><td>Cette aide</td></tr>
+  <tr><td><kbd>Échap</kbd></td><td>Fermer une fenêtre ou un menu</td></tr>
+  <tr><td>Double-clic sur un meuble (Aménager)</td><td>Le modifier dans l'éditeur</td></tr>
+</table>
+<h3>Questions fréquentes</h3>
+<p><b>Une pièce n'entre pas dans la planche brute.</b> Une alerte l'indique : augmentez la planche, réduisez la pièce, ou autorisez la rotation.</p>
+<p><b>Les tiroirs ne tiennent pas dans la case.</b> La somme des hauteurs dépasse la case : réduisez-les, laissez des cases vides pour un partage automatique, ou diminuez le nombre de tiroirs.</p>
+<p><b>La 3D ne s'affiche pas.</b> Elle demande WebGL ; le calcul, les plans et le PDF fonctionnent sans.</p>
+<p><b>Mon projet a disparu.</b> Il est lié au navigateur et à l'adresse : vérifiez que vous utilisez le même, et pensez aux exports <code>.json</code>.</p>
+</section>
+</main>
+</div>
+<script>
+(function(){
+  try{ if(window.self!==window.top){ document.documentElement.classList.add('emb'); } }catch(e){ document.documentElement.classList.add('emb'); }
+  var links=[].slice.call(document.querySelectorAll('nav.toc a')), secs=links.map(function(a){return document.querySelector(a.getAttribute('href'));});
+  function on(){ var y=window.scrollY+120, k=0; secs.forEach(function(s,i){ if(s&&s.offsetTop<=y) k=i; }); links.forEach(function(a,i){ a.classList.toggle('on',i===k); }); }
+  window.addEventListener('scroll',on,{passive:true}); on();
+  window.addEventListener('keydown',function(e){ if(e.key==='Escape'&&window.parent&&window.parent!==window) window.parent.postMessage('etagere-help-close','*'); });
+})();
+</script>
+</body>
+</html>

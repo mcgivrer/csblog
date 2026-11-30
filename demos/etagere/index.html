@@ -5,42 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calepinage d'étagère</title>
 <meta name="description" content="Calepinage d'étagère : planches à acheter, plan de coupe, perçages, vue 3D, aménagement de pièce et rendu photo. Installable, fonctionne hors ligne.">
-<meta name="theme-color" content="#1d6b55">
+<meta name="theme-color" content="#0d0e12">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/etagere-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#e6ede8; --panel:#f6f9f6; --ink:#15251e; --muted:#5d7066; --line:#cbd7cf;
-  --accent:#1d6b55; --accent-ink:#ffffff; --hl:#e0a800; --danger:#b3261e;
-  --mat:#2c5a4b; --mat-line:rgba(255,255,255,.09);
-  --sans:"Familjen Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --mono:"Spline Sans Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
+  --bg:#0d0e12; --panel:#15171d; --panel2:#1c1f27; --line:#282c36; --line2:#343946;
+  --ink:#ecebe6; --muted:#9298a6; --dim:#646a78;
+  --accent:#ff5a36; --accent2:#ff8a6a; --accent-ink:#1a0904; --hl:#ff8a6a; --danger:#ff7a6b;
+  --mat:#0a0b10; --mat-line:rgba(255,255,255,.05);
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Space Grotesk",Inter,system-ui,sans-serif;
+  --mono:"Space Grotesk",Inter,ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0e1713; --panel:#16231d; --ink:#e4eee8; --muted:#8fa699; --line:#2a3b33;
-    --accent:#5cc7a5; --accent-ink:#06130e; --hl:#f2c230; --danger:#ff8a80;
-    --mat:#16302a; --mat-line:rgba(255,255,255,.06);
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0e1713; --panel:#16231d; --ink:#e4eee8; --muted:#8fa699; --line:#2a3b33;
-  --accent:#5cc7a5; --accent-ink:#06130e; --hl:#f2c230; --danger:#ff8a80;
-  --mat:#16302a; --mat-line:rgba(255,255,255,.06);
-}
+@font-face{font-family:Inter;src:url(fonts/Inter-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/Inter-600.woff2) format('woff2');font-weight:500 700;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(fonts/SpaceGrotesk-500.woff2) format('woff2');font-weight:400 500;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(fonts/SpaceGrotesk-700.woff2) format('woff2');font-weight:600 700;font-display:swap}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 button,input,select{font:inherit;color:inherit}
-h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:700;letter-spacing:-.01em}
 .ghost{background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;color:var(--muted)}
 .ghost:hover{border-color:var(--accent);color:var(--ink)}
 :focus-visible{outline:2px solid var(--hl);outline-offset:2px}
@@ -205,8 +197,9 @@ body[data-tab="projects"] #tab-projects{display:block}
 :root{--appbar:56px;--rail:84px}
 .appbar{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);min-height:var(--appbar);flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:none}
-.brand svg{width:30px;height:30px;color:var(--accent);flex:none}
-.brand h1{font-size:1.05rem;line-height:1.1;white-space:nowrap}
+.brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+.brand h1{font-family:var(--display);font-size:16px;line-height:1.1;white-space:nowrap;color:var(--accent)}
+.brand h1 span{color:var(--ink)}
 .brand p{margin:0;font-size:.72rem;color:var(--muted);white-space:nowrap}
 .appbar .kpis{flex:1 1 320px;display:flex;gap:8px;padding:0;overflow-x:auto;scrollbar-width:none;min-width:0;order:3}
 .appbar .kpi{flex:none;display:flex;align-items:baseline;gap:6px;padding:4px 12px;border-radius:999px;background:var(--bg)}
@@ -363,7 +356,23 @@ body[data-tab="view"] #tab-view,body[data-tab="room"] #tab-room,body[data-tab="r
 .tbtn:disabled{opacity:.38;cursor:default}
 .tbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tbtn .lbl{display:none}
+.menubar{display:flex;align-items:stretch;align-self:stretch}
+.mb-item{position:relative;display:flex}
+.mb-top{border:0;background:none;padding:0 10px;border-radius:6px;margin:7px 0;color:var(--ink);font-size:13.5px;cursor:pointer}
+.mb-top:hover,.mb-top.on,.mb-top:focus-visible{background:var(--panel2);outline:none}
+.mdrop{position:absolute;left:0;top:calc(100% - 4px);z-index:80;min-width:280px;background:#1e2129;border:1px solid var(--line2);border-radius:10px;padding:5px;box-shadow:0 18px 50px #000b,0 0 0 1px #0006}
+.mi{display:grid;grid-template-columns:4px minmax(0,1fr) auto;align-items:center;gap:6px;width:100%;border:0;background:none;padding:7px 10px 7px 6px;border-radius:6px;text-align:left;font-size:13.5px;color:var(--ink);cursor:pointer}
+.mi:hover,.mi:focus-visible{background:var(--accent);color:var(--accent-ink);outline:none}
+.mi-k{color:var(--dim);font-size:12px;padding-left:18px}
+.mi:hover .mi-k,.mi:focus-visible .mi-k{color:var(--accent-ink)}
+.msep{height:1px;margin:5px 8px;background:var(--line)}
 .hwrap{position:relative;display:inline-flex}
+#helpov{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;background:var(--bg)}
+#helpov[hidden]{display:none}
+#helpov .hbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 12px;height:46px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+#helpov .hb{font:700 16px/1 var(--display);color:var(--accent)}#helpov .hb span{color:var(--muted);font-weight:500;font-size:13px}
+#helpov .hbar .btn{padding:6px 12px;display:inline-flex;gap:8px;align-items:center}
+#helpov iframe{flex:1;width:100%;border:0;background:var(--bg)}
 .hmenu{position:absolute;top:calc(100% + 4px);left:0;min-width:240px;max-width:calc(100vw - 16px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.2);padding:4px;z-index:70}
 .hmenu[hidden]{display:none}
 .hmenu button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;background:none;border:0;border-radius:7px;padding:8px 10px;color:var(--ink);font-size:.92rem;text-align:left;cursor:pointer}
@@ -454,8 +463,9 @@ button.stcard:hover,button.tpl:hover,.tpl[aria-pressed="true"]{border-color:var(
 <header class="appbar">
   <div class="brand">
     <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="22" height="26" rx="2"/><path d="M5 11h22M5 20h22M16 11v9"/></svg>
-    <div><h1>Calepinage d'étagère</h1></div>
+    <div><h1>Calepinage <span>d'étagère</span></h1></div>
   </div>
+  <nav class="menubar" id="menubar" aria-label="Menus"></nav>
   <div class="ptitle"><input id="pname" type="text" maxlength="60" value="Ma pièce" autocomplete="off" aria-label="Nom du projet" spellcheck="false"><span id="pdirty" class="pdirty" role="status" aria-live="polite"></span></div>
   <div class="tools" role="toolbar" aria-label="Outils">
     <button type="button" class="tbtn" id="tNew" title="Nouveau projet" aria-label="Nouveau projet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/></svg><span class="lbl">Nouveau</span></button>
@@ -466,16 +476,6 @@ button.stcard:hover,button.tpl:hover,.tpl[aria-pressed="true"]{border-color:var(
     <button type="button" class="tbtn" id="pdf" title="Exporter le plan PDF" aria-label="Plan PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 13h6M10 17h6"/></svg><span class="lbl">Plan PDF</span></button>
     <span class="tsep" aria-hidden="true"></span>
     <button type="button" class="tbtn" id="tPal" title="Palette de commandes (Ctrl+K)" aria-label="Palette de commandes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span class="lbl">Commandes</span><kbd>Ctrl K</kbd></button>
-    <span class="hwrap">
-      <button type="button" class="tbtn" id="tHelp" title="Aide (F1)" aria-label="Aide" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg><span class="lbl">Aide</span></button>
-      <div class="hmenu" id="hmenu" role="menu" hidden>
-        <button type="button" role="menuitem" data-h="guide">Guide rapide<kbd>F1</kbd></button>
-        <button type="button" role="menuitem" data-h="keys">Raccourcis clavier</button>
-        <button type="button" role="menuitem" data-h="pal">Palette de commandes<kbd>Ctrl K</kbd></button>
-        <hr>
-        <button type="button" role="menuitem" data-h="about">À propos…</button>
-      </div>
-    </span>
   </div>
   <div class="kpis" id="kpis" aria-live="polite"></div>
   <div class="acts"></div>
@@ -689,6 +689,7 @@ button.stcard:hover,button.tpl:hover,.tpl[aria-pressed="true"]{border-color:var(
   </div>
 </div>
 
+<div id="helpov" role="dialog" aria-modal="true" aria-label="Aide" hidden><div class="hbar"><span class="hb">Aide <span>· Calepinage d'étagères</span></span><button type="button" class="btn sec" id="hclose">Fermer <kbd>Échap</kbd></button></div><iframe id="hframe" title="Documentation" loading="lazy"></iframe></div>
 <div id="dlg" class="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dlgh"><h2 id="dlgt"></h2><button type="button" class="ghost" id="dlgx" aria-label="Fermer">✕</button></div><div id="dlgb"></div></div></div>
 
 <div id="imgview" hidden><div class="imgbox"><div class="imgh"><b id="imgvn"></b><a id="imgvd" class="btn sec" href="#">Télécharger</a><button id="imgvx" class="btn sec" type="button">Fermer</button></div><img id="imgv" alt="Image du rendu"></div></div>
@@ -1985,8 +1986,8 @@ function elevSVG(res){
 function planThumbSVG(d){
   try{
     const W=d.room.W, Dp=d.room.Dp, gap=d.room.gap, m=260, t=110, sw=(W/380).toFixed(1);
-    let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-W/2-m} ${-m} ${W+2*m} ${Dp+2*m}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan de la pièce"><rect x="${-W/2-m}" y="${-m}" width="${W+2*m}" height="${Dp+2*m}" fill="#dfe7e1"/><rect x="${-W/2}" y="0" width="${W}" height="${Dp}" fill="#f3efe6"/>`;
-    o+=`<rect x="${-W/2-t}" y="${-t}" width="${W+2*t}" height="${t}" fill="#7d8f85"/><rect x="${-W/2-t}" y="0" width="${t}" height="${Dp}" fill="#7d8f85"/><rect x="${W/2}" y="0" width="${t}" height="${Dp}" fill="#7d8f85"/>`;
+    let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-W/2-m} ${-m} ${W+2*m} ${Dp+2*m}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan de la pièce"><rect x="${-W/2-m}" y="${-m}" width="${W+2*m}" height="${Dp+2*m}" fill="#15171d"/><rect x="${-W/2}" y="0" width="${W}" height="${Dp}" fill="#262a33"/>`;
+    o+=`<rect x="${-W/2-t}" y="${-t}" width="${W+2*t}" height="${t}" fill="#646a78"/><rect x="${-W/2-t}" y="0" width="${t}" height="${Dp}" fill="#646a78"/><rect x="${W/2}" y="0" width="${t}" height="${Dp}" fill="#646a78"/>`;
     WKEYS.forEach(k=>{ let x=d.walls[k].x0; d.walls[k].units.forEach(u=>{
       const fp=footprint(u.model); let r;
       if(k==='back') r={x:-W/2+x,y:0,w:fp.w,h:fp.d}; else if(k==='left') r={x:-W/2,y:x,w:fp.d,h:fp.w}; else r={x:W/2-fp.d,y:x,w:fp.d,h:fp.w};
@@ -2520,7 +2521,7 @@ function buildRoom3D(lay){
   const ok=lay.filter(l=>l.res.pieces.length), W=room.W, Dp=room.Dp, H=room.h, act=room.active, ov=!T.noOverlay, iss=roomIssues(lay);
   const mat=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
   const M={wood:mat(0xe8bb7a,.75),door:mat(0xefcf9d,.7),back:mat(0xc7d6c1,.85),foot:mat(0x5a4636,.7),line:new THREE.LineBasicMaterial({color:0x2b1d0e}),
-    wall:mat(0xe3ded3,.95),wallOn:mat(0xc4dccd,.95),floor:mat(0x9c8466,.85),sw:new THREE.MeshBasicMaterial({color:0xe0a030,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}),swBad:new THREE.MeshBasicMaterial({color:0xe5534b,transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false})};
+    wall:mat(0x4a4d58,.95),wallOn:mat(0x6a4a42,.95),floor:mat(0x6b6153,.85),sw:new THREE.MeshBasicMaterial({color:0xe0a030,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}),swBad:new THREE.MeshBasicMaterial({color:0xe5534b,transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false})};
   const wm=k=>k===act?M.wallOn:M.wall;
   const back=new THREE.Mesh(new THREE.PlaneGeometry(W,H),wm('back')); back.position.set(0,H/2,0);
   const lw=new THREE.Mesh(new THREE.PlaneGeometry(Dp,H),wm('left')); lw.rotation.y=Math.PI/2; lw.position.set(-W/2,H/2,Dp/2);
@@ -3389,22 +3390,21 @@ function commands(){
   add('Meuble','Appliquer le meuble à la pièce et revenir',()=>applyEdit(true),'',editing);
   add('Pièce','Ajouter un modèle de départ à la pièce…',()=>openStarters('room'));
   add('Pièce','Annuler la dernière modification de la pièce',()=>undoRoom(),'Ctrl+Z',undoStack.length>0);
-  add('Aide','Guide rapide',()=>openGuide(),'F1');
+  add('Aide','Documentation',()=>openHelp(),'F1');
   add('Aide','Raccourcis clavier',()=>openShortcuts());
   add('Aide','À propos de Calepinage d\'étagères',()=>openAbout());
   return C;
 }
-const APP_VERSION='2026-11-30-5';
-function openGuide(){
-  openDlg('Guide rapide',`<div class="guide">
-    <h4>1. Dessiner un meuble</h4><p>Vue <b>Meuble</b> : « Nouveau meuble… » propose 18 modèles de départ. Réglez les dimensions, les rayons, le socle, le fond, les portes et les tiroirs ; la 3D et la liste des pièces suivent.</p>
-    <h4>2. Portes et tiroirs</h4><ul><li>Chaque case reçoit « Sans porte », une ou deux portes (en applique ou encastrées), ou des <b>tiroirs</b> (1 à 8, hauteurs libres).</li><li>Tiroirs : glissières bois sans rails ou rails en kit, façade en applique ou encastrée.</li><li>Le curseur « Portes et tiroirs ouverts » les anime en 3D.</li></ul>
-    <h4>3. Aménager la pièce</h4><p>Vues <b>Pièce</b> et <b>Aménager</b> : réglez la pièce, puis glissez des meubles depuis la bibliothèque. Les zones d'ouverture (portes, tiroirs) signalent les conflits.</p>
-    <h4>4. Fabriquer</h4><p>Vue <b>Fabrication</b> : plans de coupe par planche, quincaillerie, perçages. « Plan PDF » exporte le dossier complet.</p>
-    <h4>5. Rendu photo</h4><p>Vue <b>Rendu</b> : styles, matières, éclairage ; « Enregistrer l'image » exporte le résultat.</p>
-    <h4>6. Projets</h4><p>Un projet regroupe la pièce, ses meubles et le rendu. Il est enregistré dans ce navigateur ; exportez-le en .json pour le sauvegarder ou changer d'appareil.</p>
-    <p class="note">Astuce : Ctrl+K ouvre la palette de commandes, F1 ce guide.</p></div>`,{cls:'narrow'});
+const APP_VERSION='2026-11-30-6';
+function openHelp(anchor){
+  const ov=$('helpov'), fr=$('hframe'); if(!ov) return;
+  if(!fr.getAttribute('src')||anchor) fr.src='aide/index.html'+(anchor?'#'+anchor:'');
+  ov.hidden=false; helpPrev=document.activeElement; $('hclose').focus();
 }
+let helpPrev=null;
+function closeHelp(){ const ov=$('helpov'); if(!ov||ov.hidden) return; ov.hidden=true; if(helpPrev&&helpPrev.focus) try{ helpPrev.focus(); }catch(e){} }
+$('hclose').onclick=closeHelp;
+window.addEventListener('message',e=>{ if(e.data==='etagere-help-close') closeHelp(); });
 function openAbout(){
   openDlg('À propos',`<div class="about">
     <img class="alogo" id="alogo" src="icons/mcggames-logo.svg" alt="McG Games Interactive">
@@ -3440,16 +3440,36 @@ function openPalette(){
     }});
 }
 $('tPal').onclick=openPalette;
+const MENUS=[['Fichier','Projet'],['Meuble','Meuble'],['Pièce','Pièce'],['Affichage','Aller à'],['Aide','Aide']];
 (function(){
-  const b=$('tHelp'), m=$('hmenu');
-  const close=()=>{ m.hidden=true; b.setAttribute('aria-expanded','false'); };
-  b.onclick=e=>{ e.stopPropagation(); if(!m.hidden){ close(); return; } m.hidden=false; m.style.left='0'; m.style.right='auto';
-    const r=m.getBoundingClientRect(); if(r.right>innerWidth-8){ m.style.left=Math.min(0,innerWidth-8-r.right)+'px'; }
-    b.setAttribute('aria-expanded','true'); const f=m.querySelector('button'); if(f) f.focus(); };
-  m.onclick=e=>{ const it=e.target.closest('[data-h]'); if(!it) return; close();
-    ({guide:openGuide,keys:openShortcuts,pal:openPalette,about:openAbout})[it.dataset.h](); };
-  document.addEventListener('click',e=>{ if(!m.hidden&&!m.contains(e.target)) close(); });
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!m.hidden){ close(); b.focus(); } });
+  const bar=$('menubar'); let open=null;
+  const close=()=>{ const d=bar.querySelector('.mdrop'); if(d) d.remove(); bar.querySelectorAll('.mb-top').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-expanded','false');}); open=null; };
+  const show=i=>{
+    close(); open=i; const [label,grp]=MENUS[i], btn=bar.children[i].firstChild;
+    const items=commands().filter(c=>c.group===grp); if(!items.length){ open=null; return; }
+    const d=document.createElement('div'); d.className='mdrop'; d.setAttribute('role','menu');
+    items.forEach((c,k)=>{ const b=document.createElement('button'); b.type='button'; b.className='mi'; b.setAttribute('role','menuitem');
+      b.innerHTML='<span class="mi-c"></span><span>'+esc(c.label)+'</span>'+(c.key?'<span class="mi-k">'+esc(c.key)+'</span>':'<span></span>');
+      b.onclick=()=>{ close(); setTimeout(c.run,0); }; d.appendChild(b);
+      if(grp==='Aide'&&k===items.length-2) { const sp=document.createElement('div'); sp.className='msep'; d.appendChild(sp); } });
+    btn.parentNode.appendChild(d); btn.classList.add('on'); btn.setAttribute('aria-expanded','true');
+    const r=d.getBoundingClientRect(); if(r.right>innerWidth-8) d.style.left=Math.min(0,innerWidth-8-r.right)+'px';
+    const f=d.querySelector('button'); if(f) f.focus();
+  };
+  MENUS.forEach(([label],i)=>{ const w=document.createElement('div'); w.className='mb-item';
+    const b=document.createElement('button'); b.type='button'; b.className='mb-top'; b.textContent=label; b.setAttribute('aria-haspopup','menu'); b.setAttribute('aria-expanded','false');
+    b.onclick=e=>{ e.stopPropagation(); if(open===i) close(); else show(i); };
+    b.onpointerenter=()=>{ if(open!==null&&open!==i) show(i); };
+    w.appendChild(b); bar.appendChild(w); });
+  document.addEventListener('click',e=>{ if(open!==null&&!bar.contains(e.target)) close(); });
+  bar.addEventListener('keydown',e=>{
+    const d=bar.querySelector('.mdrop'); if(!d) return; const its=[...d.querySelectorAll('.mi')], k=its.indexOf(document.activeElement);
+    if(e.key==='ArrowDown'){ e.preventDefault(); its[(k+1)%its.length].focus(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); its[(k-1+its.length)%its.length].focus(); }
+    else if(e.key==='ArrowRight'){ e.preventDefault(); show((open+1)%MENUS.length); }
+    else if(e.key==='ArrowLeft'){ e.preventDefault(); show((open-1+MENUS.length)%MENUS.length); }
+    else if(e.key==='Escape'){ e.preventDefault(); const b=bar.children[open].firstChild; close(); b.focus(); } });
+  window.__openMenu=show;
 })();
 $('tNew').onclick=()=>guard(()=>openNewProject('empty'));
 $('tOpen').onclick=()=>setTab('projects');
@@ -3458,7 +3478,8 @@ $('tUndo').onclick=()=>undoRoom();
 document.addEventListener('keydown',e=>{
   const k=e.key, mod=e.ctrlKey||e.metaKey, inField=/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'');
   if(k==='Escape'&&!$('dlg').hidden){ e.preventDefault(); closeDlg(); return; }
-  if(k==='F1'){ e.preventDefault(); openGuide(); return; }
+  if(k==='Escape'&&!$('helpov').hidden){ e.preventDefault(); closeHelp(); return; }
+  if(k==='F1'){ e.preventDefault(); openHelp(); return; }
   if(mod&&!e.altKey&&k.toLowerCase()==='k'){ e.preventDefault(); if(!$('dlg').hidden&&dlgState&&dlgState.o.cls==='pal') closeDlg(); else openPalette(); return; }
   if(!$('dlg').hidden) return;
   if(mod&&!e.altKey&&k.toLowerCase()==='s'){ e.preventDefault(); saveProject(false); return; }
@@ -3474,6 +3495,26 @@ setDefaults(); initThree(); loadRoom(); if(savedSig===null&&!hasContent()) saved
 <style>
 .install-btn svg{width:16px;height:16px;margin-right:4px;vertical-align:-3px}
 .update-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+
+/* ---------- habillage « Motion » : graphite, ivoire, accent vermillon ---------- */
+:root{--appbar:46px}
+.appbar{padding:0 12px;gap:4px 10px;min-height:var(--appbar)}
+.ptitle{flex:0 1 280px;margin-left:auto}
+.ptitle input{font:600 14px var(--sans);text-align:center;color:var(--muted)}
+.ptitle input:hover,.ptitle input:focus{color:var(--ink)}
+.tools{margin-left:0}
+.appbar .kpis{order:9;flex:1 1 100%;padding:0 0 6px}
+.appbar .kpi{padding:2px 10px;background:var(--bg);border:1px solid var(--line)}
+.appbar .kpi b{font-family:var(--display);font-weight:500;font-size:.8rem !important}
+@media (min-width:980px){.appbar{flex-wrap:wrap;padding:0 12px}.appbar .kpis{order:9;flex:1 1 100%}}
+@media (max-width:979px){.menubar{flex:1 1 100%;order:6;margin:0 0 4px}.mb-top{margin:2px 0}}
+.btn,.primary{border-radius:8px;font-weight:600}
+.btn.sec,.ghost{border-color:var(--line2)}
+.ghost:hover,.btn.sec:hover{background:var(--panel2)}
+.card,.gcard,.kpi{border-radius:10px}
+.grp>summary{font-family:var(--display);font-size:.95rem}
+.rail button[aria-selected="true"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+kbd{font-family:var(--sans)}
 </style>
 <script>
 // Installation : hors ligne (service worker), bouton « Installer », mises à jour proposées
