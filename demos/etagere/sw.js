@@ -1,6 +1,6 @@
 // Calepinage d'étagère — service worker : démarrage instantané et fonctionnement hors ligne.
 // Incrémenter VERSION à chaque publication : l'application propose alors « Mettre à jour ».
-const VERSION = 'etagere-2026-11-30-4';
+const VERSION = 'etagere-2026-11-30-5';
 const SHELL = ['index.html', 'manifest.webmanifest', 'lib/three.min.js', 'lib/jspdf.umd.min.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/etagere-icon.svg'];
