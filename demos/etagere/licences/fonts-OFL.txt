@@ -1,0 +1,4 @@
+Polices embarquées dans fonts/ :
+- Inter (Rasmus Andersson et contributeurs) — SIL Open Font License 1.1 — https://github.com/rsms/inter
+- Space Grotesk (Florian Karsten) — SIL Open Font License 1.1 — https://github.com/floriankarsten/space-grotesk
+La licence SIL OFL 1.1 : https://openfontlicense.org

@@ -15,6 +15,8 @@ Une application de bureau dans le navigateur
 Contenu
   index.html            l'application complète (HTML, CSS et JS dans un seul fichier)
   lib/                  three.js et jsPDF (MIT) embarqués : aucune dépendance réseau pour le calcul et la 3D
+  fonts/                Inter et Space Grotesk (SIL OFL) embarquées : plus aucune dépendance aux polices Google
+  aide/                 documentation illustrée (menu Aide ▸ Documentation, ou F1), hors ligne
   sw.js                 service worker : hors ligne + mises à jour
   manifest.webmanifest  nom, icônes et couleurs de l'application installée
   icons/, screenshots/  icônes et captures affichées à l'installation
@@ -26,8 +28,7 @@ Installer
   2. Chrome / Edge : bouton « Installer » dans la barre de l'application ou icône de la barre d'adresse.
      Android : menu ⋮ → « Installer l'application ».
      iPhone / iPad (Safari) : Partager → « Sur l'écran d'accueil ».
-  3. Après la première ouverture, tout fonctionne sans connexion (seules les polices Google retombent sur
-     les polices système).
+  3. Après la première ouverture, tout fonctionne sans connexion (polices et documentation comprises).
 
 Bon à savoir
   - Modèles, pièce et projets sont enregistrés dans le navigateur, pour cette adresse (localStorage).
