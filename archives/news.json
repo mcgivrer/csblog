@@ -28,7 +28,7 @@
    "date": "2026-11-30",
    "title": "Shelf cutting planner",
    "url": "demos/etagere/",
-   "text": "a shelf board-cutting calculator built like a desktop app: project manager, furniture editor with 15 starter models, room editor with a furniture library, 3D view, cutting plans, drilling and photo-style renders. Installable as an app, works offline.",
+   "text": "a shelf board-cutting calculator built like a desktop app: project manager, furniture editor with 18 starter models and free-height drawers (wood runners or ball-bearing slides, overlay or inset fronts), room editor with a furniture library, 3D view, cutting plans, drilling and photo-style renders. Installable as an app, works offline.",
    "thumb": {
     "img": "demos/etagere/icons/maskable-192.png"
    },

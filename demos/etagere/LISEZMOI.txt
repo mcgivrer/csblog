@@ -6,7 +6,11 @@ Une application de bureau dans le navigateur
   - Raccourcis : Ctrl+S enregistrer, Ctrl+Z annuler (pièce), Alt+1 à Alt+6 changer de vue
   - Vues : Projets (gestionnaire), Meuble (éditeur), Pièce, Aménager (éditeur de pièce + bibliothèque), Rendu photo, Fabrication
   - Un projet = la pièce + ses meubles + la bibliothèque du projet + les réglages de rendu
-  - Éditeur de meuble : « Nouveau meuble… » propose 15 modèles de départ ; double-clic sur un meuble de la pièce pour le modifier
+  - Éditeur de meuble : « Nouveau meuble… » propose 18 modèles de départ (dont des commodes à tiroirs) ; double-clic sur un meuble de la pièce pour le modifier
+
+  - Tiroirs : dans la liste d'une case, choisir « Tiroirs » (1 à 8, hauteurs libres de haut en bas, la dernière prend le reste) ;
+    glissières bois sans rails (tasseaux) ou rails en kit (coulisses à billes), façade en applique ou encastrée ;
+    pièces, quincaillerie, perçages, sortie en 3D et zones de sortie dans la pièce sont calculés
 
 Contenu
   index.html            l'application complète (HTML, CSS et JS dans un seul fichier)
