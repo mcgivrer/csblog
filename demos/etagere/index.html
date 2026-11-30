@@ -347,6 +347,89 @@ body[data-tab="view"] #tab-view,body[data-tab="room"] #tab-room,body[data-tab="r
   .ppanel{overflow-y:auto;min-height:0;padding:8px 14px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+
+/* ===== v3 : application PC ===== */
+.ptitle{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 330px}
+.ptitle input{min-width:0;width:100%;font:700 1rem var(--sans);background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 8px;color:var(--ink)}
+.ptitle input:hover{border-color:var(--line)}
+.ptitle input:focus{outline:none;border-color:var(--accent);background:var(--bg)}
+.pdirty{font-size:.74rem;color:var(--muted);white-space:nowrap}
+.pdirty.mod{color:var(--ink);font-weight:700}
+.tools{display:flex;gap:2px;align-items:center;order:1;flex-wrap:wrap}
+.tbtn{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 8px;color:var(--ink);cursor:pointer;font-size:.86rem}
+.tbtn:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.tbtn:disabled{opacity:.38;cursor:default}
+.tbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tbtn .lbl{display:none}
+.tbtn kbd,.palit kbd,.kbtab kbd{font:500 .7rem var(--mono);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--muted);background:var(--bg)}
+.tbtn kbd{display:none}
+.tsep{width:1px;height:22px;background:var(--line);margin:0 4px}
+@media (min-width:1500px){.tbtn .lbl{display:inline}}
+@media (min-width:1100px){.tbtn kbd{display:inline}}
+@media (max-width:1099px){.brand h1{display:none}}
+.appbar .acts{order:2}
+.appbar .kpis{order:4}
+body:not([data-tab="view"]):not([data-tab="sheets"]):not([data-tab="cuts"]) .appbar .kpis{display:none}
+.btn.sm{padding:7px 11px;font-size:.86rem}
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}
+.fbar .fb-l{flex:1 1 180px;min-width:0}
+.fbar b{display:block;font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbar .note{margin:0}
+.fbar .fb-r{display:flex;flex-wrap:wrap;gap:6px}
+.ebanner{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid var(--hl);background:color-mix(in srgb,var(--hl) 14%,var(--panel))}
+.ebanner span{flex:1 1 240px}
+.ebanner[hidden]{display:none}
+.dlg{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;background:rgba(8,16,12,.55);overflow:auto}
+.dlg[hidden]{display:none}
+.dlgbox{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(940px,100%);box-shadow:0 18px 60px rgba(0,0,0,.4);padding:16px}
+.dlgbox.narrow{width:min(540px,100%)}
+.dlgbox.pal{width:min(640px,100%);padding:0;overflow:hidden}
+.dlgh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.dlgh[hidden]{display:none}
+.dlgh h2{font-size:1.15rem;margin:0}
+.stgrid,.tplgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tplgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.stcard,.tpl{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px;text-align:left;color:var(--ink);font:inherit}
+button.stcard,button.tpl{cursor:pointer}
+button.stcard:hover,button.tpl:hover,.tpl[aria-pressed="true"]{border-color:var(--accent)}
+.tpl[aria-pressed="true"]{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.stcard .lth{height:96px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.stcard .lth svg{max-width:100%;max-height:100%}
+.stcard b,.tpl b{font-size:.92rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stcard .dim{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.sd{font-size:.8rem;color:var(--muted);line-height:1.3}
+.badge{align-self:flex-start;font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
+.tpl .tth{aspect-ratio:8/5;background:var(--panel);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.tpl .tth svg{width:100%;height:100%;display:block}
+.tpl .tth.tfurn svg{width:auto;max-width:80%;max-height:90%}
+.home{display:grid;gap:16px;max-width:1180px}
+.hsec h3{margin:0 0 8px}
+.hhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.curcard{display:grid;grid-template-columns:minmax(150px,260px) 1fr;gap:14px;align-items:center}
+@media (max-width:560px){.curcard{grid-template-columns:1fr}}
+.libtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:4px 0 2px}
+#libf{margin:0}
+#libf button{min-width:0;padding:5px 10px;font-size:.8rem;flex:none}
+.lbt{display:flex;gap:4px}
+.lbt button{padding:5px 6px;font-size:.78rem}
+.lbt [data-add]{flex:1}
+.palin{display:block;width:100%;border:0;border-bottom:1px solid var(--line);background:var(--panel);color:var(--ink);padding:15px 16px;font:1.05rem var(--sans);outline:none}
+.pallist{max-height:52vh;overflow:auto;padding:6px}
+.palgrp{font-size:.7rem;color:var(--muted);padding:8px 12px 2px;text-transform:uppercase;letter-spacing:.05em}
+.palit{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer}
+.palit[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.pgrid>.card,.stgrid>.note{grid-column:1/-1}
+.hhead .btnrow .btn{min-width:0;white-space:nowrap}
+@media (min-width:640px){.hhead .btnrow{flex-wrap:nowrap}}
+.pdirty{border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--bg)}
+.pdirty.mod{border-color:var(--hl)}
+.home{grid-template-columns:minmax(0,1fr)}
+.home>*,.curcard>*,.hsec>*{min-width:0}
+.ptitle{flex:1 1 150px}
+@media (max-width:639px){.ptitle{flex:1 1 120px}.tools{flex:1 1 100%;justify-content:space-between}.appbar{gap:6px 10px}}
+.kbtab{border-collapse:collapse;width:100%}
+.kbtab td{padding:7px 8px;border-bottom:1px solid var(--line);font-size:.92rem}
+.kbtab td:first-child{white-space:nowrap;width:1%}
 </style>
 </head>
 <body data-tab="view">
@@ -354,23 +437,31 @@ body[data-tab="view"] #tab-view,body[data-tab="room"] #tab-room,body[data-tab="r
 <header class="appbar">
   <div class="brand">
     <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="22" height="26" rx="2"/><path d="M5 11h22M5 20h22M16 11v9"/></svg>
-    <div><h1>Calepinage d'étagère</h1><p>Combien de planches, où couper, où percer.</p></div>
+    <div><h1>Calepinage d'étagère</h1></div>
+  </div>
+  <div class="ptitle"><input id="pname" type="text" maxlength="60" value="Ma pièce" autocomplete="off" aria-label="Nom du projet" spellcheck="false"><span id="pdirty" class="pdirty" role="status" aria-live="polite"></span></div>
+  <div class="tools" role="toolbar" aria-label="Outils">
+    <button type="button" class="tbtn" id="tNew" title="Nouveau projet" aria-label="Nouveau projet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/></svg><span class="lbl">Nouveau</span></button>
+    <button type="button" class="tbtn" id="tOpen" title="Projets (Alt+1)" aria-label="Projets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Projets</span></button>
+    <button type="button" class="tbtn" id="tSave" title="Enregistrer le projet (Ctrl+S)" aria-label="Enregistrer le projet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span class="lbl">Enregistrer</span></button>
+    <span class="tsep" aria-hidden="true"></span>
+    <button type="button" class="tbtn" id="tUndo" title="Annuler la dernière modification de la pièce (Ctrl+Z)" aria-label="Annuler" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></svg><span class="lbl">Annuler</span></button>
+    <button type="button" class="tbtn" id="pdf" title="Exporter le plan PDF" aria-label="Plan PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 13h6M10 17h6"/></svg><span class="lbl">Plan PDF</span></button>
+    <span class="tsep" aria-hidden="true"></span>
+    <button type="button" class="tbtn" id="tPal" title="Palette de commandes (Ctrl+K)" aria-label="Palette de commandes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span class="lbl">Commandes</span><kbd>Ctrl K</kbd></button>
   </div>
   <div class="kpis" id="kpis" aria-live="polite"></div>
-  <div class="acts">
-    <button class="btn" id="pdf" type="button">Plan PDF</button>
-    <button class="ghost" id="reset" type="button">Valeurs par défaut</button>
-  </div>
+  <div class="acts"></div>
 </header>
 
 <div class="shell">
   <nav class="rail" role="tablist" aria-label="Sections">
-    <button role="tab" data-tab="view" aria-label="Meuble"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 12h16M12 3v18M10 8v2M14 8v2M10 15v2M14 15v2"/></svg><span>Meuble</span></button>
-    <button role="tab" data-tab="roomcfg" aria-label="Pièce"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span>Pièce</span></button>
-    <button role="tab" data-tab="room" aria-label="Aménager"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Aménager</span></button>
-    <button role="tab" data-tab="render" aria-label="Rendu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Rendu</span></button>
-    <button role="tab" data-tab="projects" aria-label="Projets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg><span>Projets</span></button>
-    <button role="tab" data-tab="sheets" aria-label="Fabrication"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span>Fabrication</span></button>
+    <button role="tab" title="Projets (Alt+1)" data-tab="projects" aria-label="Projets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg><span>Projets</span></button>
+    <button role="tab" title="Éditeur de meuble (Alt+2)" data-tab="view" aria-label="Meuble"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 12h16M12 3v18M10 8v2M14 8v2M10 15v2M14 15v2"/></svg><span>Meuble</span></button>
+    <button role="tab" title="Pièce (Alt+3)" data-tab="roomcfg" aria-label="Pièce"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span>Pièce</span></button>
+    <button role="tab" title="Aménager (Alt+4)" data-tab="room" aria-label="Aménager"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Aménager</span></button>
+    <button role="tab" title="Rendu photo (Alt+5)" data-tab="render" aria-label="Rendu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Rendu</span></button>
+    <button role="tab" title="Fabrication (Alt+6)" data-tab="sheets" aria-label="Fabrication"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span>Fabrication</span></button>
   </nav>
   <div class="layout">
   <aside id="panel-params" class="card" aria-label="Réglages du meuble">
@@ -422,6 +513,17 @@ body[data-tab="view"] #tab-view,body[data-tab="room"] #tab-room,body[data-tab="r
         <div id="alerts"></div>
 
     <section class="pane" id="tab-view">
+      <div class="fbar" id="fbar">
+        <div class="fb-l"><b id="fname">Mon étagère</b><span class="note" id="fsub"></span></div>
+        <div class="fb-r">
+          <button type="button" class="btn sec sm" id="fNew">Nouveau meuble…</button>
+          <button type="button" class="btn sec sm" id="reset" title="Remettre les valeurs par défaut">Valeurs par défaut</button>
+          <button type="button" class="btn sec sm" id="fLib" title="Garder ce meuble dans la bibliothèque du projet">+ Bibliothèque du projet</button>
+          <button type="button" class="btn sm" id="fPlace">Ajouter à la pièce →</button>
+        </div>
+      </div>
+      <div class="ebanner" id="ebanner" hidden><span>Vous modifiez « <b id="ebname"></b> », un meuble de la pièce.</span>
+        <button type="button" class="btn sm" id="ebApply">Appliquer et revenir à la pièce</button><button type="button" class="btn sec sm" id="ebStay">Appliquer</button><button type="button" class="btn sec sm" id="ebCancel">Abandonner</button></div>
       <div id="host-view"><div class="stagewrap" id="stagewrap">
         <div id="stage"></div>
         <div class="hint">Glisser pour tourner · pincer ou molette pour zoomer · toucher une pièce pour la repérer</div>
@@ -440,8 +542,7 @@ body[data-tab="view"] #tab-view,body[data-tab="room"] #tab-room,body[data-tab="r
         <div class="cfgcol">
           <div class="card">
             <h3 style="margin-bottom:8px">Projet</h3>
-            <div class="f"><label for="pname">Nom du projet</label><div class="in"><input id="pname" type="text" maxlength="60" value="Ma pièce" autocomplete="off"></div></div>
-            <p class="note" id="pstate" style="margin:6px 0 0"></p>
+                        <p class="note" id="pstate" style="margin:6px 0 0"></p>
             <div class="btnrow"><button class="btn" id="pSave" type="button">Enregistrer dans la galerie</button><button class="btn sec" id="pSaveAs" type="button" hidden>Enregistrer comme nouveau projet</button></div>
           </div>
           <div class="card">
@@ -451,7 +552,7 @@ body[data-tab="view"] #tab-view,body[data-tab="room"] #tab-room,body[data-tab="r
           </div>
           <div class="card">
             <h3 style="margin-bottom:8px">Fichiers</h3>
-            <div class="btnrow" style="margin:0"><button class="btn sec" id="rExport" type="button">Exporter la pièce (.json)</button><button class="btn sec" id="rImport" type="button">Importer (.json)</button></div>
+            <div class="btnrow" style="margin:0"><button class="btn sec" id="rExport" type="button">Exporter le projet (.json)</button><button class="btn sec" id="rImport" type="button">Importer (.json)</button></div>
             <input type="file" id="rfile" accept=".json,application/json" hidden>
           </div>
           <button class="btn" id="goLayout" type="button">Aménager la pièce →</button>
@@ -475,7 +576,8 @@ body[data-tab="view"] #tab-view,body[data-tab="room"] #tab-room,body[data-tab="r
           </div>
         </div>
         <div id="libwrap">
-          <div class="libh"><h3>Bibliothèque de modèles</h3><span class="note" style="margin:0">Glissez un modèle dans la vue 3D, ou un meuble pour le déplacer. Relâchez ici pour le retirer.</span></div>
+          <div class="libh"><h3>Bibliothèque de meubles</h3><span class="note" style="margin:0">Glissez un modèle dans la vue 3D, ou un meuble pour le déplacer. Relâchez ici pour le retirer.</span></div>
+          <div class="libtools"><div class="seg" id="libf" role="group" aria-label="Filtrer la bibliothèque"><button type="button" data-f="all" aria-pressed="true">Tous</button><button type="button" data-f="pl" aria-pressed="false">Projet</button><button type="button" data-f="my" aria-pressed="false">Mes modèles</button><button type="button" data-f="pre" aria-pressed="false">Départ</button></div><button type="button" class="btn sec sm" id="libNew">Nouveau meuble…</button></div>
           <p class="rmhint">Relâchez ici pour retirer le meuble de la pièce.</p>
           <div id="lib"></div>
         </div>
@@ -508,12 +610,18 @@ body[data-tab="view"] #tab-view,body[data-tab="room"] #tab-room,body[data-tab="r
     </section>
 
     <section class="pane" id="tab-projects">
-      <div class="card" style="margin-bottom:12px">
-        <div class="btnrow" style="margin-top:0"><button class="btn" id="gNew" type="button">Nouveau projet</button><button class="btn sec" id="gImport" type="button">Importer (.json)</button><button class="btn sec" id="gExport" type="button">Exporter la galerie</button></div>
-        <input type="file" id="gfile" accept=".json,application/json" hidden>
-        <p class="note" id="gnote" style="margin:0"></p>
+      <div class="home">
+        <div class="card"><div class="curcard"><div class="gthumb" id="hcthumb"></div><div id="hcinfo"></div></div></div>
+        <div class="hsec"><h3>Nouveau</h3><div class="tplgrid" id="htpl"></div></div>
+        <div class="hsec">
+          <div class="hhead"><h3>Projets enregistrés</h3>
+            <div class="btnrow" style="margin:0"><button class="btn" id="gNew" type="button">Nouveau projet…</button><button class="btn sec" id="gImport" type="button">Importer…</button><button class="btn sec" id="gExport" type="button">Tout exporter</button></div></div>
+          <input type="file" id="gfile" accept=".json,application/json" hidden>
+          <p class="note" id="gnote"></p>
+          <div class="pgrid" id="pgrid"></div>
+        </div>
+        <div class="hsec"><h3>Bibliothèque de meubles</h3><p class="note">Les meubles du projet voyagent avec lui ; votre bibliothèque personnelle est commune à tous vos projets.</p><div class="stgrid" id="hlib"></div></div>
       </div>
-      <div class="pgrid" id="pgrid"></div>
     </section>
 
     <section class="pane" id="tab-sheets"><div class="seg subtabs" role="tablist" aria-label="Fabrication"><button type="button" role="tab" data-tab="sheets">Plans de coupe</button><button type="button" role="tab" data-tab="cuts">Pièces et quincaillerie</button></div><div id="sheets"></div></section>
@@ -548,6 +656,8 @@ body[data-tab="view"] #tab-view,body[data-tab="room"] #tab-room,body[data-tab="r
   </main>
   </div>
 </div>
+
+<div id="dlg" class="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dlgh"><h2 id="dlgt"></h2><button type="button" class="ghost" id="dlgx" aria-label="Fermer">✕</button></div><div id="dlgb"></div></div></div>
 
 <div id="imgview" hidden><div class="imgbox"><div class="imgh"><b id="imgvn"></b><a id="imgvd" class="btn sec" href="#">Télécharger</a><button id="imgvx" class="btn sec" type="button">Fermer</button></div><img id="imgv" alt="Image du rendu"></div></div>
 <div id="toast" role="status" hidden></div>
@@ -1275,7 +1385,7 @@ function update(){
   renderDoorList();
   if(sel&&!R.pieces.find(p=>p.code===sel)) sel=null;
   renderAlerts(); renderKPIs(); renderSheets(); renderTable(); renderHW(); renderSteps();
-  build3D(); applySel();
+  build3D(); applySel(); renderFbar(); markCheck();
 }
 const panel=$('panel-params');
 function onField(e){
@@ -1303,6 +1413,7 @@ function setTab(t){
   else if(t==='projects'){ renderGallery(); }
   else if(t==='render'&&window.enterRender){ window.enterRender(); }
   if(window.innerWidth<980) window.scrollTo(0,0);
+  renderBanner(); updateDirty();
 }
 document.querySelectorAll('.rail button,.subtabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 
@@ -1643,13 +1754,25 @@ $('g-wall').innerHTML=field('rx0','Décalage depuis le coin','mm');
 
 /* --- modèles de départ --- */
 const mkModel=(name,over,doors)=>({app:'calepinage-etagere',version:1,name,params:{...DEFAULTS,...over},doors,rem:[],extras:[]});
-const PRESETS=[
-  mkModel('Bibliothèque ouverte',{Le:800,He:1800,D:300,N:4,hType:'none'},[]),
-  mkModel('Colonne à portes',{Le:600,He:2100,D:400,N:3,base:'plinth',hs:80,r:30,hType:'bar',hOri:'v',hSpan:128},['L','L','L','L']),
-  mkModel('Buffet bas',{Le:1200,He:800,D:400,N:1,base:'feet',hs:120,fd:40,hType:'knob'},['D','D']),
-  mkModel('Meuble TV sur pieds',{Le:1200,He:500,D:400,N:1,base:'feet',hs:150,fd:40,hType:'edge',bevMode:'free',bevC:8,bevA:'45'},['D','D']),
-  mkModel('Armoire 2 portes',{Le:1000,He:2200,D:550,N:2,base:'plinth',hs:100,r:30,hType:'bar',hOri:'v',hSpan:192,bMode:'inset'},['D','D','D'])
+const ST=(cat,desc,name,over,doors)=>({cat,desc,model:mkModel(name,over,doors)});
+const STARTERS=[
+  ST('Rangement ouvert','Quatre rayons, sans porte.','Bibliothèque ouverte',{Le:800,He:1800,D:300,N:4,hType:'none'},[]),
+  ST('Rangement ouvert','1,20 m de large, six niveaux.','Grande bibliothèque',{Le:1200,He:2100,D:320,N:5,hType:'none'},[]),
+  ST('Rangement ouvert','Livres, cadres et objets, à hauteur de main.','Étagère basse',{Le:800,He:1000,D:300,N:3,hType:'none'},[]),
+  ST('Rangement ouvert','Salle de bain, entrée ou cuisine.','Étagère étroite',{Le:500,He:1700,D:200,N:4,hType:'none'},[]),
+  ST('Rangement ouvert','Profond, pour vêtements pliés et boîtes.','Dressing ouvert',{Le:1200,He:2100,D:550,N:4,base:'plinth',hs:80,r:30,hType:'none'},[]),
+  ST('Meubles bas','Deux niveaux à portes doubles, sur pieds.','Buffet bas',{Le:1200,He:800,D:400,N:1,base:'feet',hs:120,fd:40,hType:'knob'},['D','D']),
+  ST('Meubles bas','1,20 m, une seule grande porte double.','Enfilade',{Le:1200,He:700,D:400,N:0,base:'plinth',hs:80,r:30,hType:'bar',hOri:'v',hSpan:128},['D']),
+  ST('Meubles bas','Poignées en gorge, ouverture sans saillie.','Meuble TV sur pieds',{Le:1200,He:500,D:400,N:1,base:'feet',hs:150,fd:40,hType:'edge',bevMode:'free',bevC:8,bevA:'45'},['D','D']),
+  ST('Meubles bas','Trois niveaux fermés, sur bandeau.','Commode',{Le:900,He:900,D:450,N:2,base:'plinth',hs:60,r:30,hType:'knob'},['D','D','D']),
+  ST('Meubles bas','Deux niveaux à portes, pour l\'entrée.','Meuble à chaussures',{Le:700,He:600,D:250,N:1,base:'feet',hs:100,fd:30,hType:'edge'},['D','D']),
+  ST('Meubles bas','Étroite, avec un rayon bas ouvert.','Console d\'entrée',{Le:900,He:850,D:250,N:1,base:'feet',hs:150,fd:40,hType:'none'},[]),
+  ST('Meubles bas','72 cm de haut, sous un plateau de bureau.','Caisson de bureau',{Le:1000,He:720,D:450,N:1,base:'plinth',hs:60,r:30,hType:'bar',hOri:'v'},['D','D']),
+  ST('Armoires et colonnes','Colonne de 60 cm, quatre portes.','Colonne à portes',{Le:600,He:2100,D:400,N:3,base:'plinth',hs:80,r:30,hType:'bar',hOri:'v',hSpan:128},['L','L','L','L']),
+  ST('Armoires et colonnes','Fond encastré, trois niveaux de portes.','Armoire 2 portes',{Le:1000,He:2200,D:550,N:2,base:'plinth',hs:100,r:30,hType:'bar',hOri:'v',hSpan:192,bMode:'inset'},['D','D','D']),
+  ST('Armoires et colonnes','Étroit et haut, façades fermées.','Placard haut',{Le:600,He:2000,D:350,N:2,base:'plinth',hs:80,r:30,hType:'bar',hOri:'v',hSpan:128},['L','L','L'])
 ];
+const PRESETS=STARTERS.map(s=>s.model);
 
 /* --- empreinte au sol et vignettes --- */
 function footprint(m){
@@ -1698,7 +1821,7 @@ function normRoom(o){
   else if(Array.isArray(o.units)){ walls={back:{x0:num(r.x0,0,0),units:nu(o.units)},left:{x0:0,units:[]},right:{x0:0,units:[]}}; }
   else throw new Error('ce n\'est pas une pièce d\'étagères');
   return {app:'calepinage-etagere-piece',version:2,name:(typeof o.name==='string'&&o.name.trim())?o.name.trim().slice(0,60):'',
-    room:{W:num(r.W!==undefined?r.W:r.wall,4000,100),Dp:num(r.Dp,3000,100),h:num(r.h,2500,100),gap:num(r.gap,0,0)},walls};
+    room:{W:num(r.W!==undefined?r.W:r.wall,4000,100),Dp:num(r.Dp,3000,100),h:num(r.h,2500,100),gap:num(r.gap,0,0)},walls,lib:cleanLib(o.lib),editor:cleanModel(o.editor)||undefined,render:cleanObj(o.render)};
 }
 function roomData(){
   const w=k=>({x0:room.walls[k].x0,units:room.walls[k].units.map(u=>({name:u.name,model:u.model}))});
@@ -1710,7 +1833,7 @@ function roomApply(o){
   WKEYS.forEach(k=>{ room.walls[k]={x0:n.walls[k].x0,units:n.walls[k].units.map(u=>({uid:newUid(),name:u.name,model:u.model}))}; });
   editingUid=null; roomSel=null; if(n.name) $('pname').value=n.name; syncRoomFields();
 }
-function roomSave(){ try{ localStorage.setItem(RKEY,JSON.stringify({...roomData(),_cur:curProject})); }catch(e){} }
+function roomSave(){ try{ localStorage.setItem(RKEY,JSON.stringify({...projectData(),_cur:curProject,_sig:savedSig})); }catch(e){} }
 function syncRoomFields(){
   const a=document.activeElement, ids=['rW','rDp','rh','rgap','rx0'], v=[room.W,room.Dp,room.h,room.gap,room.walls[room.active].x0];
   ids.forEach((id,i)=>{ const el=$(id); if(el&&el!==a) el.value=v[i]; });
@@ -1733,11 +1856,11 @@ function mmRect(l){
 }
 
 /* --- annuler --- */
-function pushUndo(){ undoStack.push(JSON.stringify(roomData())); if(undoStack.length>30) undoStack.shift(); $('rUndo').disabled=false; }
+function pushUndo(){ undoStack.push(JSON.stringify(roomData())); if(undoStack.length>30) undoStack.shift(); $('rUndo').disabled=false; $('tUndo').disabled=false; }
 function undoRoom(){
   const s=undoStack.pop(); if(!s) return;
   const nm=$('pname').value, act=room.active; roomApply(JSON.parse(s)); $('pname').value=nm; room.active=act;
-  $('rUndo').disabled=!undoStack.length; roomChanged(); toast('Dernière modification annulée.');
+  syncUndo(); roomChanged(); toast('Dernière modification annulée.');
 }
 $('rUndo').onclick=undoRoom;
 $('goLayout').onclick=()=>setTab('room');
@@ -1786,7 +1909,7 @@ function removeUnit(uid){
   const f=findUnit(uid); if(!f) return; pushUndo();
   room.walls[f.wall].units.splice(f.i,1); if(roomSel===uid) roomSel=null; if(editingUid===uid) editingUid=null; roomChanged();
 }
-function roomChanged(){ roomSave(); syncRoomFields(); renderRoom(); }
+function roomChanged(){ roomSave(); syncRoomFields(); renderRoom(); markCheck(); }
 function setActive(k){ room.active=k; syncRoomFields(); renderRoom(); }
 
 /* --- totaux et contrôles --- */
@@ -2055,36 +2178,12 @@ function libThumb(model){
   const k=JSON.stringify(model); if(thCache.has(k)) return thCache.get(k);
   const svg=elevSVG(computeFor(sFromModel(model))); if(thCache.size>80) thCache.clear(); thCache.set(k,svg); return svg;
 }
-function libItems(){
-  const cur=serialize(), items=[{key:'cur',group:'En cours dans l\'éditeur',name:cur.name,model:cur}];
-  const my=lsRead(); Object.keys(my).forEach(n=>{ if(my[n]&&my[n].params) items.push({key:'my:'+n,group:'Mes modèles',name:n,model:my[n]}); });
-  PRESETS.forEach((m,i)=>items.push({key:'pre:'+i,group:'Modèles de départ',name:m.name,model:m}));
-  return items;
-}
-function renderLib(){
-  const items=libItems(); libMap={}; let h='', g='';
-  items.forEach(it=>{
-    libMap[it.key]=it;
-    if(it.group!==g){ if(g) h+='</div></div>'; g=it.group; h+=`<div class="lgrp"><div class="lhead">${esc(g)}</div><div class="lstrip">`; }
-    const s=sFromModel(it.model);
-    h+=`<div class="lcard" data-lk="${esc(it.key)}"><span class="grip" aria-hidden="true">⠿</span><div class="lth">${libThumb(it.model)}</div><b title="${esc(it.name)}">${esc(it.name)}</b><span class="dim">${fmt(s.Le)} × ${fmt(s.He)} × ${fmt(s.D)}</span><button type="button" class="ghost" data-add="${esc(it.key)}">+ Ajouter</button></div>`;
-  });
-  if(g) h+='</div></div>';
-  if(!items.some(i=>i.group==='Mes modèles')) h+='<div class="lgrp" style="max-width:200px"><div class="lhead">Mes modèles</div><p class="note" style="margin:4px 0 0">Les modèles enregistrés depuis l\'éditeur apparaîtront ici.</p></div>';
-  $('lib').innerHTML=h;
-}
 $('lib').addEventListener('pointerdown',e=>{
   const c=e.target.closest('.lcard'); if(!c||e.button>0||e.target.closest('button')) return;
   if(e.pointerType==='touch'&&!e.target.closest('.grip')) return;
   const it=libMap[c.dataset.lk]; if(!it) return;
   const model=it.key==='cur'?serialize():it.model;
   startCandidate(e,{kind:'lib',model,name:it.key==='cur'?model.name:it.name,fp:footprint(model),res:computeFor(sFromModel(model))});
-});
-$('lib').addEventListener('click',e=>{
-  const b=e.target.closest('[data-add]'); if(!b) return;
-  const it=libMap[b.dataset.add]; if(!it) return;
-  const model=it.key==='cur'?serialize():it.model, u=addUnit(room.active,null,model,it.key==='cur'?model.name:it.name);
-  if(u) toast(`« ${u.name} » ajouté sur le ${WNAME[room.active].toLowerCase()}.`);
 });
 
 /* --- rendu de l'éditeur de pièce --- */
@@ -2167,14 +2266,14 @@ async function exportJSON(filename,obj,okMsg){
   if(r==='saved') toast(okMsg); else if(r==='declined') toast('Export annulé.');
   else { try{ await navigator.clipboard.writeText(txt); toast('Fichier impossible ici : le texte est copié dans le presse-papiers.'); }catch(e){ toast('Export impossible dans ce navigateur.'); } }
 }
-$('rExport').onclick=()=>exportJSON(slug($('pname').value||'piece')+'.json',roomData(),'Pièce exportée.');
+$('rExport').onclick=()=>exportJSON(slug($('pname').value||'piece')+'.json',projectData(),'Projet exporté.');
 $('rImport').onclick=()=>$('rfile').click();
 $('rfile').onchange=async e=>{
   const f=e.target.files&&e.target.files[0]; if(!f) return;
   try{
     const o=JSON.parse(await f.text());
     if(o&&o.app==='calepinage-etagere'&&o.params){ const u=addUnit(room.active,null,o,o.name); if(u) toast('Meuble ajouté à la pièce.'); }
-    else { pushUndo(); roomApply(o); curProject=null; roomChanged(); toast('Pièce chargée.'); }
+    else { guard(()=>{ applyProjectData(o); curProject=null; savedSig=null; undoStack.length=0; syncUndo(); roomChanged(); toast('Projet chargé.'); }); }
   }catch(err){ toast('Import impossible : '+err.message+'.'); }
   e.target.value='';
 };
@@ -2286,27 +2385,29 @@ function galPersist(){
   catch(e){ try{ localStorage.setItem(GKEY,JSON.stringify(gal.map(p=>({...p,thumb:null})))); return true; }catch(e2){ return false; } }
 }
 function saveProject(asNew){
-  const lay=roomLayout(); if(!lay.length){ toast('Ajoutez au moins un meuble avant d\'enregistrer le projet.'); return; }
-  const name=($('pname').value||'').trim()||'Ma pièce', data=roomData(); data.name=name;
+  const lay=roomLayout();
+  const name=($('pname').value||'').trim()||'Ma pièce', data=projectData(); data.name=name;
   const tot=roomTotals(lay), stats={n:lay.length,sheets:tot?tot.n:0}, thumb=captureRoomThumb(), now=Date.now();
   let p=(!asNew&&curProject)?gal.find(x=>x.id===curProject):null;
   if(p) Object.assign(p,{name,updated:now,data,stats,thumb:thumb||p.thumb||null});
   else { p={id:newUid('g'),name,created:now,updated:now,data,stats,thumb}; gal.unshift(p); curProject=p.id; }
-  const ok=galPersist(); roomSave(); renderRoom();
+  const ok=galPersist(); markSaved(); renderRoom(); if(document.body.dataset.tab==='projects') renderGallery();
   toast(ok?`Projet « ${name} » enregistré dans la galerie.`:`Projet « ${name} » gardé en mémoire seulement : ce navigateur bloque l'enregistrement local. Exportez la galerie pour le conserver.`,7000);
 }
 $('pSave').onclick=()=>saveProject(false);
 $('pSaveAs').onclick=()=>saveProject(true);
 function openProject(p){
-  try{
-    roomApply(JSON.parse(JSON.stringify(p.data))); $('pname').value=p.name; curProject=p.id;
-    undoStack.length=0; $('rUndo').disabled=true; roomSel=null; roomSave(); setTab('room'); toast(`Projet « ${p.name} » ouvert.`);
-  }catch(err){ toast('Ouverture impossible : '+err.message+'.'); }
+  guard(()=>{
+    try{
+      applyProjectData(JSON.parse(JSON.stringify(p.data))); $('pname').value=p.name; curProject=p.id;
+      undoStack.length=0; syncUndo(); roomSel=null; markSaved(); setTab('room'); toast(`Projet « ${p.name} » ouvert.`);
+    }catch(err){ toast('Ouverture impossible : '+err.message+'.'); }
+  });
 }
 function uniqueProjName(base){
   const names=new Set(gal.map(p=>p.name)); base=String(base).replace(/ \(\d+\)$/,''); let nm=base,n=2; while(names.has(nm)) nm=`${base} (${n++})`; return nm;
 }
-function renderGallery(){
+function renderGallery0(){
   $('gnote').textContent=storageOK?'Les projets sont enregistrés dans ce navigateur. Exportez la galerie pour les sauvegarder ou les transférer.':'Ce navigateur bloque l\'enregistrement local : les projets sont conservés jusqu\'à la fermeture de la page. Exportez la galerie pour les garder.';
   const list=gal.slice().sort((a,b)=>(b.updated||0)-(a.updated||0));
   $('pgrid').innerHTML=list.length?list.map(p=>{
@@ -2314,7 +2415,7 @@ function renderGallery(){
     const st=p.stats||{n:0,sheets:0}, dt=p.updated?new Date(p.updated).toLocaleDateString('fr-FR'):'';
     return `<div class="gcard" data-id="${esc(p.id)}"><div class="gthumb">${th}</div><div class="gbody">${renId===p.id?`<input class="gren" value="${esc(p.name)}" maxlength="60" aria-label="Nouveau nom du projet">`:`<b class="gname">${esc(p.name)}</b>`}<span class="gmeta">${st.n} meuble${st.n>1?'s':''} · ${st.sheets} planche${st.sheets>1?'s':''} · ${dt}</span></div>
       <div class="gacts"><button type="button" class="btn" data-g="open">Ouvrir</button><button type="button" class="ghost" data-g="ren">Renommer</button><button type="button" class="ghost" data-g="dup">Dupliquer</button><button type="button" class="ghost" data-g="exp">Exporter</button><button type="button" class="ghost${delArm===p.id?' danger':''}" data-g="del">${delArm===p.id?'Confirmer la suppression':'Supprimer'}</button></div></div>`;
-  }).join(''):'<div class="card">Aucun projet pour le moment. Composez une pièce dans l\'onglet « Pièce », puis enregistrez-la dans la galerie.</div>';
+  }).join(''):'<div class="card">Aucun projet enregistré. Créez un projet, aménagez la pièce, puis enregistrez-le (Ctrl+S).</div>';
 }
 function commitRename(id,val){
   if(renId!==id) return; renId=null; const p=gal.find(x=>x.id===id), nm=String(val||'').trim().slice(0,60);
@@ -2360,7 +2461,7 @@ $('gfile').onchange=async e=>{
   e.target.value='';
 };
 function loadRoom(){
-  try{ const o=JSON.parse(localStorage.getItem(RKEY)||'null'); if(o){ roomApply(o); if(o._cur&&gal.some(p=>p.id===o._cur)) curProject=o._cur; } }catch(e){}
+  try{ const o=JSON.parse(localStorage.getItem(RKEY)||'null'); if(o){ applyProjectData(o); if(o._cur&&gal.some(p=>p.id===o._cur)) curProject=o._cur; savedSig=(typeof o._sig==='string')?o._sig:(curProject?projSig():null); } }catch(e){}
   syncRoomFields();
 }
 
@@ -2411,12 +2512,12 @@ const SIZES=[['1280 × 720 (écran)',1280,720],['1920 × 1080 (HD)',1920,1080],[
 const PH={ok:false,hMat:null};
 let PC=null;                                        /* configuration */
 const defCfg=()=>({src:'cur',decor:'studio',bg:'#dedbd5',amb:'studio',exp:-.35,az:40,el:40,key:2.5,fill:.4,temp:0,soft:4,shadow:true,open:0,foc:35,size:1,fmt:'png',cap:false,frame:true,style:0,parts:JSON.parse(JSON.stringify(STYLES[0].p))});
-function loadPC(){
+function loadPC(arg){
   PC=defCfg();
-  try{ const o=JSON.parse(localStorage.getItem(PKEY)||'null'); if(o&&typeof o==='object'){ const d=PC; Object.keys(d).forEach(k=>{ if(k!=='parts'&&o[k]!==undefined&&typeof o[k]===typeof d[k]) d[k]=o[k]; }); if(o.parts) PARTS.forEach(p=>{ const q=o.parts[p.k]; if(q&&typeof q.v==='string') d.parts[p.k]={v:q.v,color:/^#[0-9a-f]{6}$/i.test(q.color)?q.color:'#efeae0',fin:['mat','satin','brillant'].includes(q.fin)?q.fin:'satin'}; }); } }catch(e){}
+  try{ const o=arg!==undefined?arg:JSON.parse(localStorage.getItem(PKEY)||'null'); if(o&&typeof o==='object'){ const d=PC; Object.keys(d).forEach(k=>{ if(k!=='parts'&&o[k]!==undefined&&typeof o[k]===typeof d[k]) d[k]=o[k]; }); if(o.parts) PARTS.forEach(p=>{ const q=o.parts[p.k]; if(q&&typeof q.v==='string') d.parts[p.k]={v:q.v,color:/^#[0-9a-f]{6}$/i.test(q.color)?q.color:'#efeae0',fin:['mat','satin','brillant'].includes(q.fin)?q.fin:'satin'}; }); } }catch(e){}
   if(!AMBS[PC.amb]) PC.amb='studio'; PC.size=Math.min(SIZES.length-1,Math.max(0,PC.size|0));
 }
-function savePC(){ try{ localStorage.setItem(PKEY,JSON.stringify(PC)); }catch(e){} }
+function savePC(){ try{ localStorage.setItem(PKEY,JSON.stringify(PC)); }catch(e){} markCheck(); }
 const clamp01=x=>Math.min(1,Math.max(0,x));
 const lin=hex=>new THREE.Color(hex).convertSRGBToLinear();
 const hashN=n=>{ const h=Math.sin(n*127.1+311.7)*43758.5453; return h-Math.floor(h); };
@@ -2795,7 +2896,340 @@ window.enterRender=function(){
 };
 window.leaveRender=function(){ PH.active=false; };
 
-setDefaults(); initThree(); loadRoom(); setTab('view'); update(); renderRoom();
+/* ===================== v3 : application PC ===================== */
+/* --- projet : bibliothèque du projet, signature, état enregistré --- */
+let PL=[];                                   /* meubles du projet : [{name,model}] */
+let savedSig=null, sigT=0, libFilter='all', hlArm=null;
+const hasContent=()=>PL.length>0||allUnits().length>0;
+function projSig(){ try{ return JSON.stringify(projectData()); }catch(e){ return ''; } }
+function isDirty(){ return hasContent()&&projSig()!==savedSig; }
+function markCheck(){ clearTimeout(sigT); sigT=setTimeout(()=>{ updateDirty(); roomSave(); },250); }
+function updateDirty(){
+  const el=$('pdirty'); if(!el) return;
+  const saved=!!(curProject&&gal.some(p=>p.id===curProject)), d=isDirty();
+  el.textContent=(!hasContent()&&!saved)?'Nouveau':(d?(saved?'● Modifié':'● Non enregistré'):'Enregistré');
+  el.className='pdirty'+(d?' mod':'');
+  const t=$('tSave'); if(t) t.disabled=!d&&saved;
+  document.title=(($('pname').value||'').trim()||'Projet')+(d?' •':'')+' — Calepinage d\'étagère';
+}
+function markSaved(){ savedSig=projSig(); roomSave(); updateDirty(); }
+const syncUndo=()=>{ const z=!undoStack.length; $('tUndo').disabled=z; $('rUndo').disabled=z; };
+
+function cleanModel(m){ return (m&&m.app==='calepinage-etagere'&&m.params&&typeof m.params==='object')?m:null; }
+function cleanLib(a){
+  if(!Array.isArray(a)) return undefined;
+  return a.slice(0,60).filter(x=>x&&cleanModel(x.model)).map(x=>({name:String(x.name||x.model.name||'Meuble').slice(0,60),model:x.model}));
+}
+function cleanObj(o){ try{ return (o&&typeof o==='object'&&JSON.stringify(o).length<30000)?o:undefined; }catch(e){ return undefined; } }
+
+function projectData(){
+  const d=roomData(); d.version=3;
+  d.lib=PL.map(x=>({name:x.name,model:x.model}));
+  d.editor=serialize();
+  if(!PC) loadPC();
+  d.render=JSON.parse(JSON.stringify(PC));
+  return d;
+}
+function applyProjectData(o){
+  const n=normRoom(o);
+  roomApply(o);
+  PL=n.lib||[];
+  try{ applyModel(JSON.parse(JSON.stringify(n.editor||STARTERS[0].model))); }catch(e){}
+  try{ loadPC(n.render||defCfg()); savePC(); }catch(e){}
+  editingUid=null;
+}
+function plUpsert(model){
+  const m=JSON.parse(JSON.stringify(model)); m.name=String(m.name||'Meuble').slice(0,60);
+  const i=PL.findIndex(x=>x.name===m.name);
+  if(i>=0) PL[i]={name:m.name,model:m};
+  else { if(PL.length>=60){ toast('La bibliothèque du projet est pleine (60 meubles).'); return false; } PL.push({name:m.name,model:m}); }
+  renderLib(); markCheck(); return true;
+}
+
+/* --- fenêtres de dialogue --- */
+let dlgState=null;
+function openDlg(title,html,o){
+  o=o||{}; const d=$('dlg'); $('dlgt').textContent=title; $('dlgb').innerHTML=html;
+  d.querySelector('.dlgbox').className='dlgbox'+(o.cls?' '+o.cls:'');
+  d.querySelector('.dlgh').hidden=!!o.noHead; d.hidden=false;
+  dlgState={o,prev:document.activeElement};
+  $('dlgb').onclick=null; $('dlgb').onkeydown=null;
+  if(o.mount) o.mount($('dlgb'));
+  const f=$('dlgb').querySelector('[autofocus]')||$('dlgb').querySelector('input,button'); if(f) setTimeout(()=>f.focus(),30);
+}
+function closeDlg(){
+  const d=$('dlg'); if(d.hidden) return; d.hidden=true; $('dlgb').innerHTML='';
+  const s=dlgState; dlgState=null;
+  if(s&&s.prev&&s.prev.focus) try{ s.prev.focus(); }catch(e){}
+  if(s&&s.o.onClose) s.o.onClose();
+}
+$('dlgx').onclick=closeDlg;
+$('dlg').addEventListener('pointerdown',e=>{ if(e.target===$('dlg')) closeDlg(); });
+
+/* --- garde : enregistrer avant de quitter le projet --- */
+function guard(next){
+  if(!isDirty()){ next(); return; }
+  const nm=($('pname').value||'').trim()||'Ma pièce';
+  openDlg('Enregistrer le projet ?',`<p>« ${esc(nm)} » a des modifications non enregistrées.</p>
+    <div class="btnrow"><button type="button" class="btn" data-g="save">Enregistrer</button><button type="button" class="btn sec" data-g="discard">Ne pas enregistrer</button><button type="button" class="btn sec" data-g="cancel">Annuler</button></div>`,
+    {cls:'narrow',mount:root=>{ root.onclick=e=>{ const b=e.target.closest('[data-g]'); if(!b) return; const a=b.dataset.g;
+      if(a==='cancel'){ closeDlg(); return; }
+      closeDlg();
+      if(a==='save') saveProject(false);
+      next(); }; }});
+}
+
+/* --- modèles de pièce et nouveau projet --- */
+const ROOM_TPL=[
+  {k:'empty',name:'Pièce vide',desc:'Trois murs à aménager.',W:4000,Dp:3000,h:2500,back:[]},
+  {k:'office',name:'Bureau',desc:'Grande bibliothèque et caisson.',W:3200,Dp:2800,h:2500,back:['Grande bibliothèque','Caisson de bureau']},
+  {k:'living',name:'Salon',desc:'Meuble TV entre deux bibliothèques.',W:5000,Dp:4000,h:2500,back:['Bibliothèque ouverte','Meuble TV sur pieds','Bibliothèque ouverte']},
+  {k:'bedroom',name:'Chambre',desc:'Armoire et commode.',W:3600,Dp:3200,h:2500,back:['Armoire 2 portes','Commode']},
+  {k:'entry',name:'Entrée',desc:'Console et meuble à chaussures.',W:2400,Dp:2000,h:2500,back:['Console d\'entrée','Meuble à chaussures']}
+];
+const starterByName=n=>{ const s=STARTERS.find(x=>x.model.name===n); return s?s.model:null; };
+function tplData(t,W,Dp,h){
+  const ms=t.back.map(starterByName).filter(Boolean), tot=ms.reduce((a,m)=>a+footprint(m).w,0);
+  const none={x0:0,units:[]};
+  return {room:{W:W||t.W,Dp:Dp||t.Dp,h:h||t.h,gap:0},
+    walls:{back:{x0:Math.max(0,Math.round(((W||t.W)-tot)/20)*10),units:ms.map(m=>({name:m.name,model:m}))},left:none,right:none},models:ms};
+}
+function newProject(o){
+  const t=ROOM_TPL.find(x=>x.k===o.tpl)||ROOM_TPL[0], d=tplData(t,o.W,o.Dp,o.h);
+  room.W=d.room.W; room.Dp=d.room.Dp; room.h=d.room.h; room.gap=0;
+  WKEYS.forEach(k=>{ room.walls[k]={x0:0,units:[]}; });
+  d.walls.back.units.forEach(u=>{ room.walls.back.units.push(newUnit(u.model,u.name)); });
+  room.walls.back.x0=d.walls.back.x0; room.active='back';
+  const seen=new Set(); PL=[]; d.models.forEach(m=>{ if(!seen.has(m.name)){ seen.add(m.name); PL.push({name:m.name,model:JSON.parse(JSON.stringify(m))}); } });
+  try{ applyModel(JSON.parse(JSON.stringify(STARTERS[0].model))); }catch(e){}
+  try{ loadPC(defCfg()); savePC(); }catch(e){}
+  curProject=null; editingUid=null; roomSel=null; undoStack.length=0; syncUndo();
+  $('pname').value=o.name; syncRoomFields(); roomChanged(); savedSig=null; roomSave(); updateDirty();
+  setTab('room'); toast(`Projet « ${o.name} » créé.`);
+}
+function openNewProject(preTpl){
+  const nm=uniqueProjName('Nouveau projet'); let sel=preTpl||'empty';
+  const card=t=>`<button type="button" class="tpl" data-t="${t.k}" aria-pressed="${t.k===sel}"><div class="tth">${planThumbSVG(tplData(t))}</div><b>${esc(t.name)}</b><span class="sd">${esc(t.desc)}</span></button>`;
+  const t0=ROOM_TPL.find(x=>x.k===sel);
+  openDlg('Nouveau projet',`<div class="f"><label for="npn">Nom du projet</label><div class="in"><input id="npn" type="text" maxlength="60" value="${esc(nm)}" autocomplete="off" autofocus></div></div>
+    <div class="lhead">Point de départ</div><div class="tplgrid" id="nptpl">${ROOM_TPL.map(card).join('')}</div>
+    <div class="lhead">Dimensions de la pièce</div>
+    <div class="grid2">${field('npW','Longueur du mur du fond','mm')+field('npD','Profondeur','mm')+field('npH','Hauteur sous plafond','mm')}</div>
+    <div class="btnrow"><button type="button" class="btn" id="npok">Créer le projet</button><button type="button" class="btn sec" id="npcancel">Annuler</button></div>`,
+    {mount:root=>{
+      const setDims=t=>{ root.querySelector('#npW').value=t.W; root.querySelector('#npD').value=t.Dp; root.querySelector('#npH').value=t.h; };
+      setDims(t0);
+      root.querySelector('#nptpl').onclick=e=>{ const b=e.target.closest('[data-t]'); if(!b) return; sel=b.dataset.t;
+        root.querySelectorAll('.tpl').forEach(x=>x.setAttribute('aria-pressed',x===b)); setDims(ROOM_TPL.find(x=>x.k===sel)); };
+      root.querySelector('#npcancel').onclick=closeDlg;
+      const go=()=>{ const num=(id,d)=>{ const v=parseFloat(root.querySelector(id).value); return isFinite(v)&&v>=100?v:d; }, t=ROOM_TPL.find(x=>x.k===sel);
+        const o={tpl:sel,name:(root.querySelector('#npn').value||'').trim().slice(0,60)||'Nouveau projet',W:num('#npW',t.W),Dp:num('#npD',t.Dp),h:num('#npH',t.h)};
+        closeDlg(); newProject(o); };
+      root.querySelector('#npok').onclick=go;
+      root.onkeydown=e=>{ if(e.key==='Enter'&&e.target.tagName==='INPUT'){ e.preventDefault(); go(); } };
+    }});
+}
+
+/* --- modèles de départ : écran « Nouveau meuble » --- */
+function loadIntoEditor(model,msg){
+  editingUid=null; applyModel(JSON.parse(JSON.stringify(model))); setTab('view');
+  if(msg) toast(msg);
+}
+function starterCard(i){
+  const s=STARTERS[i], p=s.model.params;
+  return `<button type="button" class="stcard" data-st="${i}"><div class="lth">${libThumb(s.model)}</div><b>${esc(s.model.name)}</b><span class="dim">${fmt(p.Le)} × ${fmt(p.He)} × ${fmt(p.D)} mm</span><span class="sd">${esc(s.desc)}</span></button>`;
+}
+function openStarters(mode){
+  const cats=[...new Set(STARTERS.map(s=>s.cat))], blank=mkModel('Mon étagère',{},[]);
+  let h=`<p class="note">${mode==='room'?'Le meuble choisi est ajouté au mur actif de la pièce ; vous pourrez ensuite le modifier.':'Le meuble choisi remplace celui de l\'éditeur. Ajoutez d\'abord l\'actuel à la bibliothèque du projet si vous voulez le garder.'}</p>
+    <div class="stgrid"><button type="button" class="stcard" data-st="blank"><div class="lth">${libThumb(blank)}</div><b>Meuble vierge</b><span class="dim">800 × 1800 × 300 mm</span><span class="sd">Les valeurs par défaut, à régler vous-même.</span></button></div>`;
+  cats.forEach(c=>{ h+=`<div class="lhead">${esc(c)}</div><div class="stgrid">${STARTERS.map((s,i)=>s.cat===c?starterCard(i):'').join('')}</div>`; });
+  openDlg('Nouveau meuble — modèles de départ',h,{mount:root=>{ root.onclick=e=>{ const b=e.target.closest('[data-st]'); if(!b) return;
+    const model=b.dataset.st==='blank'?blank:STARTERS[+b.dataset.st].model; closeDlg();
+    if(mode==='room'){ const u=addUnit(room.active,null,model,model.name); if(u) toast(`« ${u.name} » ajouté sur le ${WNAME[room.active].toLowerCase()}.`); }
+    else loadIntoEditor(model,`« ${model.name} » chargé dans l'éditeur.`); }; }});
+}
+
+/* --- édition d'un meuble de la pièce depuis l'éditeur --- */
+function editUnit(uid){
+  const f=findUnit(uid); if(!f) return;
+  try{ editingUid=uid; applyModel(JSON.parse(JSON.stringify(f.u.model))); setTab('view'); toast('Meuble ouvert dans l\'éditeur. « Appliquer et revenir » le remet dans la pièce.',6000); }
+  catch(err){ editingUid=null; toast('Chargement impossible : '+err.message+'.'); }
+}
+function applyEdit(back){
+  const f=findUnit(editingUid); if(!f) return; pushUndo();
+  f.u.model=serialize(); f.u.name=f.u.model.name; f.u._res=null; f.u._fp=null; roomChanged();
+  toast(`« ${f.u.name} » mis à jour.`); if(back) setTab('room'); else renderBanner();
+}
+function renderBanner(){
+  const b=$('ebanner'); if(!b) return;
+  const f=editingUid?findUnit(editingUid):null;
+  if(!f){ editingUid=null; b.hidden=true; return; }
+  b.hidden=false; $('ebname').textContent=f.u.name;
+}
+function renderFbar(){
+  const f=$('fname'); if(!f) return;
+  f.textContent=($('mname').value||'').trim()||'Mon étagère';
+  $('fsub').textContent=`${fmt(+$('Le').value||0)} × ${fmt(+$('He').value||0)} × ${fmt(+$('D').value||0)} mm`;
+}
+$('rUpd').onclick=()=>applyEdit(false);
+$('ebApply').onclick=()=>applyEdit(true);
+$('ebStay').onclick=()=>applyEdit(false);
+$('ebCancel').onclick=()=>{ editingUid=null; renderBanner(); setTab('room'); };
+$('stage').addEventListener('dblclick',e=>{
+  if(document.body.dataset.tab!=='room'||!T.ok||T.mode!=='room') return;
+  const uid=unitAtPointer(e); if(uid) editUnit(uid);
+});
+$('fNew').onclick=()=>openStarters('editor');
+$('fLib').onclick=()=>{ const m=serialize(); if(plUpsert(m)) toast(`« ${m.name} » ajouté à la bibliothèque du projet.`); };
+$('fPlace').onclick=()=>{ const m=serialize(), u=addUnit(room.active,null,m,m.name); if(u){ setTab('room'); toast(`« ${u.name} » ajouté sur le ${WNAME[room.active].toLowerCase()}.`); } };
+$('libNew').onclick=()=>openStarters('room');
+$('libf').addEventListener('click',e=>{ const b=e.target.closest('[data-f]'); if(!b) return; libFilter=b.dataset.f; renderLib(); });
+
+/* --- bibliothèque (éditeur de pièce) --- */
+function libItems(){
+  const cur=serialize(), items=[{key:'cur',group:'En cours dans l\'éditeur',name:cur.name,model:cur}];
+  PL.forEach((x,i)=>items.push({key:'pl:'+i,group:'Bibliothèque du projet',name:x.name,model:x.model}));
+  const my=lsRead(); Object.keys(my).forEach(n=>{ if(my[n]&&my[n].params) items.push({key:'my:'+n,group:'Mes modèles',name:n,model:my[n]}); });
+  STARTERS.forEach((s,i)=>items.push({key:'pre:'+i,group:'Modèles de départ',name:s.model.name,model:s.model}));
+  return items;
+}
+function renderLib(){
+  const all=libItems(), F={all:()=>true,pl:i=>i.key==='cur'||i.key.startsWith('pl:'),my:i=>i.key.startsWith('my:'),pre:i=>i.key.startsWith('pre:')}[libFilter]||(()=>true);
+  const items=all.filter(F); libMap={}; let h='', g='';
+  document.querySelectorAll('#libf [data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===libFilter));
+  items.forEach(it=>{
+    libMap[it.key]=it;
+    if(it.group!==g){ if(g) h+='</div></div>'; g=it.group; h+=`<div class="lgrp"><div class="lhead">${esc(g)}</div><div class="lstrip">`; }
+    const s=sFromModel(it.model);
+    h+=`<div class="lcard" data-lk="${esc(it.key)}"><span class="grip" aria-hidden="true">⠿</span><div class="lth">${libThumb(it.model)}</div><b title="${esc(it.name)}">${esc(it.name)}</b><span class="dim">${fmt(s.Le)} × ${fmt(s.He)} × ${fmt(s.D)}</span><div class="lbt"><button type="button" class="ghost" data-add="${esc(it.key)}">+ Ajouter</button>${it.key==='cur'?'':`<button type="button" class="ghost" data-ed="${esc(it.key)}" title="Modifier dans l'éditeur de meuble" aria-label="Modifier ${esc(it.name)}">✎</button>`}</div></div>`;
+  });
+  if(g) h+='</div></div>';
+  if(libFilter==='all'||libFilter==='pl'){ if(!PL.length) h+='<div class="lgrp" style="max-width:230px"><div class="lhead">Bibliothèque du projet</div><p class="note" style="margin:4px 0 0">Vos meubles créés apparaissent ici : dans l\'éditeur, « + Bibliothèque du projet ».</p></div>'; }
+  if(libFilter==='my'&&!items.length) h+='<p class="note">Aucun modèle personnel. Enregistrez-en depuis l\'éditeur (groupe « Modèle »).</p>';
+  $('lib').innerHTML=h;
+}
+$('lib').addEventListener('click',e=>{
+  const a=e.target.closest('[data-add]'), d=e.target.closest('[data-ed]');
+  if(a){ const it=libMap[a.dataset.add]; if(!it) return;
+    const model=it.key==='cur'?serialize():it.model, u=addUnit(room.active,null,model,it.key==='cur'?model.name:it.name);
+    if(u) toast(`« ${u.name} » ajouté sur le ${WNAME[room.active].toLowerCase()}.`); }
+  else if(d){ const it=libMap[d.dataset.ed]; if(it) loadIntoEditor(it.model,`« ${it.name} » chargé dans l'éditeur.`); }
+});
+
+/* --- accueil : gestionnaire de projets --- */
+function renderGallery(){ renderGallery0(); renderHome(); }
+function libEntries(){
+  const out=PL.map((x,i)=>({key:'pl:'+i,src:'pl',name:x.name,model:x.model})), my=lsRead();
+  Object.keys(my).forEach(n=>{ if(my[n]&&my[n].params) out.push({key:'my:'+n,src:'my',name:n,model:my[n]}); });
+  return out;
+}
+function renderHome(){
+  const lay=roomLayout(), nm=($('pname').value||'').trim()||'Ma pièce', tot=roomTotals(lay), saved=!!(curProject&&gal.some(p=>p.id===curProject));
+  $('hcthumb').innerHTML=planThumbSVG(roomData());
+  $('hcinfo').innerHTML=`<h3 style="margin:0 0 4px">${esc(nm)}</h3><p class="note" style="margin:0 0 4px">${fmt(room.W)} × ${fmt(room.Dp)} mm, hauteur ${fmt(room.h)} mm · ${lay.length} meuble${lay.length>1?'s':''}${tot?` · ${tot.n} planche${tot.n>1?'s':''} pour toute la pièce`:''} · ${PL.length} meuble${PL.length>1?'s':''} dans la bibliothèque du projet</p>
+    <p class="note" style="margin:0 0 8px"><span class="pdirty${isDirty()?' mod':''}">${!hasContent()&&!saved?'Nouveau projet':(isDirty()?(saved?'● Modifications non enregistrées':'● Non enregistré'):'Enregistré')}</span></p>
+    <div class="btnrow" style="margin:0"><button type="button" class="btn" data-h="go">Aménager la pièce</button><button type="button" class="btn sec" data-h="furn">Éditeur de meuble</button><button type="button" class="btn sec" data-h="save">Enregistrer</button></div>`;
+  $('htpl').innerHTML=ROOM_TPL.map(t=>`<button type="button" class="tpl" data-t="${t.k}"><div class="tth">${planThumbSVG(tplData(t))}</div><b>${esc(t.name)}</b><span class="sd">${esc(t.desc)}</span></button>`).join('')
+    +`<button type="button" class="tpl" data-t="__furn"><div class="tth tfurn">${libThumb(STARTERS[0].model)}</div><b>Meuble seul</b><span class="sd">Choisir un modèle de départ dans l'éditeur.</span></button>`;
+  const L=libEntries();
+  $('hlib').innerHTML=L.length?L.map(it=>{ const s=sFromModel(it.model);
+    return `<div class="stcard" data-hk="${esc(it.key)}"><div class="lth">${libThumb(it.model)}</div><b title="${esc(it.name)}">${esc(it.name)}</b><span class="dim">${fmt(s.Le)} × ${fmt(s.He)} × ${fmt(s.D)} mm</span><span class="badge">${it.src==='pl'?'Projet':'Personnel'}</span>
+      <div class="gacts" style="padding:6px 0 0"><button type="button" class="btn" data-hl="ed">Modifier</button><button type="button" class="ghost" data-hl="add">+ Pièce</button><button type="button" class="ghost" data-hl="share">${it.src==='pl'?'→ Personnel':'→ Projet'}</button><button type="button" class="ghost" data-hl="rm">${hlArm===it.key?'Confirmer':'Retirer'}</button></div></div>`; }).join('')
+    :'<p class="note">Aucun meuble dans la bibliothèque. Créez-en dans l\'éditeur de meuble puis « + Bibliothèque du projet ».</p>';
+}
+$('hcinfo').addEventListener('click',e=>{ const b=e.target.closest('[data-h]'); if(!b) return;
+  if(b.dataset.h==='go') setTab('room'); else if(b.dataset.h==='furn') setTab('view'); else saveProject(false); });
+$('htpl').addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(!b) return;
+  if(b.dataset.t==='__furn') openStarters('editor'); else guard(()=>openNewProject(b.dataset.t)); });
+$('hlib').addEventListener('click',e=>{
+  const b=e.target.closest('[data-hl]'); if(!b) return; const k=b.closest('[data-hk]').dataset.hk, it=libEntries().find(x=>x.key===k); if(!it) return; const a=b.dataset.hl;
+  if(a==='ed') loadIntoEditor(it.model,`« ${it.name} » chargé dans l'éditeur.`);
+  else if(a==='add'){ const u=addUnit(room.active,null,it.model,it.name); if(u) toast(`« ${u.name} » ajouté sur le ${WNAME[room.active].toLowerCase()}.`); }
+  else if(a==='share'){
+    if(it.src==='pl'){ const o=lsRead(); o[it.name]=it.model; if(lsWrite(o)){ renderSaved(); toast(`« ${it.name} » copié dans votre bibliothèque personnelle.`); } else toast('Enregistrement impossible dans ce navigateur.'); }
+    else if(plUpsert(it.model)) toast(`« ${it.name} » copié dans le projet.`);
+    renderHome();
+  } else if(a==='rm'){
+    if(hlArm===k){ hlArm=null;
+      if(it.src==='pl'){ PL.splice(+k.slice(3),1); markCheck(); renderLib(); }
+      else { const o=lsRead(); delete o[it.name]; lsWrite(o); renderSaved(); renderLib(); }
+      toast(`« ${it.name} » retiré de la bibliothèque.`);
+    } else { hlArm=k; setTimeout(()=>{ if(hlArm===k){ hlArm=null; if(document.body.dataset.tab==='projects') renderHome(); } },3500); }
+    renderHome();
+  }
+});
+$('gNew').onclick=()=>guard(()=>openNewProject('empty'));
+
+/* --- palette de commandes et raccourcis --- */
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function commands(){
+  const C=[], add=(group,label,run,key,en)=>{ if(en!==false) C.push({group,label,run,key:key||''}); };
+  const saved=!!(curProject&&gal.some(p=>p.id===curProject)), editing=!!(editingUid&&findUnit(editingUid));
+  add('Aller à','Projets',()=>setTab('projects'),'Alt+1');
+  add('Aller à','Éditeur de meuble',()=>setTab('view'),'Alt+2');
+  add('Aller à','Pièce : dimensions et plan',()=>setTab('roomcfg'),'Alt+3');
+  add('Aller à','Aménager la pièce',()=>setTab('room'),'Alt+4');
+  add('Aller à','Rendu photo',()=>setTab('render'),'Alt+5');
+  add('Aller à','Fabrication : plans de coupe',()=>setTab('sheets'),'Alt+6');
+  add('Projet','Nouveau projet…',()=>guard(()=>openNewProject('empty')));
+  add('Projet','Enregistrer le projet',()=>saveProject(false),'Ctrl+S');
+  add('Projet','Enregistrer une copie du projet',()=>saveProject(true),'',saved);
+  add('Projet','Exporter le projet (.json)',()=>exportJSON('projet-'+slug($('pname').value||'piece')+'.json',projectData(),'Projet exporté.'));
+  add('Projet','Importer un projet (.json)',()=>$('rfile').click());
+  add('Projet','Exporter le plan PDF',()=>exportPDF());
+  add('Meuble','Nouveau meuble depuis un modèle de départ…',()=>openStarters('editor'));
+  add('Meuble','Ajouter le meuble à la bibliothèque du projet',()=>$('fLib').click());
+  add('Meuble','Enregistrer le meuble dans ma bibliothèque',()=>$('lsSave').click());
+  add('Meuble','Ajouter le meuble à la pièce',()=>$('fPlace').click());
+  add('Meuble','Importer un meuble (.json) dans l\'éditeur',()=>{ setTab('view'); $('jfile').click(); });
+  add('Meuble','Appliquer le meuble à la pièce et revenir',()=>applyEdit(true),'',editing);
+  add('Pièce','Ajouter un modèle de départ à la pièce…',()=>openStarters('room'));
+  add('Pièce','Annuler la dernière modification de la pièce',()=>undoRoom(),'Ctrl+Z',undoStack.length>0);
+  add('Aide','Raccourcis clavier',()=>openShortcuts());
+  return C;
+}
+function openShortcuts(){
+  const R=[['Ctrl+K','Palette de commandes'],['Ctrl+S','Enregistrer le projet'],['Ctrl+Z','Annuler (pièce)'],['Alt+1 … 6','Changer de vue'],['Échap','Fermer une fenêtre'],['Double-clic sur un meuble (Aménager)','Le modifier dans l\'éditeur']];
+  openDlg('Raccourcis clavier',`<table class="kbtab">${R.map(r=>`<tr><td><kbd>${esc(r[0])}</kbd></td><td>${esc(r[1])}</td></tr>`).join('')}</table>`,{cls:'narrow'});
+}
+function openPalette(){
+  if(!$('dlg').hidden) { closeDlg(); }
+  const all=commands(); let list=all, idx=0;
+  openDlg('Commandes',`<input class="palin" id="palq" type="text" placeholder="Taper une commande… (projet, meuble, rendu, PDF)" autocomplete="off" aria-label="Rechercher une commande"><div class="pallist" id="pall" role="listbox"></div>`,
+    {cls:'pal',noHead:true,mount:root=>{
+      const q=root.querySelector('#palq'), box=root.querySelector('#pall');
+      const draw=()=>{ let h='', g='';
+        list.forEach((c,i)=>{ if(c.group!==g){ g=c.group; h+=`<div class="palgrp">${esc(g)}</div>`; }
+          h+=`<div class="palit" role="option" data-i="${i}" aria-selected="${i===idx}"><span>${esc(c.label)}</span>${c.key?`<kbd>${esc(c.key)}</kbd>`:''}</div>`; });
+        box.innerHTML=h||'<p class="note" style="padding:12px">Aucune commande.</p>';
+        const on=box.querySelector('[aria-selected="true"]'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest'}); };
+      const run=i=>{ const c=list[i]; if(!c) return; closeDlg(); setTimeout(c.run,0); };
+      q.oninput=()=>{ const t=norm(q.value).split(/\s+/).filter(Boolean); list=all.filter(c=>t.every(w=>norm(c.group+' '+c.label).includes(w))); idx=0; draw(); };
+      q.onkeydown=e=>{ if(e.key==='ArrowDown'){ e.preventDefault(); idx=Math.min(list.length-1,idx+1); draw(); } else if(e.key==='ArrowUp'){ e.preventDefault(); idx=Math.max(0,idx-1); draw(); } else if(e.key==='Enter'){ e.preventDefault(); run(idx); } };
+      box.onclick=e=>{ const it=e.target.closest('[data-i]'); if(it) run(+it.dataset.i); };
+      box.onpointermove=e=>{ const it=e.target.closest('[data-i]'); if(it&&+it.dataset.i!==idx){ idx=+it.dataset.i; box.querySelectorAll('.palit').forEach(x=>x.setAttribute('aria-selected',+x.dataset.i===idx)); } };
+      draw();
+    }});
+}
+$('tPal').onclick=openPalette;
+$('tNew').onclick=()=>guard(()=>openNewProject('empty'));
+$('tOpen').onclick=()=>setTab('projects');
+$('tSave').onclick=()=>saveProject(false);
+$('tUndo').onclick=()=>undoRoom();
+document.addEventListener('keydown',e=>{
+  const k=e.key, mod=e.ctrlKey||e.metaKey, inField=/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'');
+  if(k==='Escape'&&!$('dlg').hidden){ e.preventDefault(); closeDlg(); return; }
+  if(mod&&!e.altKey&&k.toLowerCase()==='k'){ e.preventDefault(); if(!$('dlg').hidden&&dlgState&&dlgState.o.cls==='pal') closeDlg(); else openPalette(); return; }
+  if(!$('dlg').hidden) return;
+  if(mod&&!e.altKey&&k.toLowerCase()==='s'){ e.preventDefault(); saveProject(false); return; }
+  if(mod&&!e.altKey&&!e.shiftKey&&k.toLowerCase()==='z'&&!inField&&['room','roomcfg'].includes(document.body.dataset.tab)&&undoStack.length){ e.preventDefault(); undoRoom(); return; }
+  if(e.altKey&&!mod&&/^[1-6]$/.test(k)){ e.preventDefault(); setTab(['projects','view','roomcfg','room','render','sheets'][+k-1]); }
+});
+$('pname').addEventListener('input',markCheck);
+$('pname').addEventListener('change',()=>{ if(!$('pname').value.trim()) $('pname').value='Ma pièce'; markCheck(); });
+
+setDefaults(); initThree(); loadRoom(); if(savedSig===null&&!hasContent()) savedSig=projSig(); setTab('projects'); update(); renderRoom(); syncUndo(); updateDirty(); renderGallery();
 })();
 </script>
 <style>
