@@ -243,6 +243,16 @@
   .pied .credit a{ color:inherit; }
   .pied .liens{ margin:0 0 .4rem; font-size:.9375rem; }
   .pied .liens a{ color:var(--cyan); }
+  /* ── installer une démo : une fenêtre du jeu, sous la galerie ── */
+  .tuile-installable{ margin-left:auto; color:var(--cyan); }
+  .installer{ margin:2rem var(--marge) 0; padding:1rem 1.15rem 1.05rem; max-width:52rem; border:1px solid var(--trait);
+    background:var(--coins), linear-gradient(180deg, rgba(94, 234, 212, .05), transparent 60%), var(--tuile-fond); }
+  .installer h2{ margin:0 0 .5rem; font:700 1rem/1.2 var(--mono); color:var(--ambre); }
+  .installer p{ margin:0 0 .6rem; color:var(--brume); font-size:.9375rem; }
+  .installer ul{ margin:0; padding:0; list-style:none; font-size:.875rem; line-height:1.5; color:var(--brume); }
+  .installer li{ padding-left:.9rem; position:relative; margin:0 0 .3rem; }
+  .installer li::before{ content:""; position:absolute; left:0; top:.75em; width:.4rem; height:1px; background:var(--ambre); }
+  .installer b{ color:var(--encre); font-weight:600; }
 </style>
 </head>
 <body>
@@ -260,8 +270,18 @@
 </header>
 
 <main>
-  <p class="intro" id="intro">Quatre démos de Space Travel &amp; Transport, dans le navigateur. Survolez une image pour en savoir plus.</p>
+  <p class="intro" id="intro">Quatre démos de Space Travel &amp; Transport, dans le navigateur, chacune installable comme une application. Survolez une image pour en savoir plus.</p>
   <ul class="galerie" id="galerie" aria-label="Les démos"></ul>
+  <section class="installer" aria-labelledby="installer-titre">
+    <h2 id="installer-titre" data-i18n="instT">Installer une démo</h2>
+    <p data-i18n="instP">Chaque démo s'installe depuis le navigateur comme une application : une icône sur le bureau ou l'écran d'accueil, sa propre fenêtre, et elle se rouvre sans réseau une fois ouverte.</p>
+    <ul>
+      <li data-i18n-html="inst1"></li>
+      <li data-i18n-html="inst2"></li>
+      <li data-i18n-html="inst3"></li>
+      <li data-i18n-html="inst4"></li>
+    </ul>
+  </section>
 </main>
 
 <footer class="pied">
@@ -272,7 +292,7 @@
 
 <template id="modele-tuile">
   <li class="tuile">
-    <div class="tuile-barre" aria-hidden="true"><span class="tuile-genre"></span></div>
+    <div class="tuile-barre" aria-hidden="true"><span class="tuile-genre"></span><span class="tuile-installable"></span></div>
     <div class="tuile-vue">
       <img class="tuile-image" alt="" width="640" height="360" loading="lazy">
       <button class="tuile-toucher" type="button" aria-expanded="false"></button>
@@ -464,8 +484,8 @@ const T = {
  "fr": {
   "title": "Space Travel & Transport — les démos",
   "desc": "Les démos de Space Travel & Transport : Observation des étoiles, la présentation, Véhicules cyber et Infinity Network City en vol libre.",
-  "intro": "Quatre démos de Space Travel & Transport, dans le navigateur. Survolez une image pour en savoir plus.",
-  "introT": "Quatre démos de Space Travel & Transport, dans le navigateur. Touchez une image pour en savoir plus.",
+  "intro": "Quatre démos de Space Travel & Transport, dans le navigateur, chacune installable comme une application. Survolez une image pour en savoir plus.",
+  "introT": "Quatre démos de Space Travel & Transport, dans le navigateur, chacune installable comme une application. Touchez une image pour en savoir plus.",
   "lang": "Langue",
   "theme": "Thème",
   "clair": "Clair",
@@ -479,6 +499,13 @@ const T = {
   "foot": "Pages lourdes (1 à 11 Mo) : un navigateur récent avec WebGL 2 est nécessaire.",
   "back": "retour au blog",
   "openName": "Ouvrir {n}",
+  "instB": "installable",
+  "instT": "Installer une démo",
+  "instP": "Chaque démo s'installe depuis le navigateur comme une application : une icône sur le bureau ou l'écran d'accueil, sa propre fenêtre, et elle se rouvre sans réseau une fois ouverte.",
+  "inst1": "<b>Chrome, Edge</b> (ordinateur) : ouvrez la démo, puis l'icône d'installation au bout de la barre d'adresse, ou le menu ⋮ › « Installer ».",
+  "inst2": "<b>Android</b> (Chrome, Edge, Samsung Internet) : menu ⋮ › « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
+  "inst3": "<b>iPhone, iPad</b> (Safari) : bouton Partager › « Sur l'écran d'accueil ».",
+  "inst4": "<b>Mac</b> (Safari) : menu Fichier › « Ajouter au Dock ».",
   "infosOn": "Infos sur {n}",
   "sizes": {
    "ode": "9,7 Mo",
@@ -498,7 +525,7 @@ const T = {
    },
    "pres": {
     "nom": "Voyage spatial, la présentation",
-    "resume": "26 diapositives sur un fond cinématique calculé en temps réel.",
+    "resume": "28 diapositives sur un fond cinématique calculé en temps réel.",
     "infos": [
      "Présente le jeu v2.23",
      "Descente vers une ville, vaisseaux en orbite",
@@ -528,8 +555,8 @@ const T = {
  "en": {
   "title": "Space Travel & Transport — the demos",
   "desc": "The Space Travel & Transport demos: Star Observation, the presentation, Cyber Vehicles and Infinity Network City free flight.",
-  "intro": "Four Space Travel & Transport demos, in your browser. Hover an image to learn more.",
-  "introT": "Four Space Travel & Transport demos, in your browser. Tap an image to learn more.",
+  "intro": "Four Space Travel & Transport demos, in your browser, each installable as an app. Hover an image to learn more.",
+  "introT": "Four Space Travel & Transport demos, in your browser, each installable as an app. Tap an image to learn more.",
   "lang": "Language",
   "theme": "Theme",
   "clair": "Light",
@@ -543,6 +570,13 @@ const T = {
   "foot": "Heavy pages (1 to 11 MB): a recent browser with WebGL 2 is required.",
   "back": "back to the blog",
   "openName": "Open {n}",
+  "instB": "installable",
+  "instT": "Install a demo",
+  "instP": "Each demo installs from the browser like an app: an icon on the desktop or home screen, its own window, and it opens again without a network once it has been opened.",
+  "inst1": "<b>Chrome, Edge</b> (computer): open the demo, then the install icon at the end of the address bar, or the ⋮ menu › “Install”.",
+  "inst2": "<b>Android</b> (Chrome, Edge, Samsung Internet): ⋮ menu › “Install app” or “Add to home screen”.",
+  "inst3": "<b>iPhone, iPad</b> (Safari): Share button › “Add to Home Screen”.",
+  "inst4": "<b>Mac</b> (Safari): File menu › “Add to Dock”.",
   "infosOn": "About {n}",
   "sizes": {
    "ode": "9.7 MB",
@@ -562,7 +596,7 @@ const T = {
    },
    "pres": {
     "nom": "Space Voyage, the presentation",
-    "resume": "26 slides over a cinematic background computed in real time.",
+    "resume": "28 slides over a cinematic background computed in real time.",
     "infos": [
      "Presents the game v2.23",
      "Descent to a city, ships in orbit",
@@ -592,8 +626,8 @@ const T = {
  "es": {
   "title": "Space Travel & Transport — las demos",
   "desc": "Las demos de Space Travel & Transport: Observación de estrellas, la presentación, Vehículos cyber e Infinity Network City en vuelo libre.",
-  "intro": "Cuatro demos de Space Travel & Transport, en el navegador. Pasa el ratón por una imagen para saber más.",
-  "introT": "Cuatro demos de Space Travel & Transport, en el navegador. Toca una imagen para saber más.",
+  "intro": "Cuatro demos de Space Travel & Transport, en el navegador, cada una instalable como una aplicación. Pasa el ratón por una imagen para saber más.",
+  "introT": "Cuatro demos de Space Travel & Transport, en el navegador, cada una instalable como una aplicación. Toca una imagen para saber más.",
   "lang": "Idioma",
   "theme": "Tema",
   "clair": "Claro",
@@ -607,6 +641,13 @@ const T = {
   "foot": "Páginas pesadas (1 a 11 MB): hace falta un navegador reciente con WebGL 2.",
   "back": "volver al blog",
   "openName": "Abrir {n}",
+  "instB": "instalable",
+  "instT": "Instalar una demo",
+  "instP": "Cada demo se instala desde el navegador como una aplicación: un icono en el escritorio o en la pantalla de inicio, su propia ventana, y vuelve a abrirse sin red una vez abierta.",
+  "inst1": "<b>Chrome, Edge</b> (ordenador): abre la demo y luego el icono de instalación al final de la barra de direcciones, o el menú ⋮ › «Instalar».",
+  "inst2": "<b>Android</b> (Chrome, Edge, Samsung Internet): menú ⋮ › «Instalar aplicación» o «Añadir a pantalla de inicio».",
+  "inst3": "<b>iPhone, iPad</b> (Safari): botón Compartir › «Añadir a pantalla de inicio».",
+  "inst4": "<b>Mac</b> (Safari): menú Archivo › «Añadir al Dock».",
   "infosOn": "Información sobre {n}",
   "sizes": {
    "ode": "9,7 MB",
@@ -626,7 +667,7 @@ const T = {
    },
    "pres": {
     "nom": "Viaje espacial, la presentación",
-    "resume": "26 diapositivas sobre un fondo cinematográfico calculado en tiempo real.",
+    "resume": "28 diapositivas sobre un fondo cinematográfico calculado en tiempo real.",
     "infos": [
      "Presenta el juego v2.23",
      "Descenso a una ciudad, naves en órbita",
@@ -656,8 +697,8 @@ const T = {
  "de": {
   "title": "Space Travel & Transport — die Demos",
   "desc": "Die Demos von Space Travel & Transport: Sternenbeobachtung, die Präsentation, Cyber-Fahrzeuge und Infinity Network City im Freiflug.",
-  "intro": "Vier Demos von Space Travel & Transport, im Browser. Fahre über ein Bild, um mehr zu erfahren.",
-  "introT": "Vier Demos von Space Travel & Transport, im Browser. Tippe auf ein Bild, um mehr zu erfahren.",
+  "intro": "Vier Demos von Space Travel & Transport, im Browser, jede als App installierbar. Fahre über ein Bild, um mehr zu erfahren.",
+  "introT": "Vier Demos von Space Travel & Transport, im Browser, jede als App installierbar. Tippe auf ein Bild, um mehr zu erfahren.",
   "lang": "Sprache",
   "theme": "Design",
   "clair": "Hell",
@@ -671,6 +712,13 @@ const T = {
   "foot": "Große Seiten (1 bis 11 MB): ein aktueller Browser mit WebGL 2 ist nötig.",
   "back": "zurück zum Blog",
   "openName": "{n} öffnen",
+  "instB": "installierbar",
+  "instT": "Eine Demo installieren",
+  "instP": "Jede Demo lässt sich aus dem Browser wie eine App installieren: ein Symbol auf dem Desktop oder Startbildschirm, ein eigenes Fenster, und nach dem ersten Öffnen startet sie auch ohne Netzwerk.",
+  "inst1": "<b>Chrome, Edge</b> (Computer): Demo öffnen, dann das Installationssymbol am Ende der Adressleiste oder Menü ⋮ › „Installieren“.",
+  "inst2": "<b>Android</b> (Chrome, Edge, Samsung Internet): Menü ⋮ › „App installieren“ oder „Zum Startbildschirm hinzufügen“.",
+  "inst3": "<b>iPhone, iPad</b> (Safari): Teilen › „Zum Home-Bildschirm“.",
+  "inst4": "<b>Mac</b> (Safari): Menü Ablage › „Zum Dock hinzufügen“.",
   "infosOn": "Infos zu {n}",
   "sizes": {
    "ode": "9,7 MB",
@@ -690,7 +738,7 @@ const T = {
    },
    "pres": {
     "nom": "Weltraumreise, die Präsentation",
-    "resume": "26 Folien auf einem filmischen Hintergrund, der in Echtzeit berechnet wird.",
+    "resume": "28 Folien auf einem filmischen Hintergrund, der in Echtzeit berechnet wird.",
     "infos": [
      "Stellt das Spiel v2.23 vor",
      "Abstieg zu einer Stadt, Schiffe im Orbit",
@@ -755,9 +803,11 @@ function applique(c, memo) {
   $('galerie').setAttribute('aria-label', d.galerie);
   $('langues').setAttribute('aria-label', d.lang); $('themes').setAttribute('aria-label', d.theme);
   document.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = d[e.dataset.i18n]; });
+  document.querySelectorAll('[data-i18n-html]').forEach((e) => { e.innerHTML = d[e.dataset.i18nHtml]; });      /* textes de la page, sans entrée de l'utilisateur */
   tuiles.forEach(({ p, li }) => {
     const t = d.p[p.id], genre = d[p.genre];
     li.querySelector('.tuile-genre').textContent = genre;
+    li.querySelector('.tuile-installable').textContent = d.instB;      /* chaque démo s'installe (section « Installer une démo ») */
     li.querySelector('.tuile-nom').textContent = t.nom;
     li.querySelector('.panneau-genre').textContent = genre;
     li.querySelector('.panneau-nom').textContent = t.nom;

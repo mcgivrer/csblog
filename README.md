@@ -45,19 +45,22 @@ Chaque démo est un fichier HTML unique, sauf indication contraire. Les biblioth
 
 Quatre pages générées, copiées depuis le dépôt du jeu [mcgivrer/stt](https://github.com/mcgivrer/stt) : **ne pas les modifier ici**, elles sont remplacées à chaque publication. Elles sont servies par GitHub Pages à `https://mcgivrer.github.io/csblog/stt/`.
 
+**Chaque démo est une application installable** (PWA) : ouverte dans Chrome, Edge ou Safari, elle s'installe comme une appli (icône du jeu, sa propre fenêtre), et une fois ouverte elle se rouvre sans réseau. Chaque page porte un bloc `<!--@PWA@-->` dans son en-tête qui lie **son** manifeste (`stt/<page>.webmanifest`, portée : la page elle-même, puisque les quatre démos partagent ce dossier) et enregistre le service worker `stt/sw.js` (portée `stt/` : réseau d'abord, chaque page ouverte gardée pour le hors-ligne). La page d'accueil l'annonce dans le bandeau de chaque vignette et dans sa section « Installer une démo ».
+
 | Fichier | Contenu | Origine dans `mcgivrer/stt` |
 |---|---|---|
 | `stt/index.html` | Page d'accueil des quatre démos, écrite pour le blog avec le **design du lanceur du jeu** (`apps/lanceur/` de `mcgivrer/stt`, sans le jeu lui-même) : fenêtres à coins ambre, détail au survol, fond d'étoiles animé, thème clair / sombre / système, langues FR / EN / ES / DE (`?lang=`, choix gardé dans le navigateur, sinon langue du navigateur) | — |
 | `stt/observation-des-etoiles.html` | *Observation des étoiles* v8.5, caméra automatique dans l'univers du jeu (≈ 9,7 Mo, autonome) | `demos/observation-des-etoiles/observation-des-etoiles-v8.5.min.html` |
-| `stt/presentation.html` | Présentation du jeu, fond cinématique temps réel (≈ 11,2 Mo, autonome) | `demos/presentation/dist/presentation.min.html` |
+| `stt/presentation.html` | Présentation du jeu, 28 diapositives, fond cinématique temps réel (≈ 11,2 Mo, autonome) | `demos/presentation/dist/presentation.min.html` |
 | `stt/cyber-cars.html` | *Véhicules cyber* v1.2.1 : éditeur de véhicules et ville Infinity Network City, un seul fichier hors ligne (≈ 3,3 Mo) | `demos/cyber-cars/cyber-cars.html` |
 | `stt/inc-demo.html` | *Infinity Network City — vol libre* v1.2.0 : la caméra se pilote au clavier, à la souris, au toucher ou à la manette, la ville de nuit se génère autour d'elle (≈ 1,3 Mo, autonome) | `demos/inc-demo/releases/inc-demo-v1.2.0.autonome.html` |
 | `stt/img/` | Vignettes du blog (`ode.png`, `presentation.png`, `cyber-cars.png`, `vol-libre.png`) et previews 640×360 de `stt/index.html` (`preview-*.webp`) | `apps/lanceur/img/ode-96.png`, `presentation-96.png`, `cyber-96.png` ; `ode.webp`, `presentation.webp`, `cyber.webp`, `vol-libre.webp` |
+| `stt/*.webmanifest`, `stt/sw.js`, `stt/img/icones/` | Manifestes des quatre démos, service worker du blog, icônes du jeu (SVG, 180, 192, 512 et variantes « maskable ») | écrits par `tools/pwa/csblog.py` (`tools/pwa/demos.json`, `csblog-sw.js`, `docs/logo/`) |
 | `stt/polices/` | JetBrains Mono et Barlow Condensed (licence OFL, textes fournis) et logos `stt/img/stt-logo-horizontal-*.svg` de la page d'accueil | `apps/lanceur/polices/`, `docs/logo/` |
 
 Les pages sont autonomes : seules les polices Google Fonts viennent d'un CDN. Elles demandent un navigateur récent avec WebGL 2.
 
-**Mettre à jour** : dans une copie de `mcgivrer/stt` (branche `main` à jour), reconstruire ce qui change (`python3 build/build.py` dans `demos/presentation/`, snapshot publié d'ODE dans `demos/observation-des-etoiles/`), copier les fichiers ci-dessus sous leur nom du tableau, ouvrir chaque page pour vérifier qu'elle démarre, puis publier. Pour une nouvelle version d'ODE, de Véhicules cyber ou de la démo en vol libre (`demos/inc-demo/releases/`), mettre à jour le numéro dans ce tableau (`demos/cyber-cars/` : `npm ci && npm run build` produit le fichier).
+**Mettre à jour** : dans une copie de `mcgivrer/stt` (branche `main` à jour), reconstruire ce qui change (`python3 build/build.py` dans `demos/presentation/`, snapshot publié d'ODE dans `demos/observation-des-etoiles/`), puis `python3 tools/pwa/csblog.py <chemin de csblog>` : il copie les quatre pages sous leur nom du tableau en leur donnant le bloc PWA du blog, et réécrit manifestes, service worker et icônes (`--liste` montre seulement ce qu'il copierait). Vérifier avec `python3 tools/pwa/tests/demos_pwa_test.py --csblog <chemin de csblog>` (installabilité de chaque page servie en http), ouvrir chaque page pour vérifier qu'elle démarre, puis publier. Changer `VERSION` dans `tools/pwa/csblog-sw.js` n'est utile que pour vider les copies gardées. Pour une nouvelle version d'ODE, de Véhicules cyber ou de la démo en vol libre (`demos/inc-demo/releases/`), mettre à jour le numéro dans ce tableau (`demos/cyber-cars/` : `npm ci && npm run build` produit le fichier).
 
 ## Structure
 

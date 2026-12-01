@@ -1,0 +1,61 @@
+{
+  "name": "Voyage spatial — la présentation",
+  "short_name": "Présentation",
+  "description": "Présentation de Space Travel & Transport sur un fond cinématique calculé en temps réel par le moteur du jeu.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "presentation.html",
+  "scope": "presentation.html",
+  "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "categories": [
+    "entertainment",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "img/icones/stt-icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icones/stt-icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icones/stt-icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icones/stt-icon-maskable-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "img/icones/stt-icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "img/preview-presentation.webp",
+      "type": "image/webp",
+      "sizes": "640x360",
+      "form_factor": "wide",
+      "label": "La première slide sur son fond cinématique"
+    }
+  ]
+}
