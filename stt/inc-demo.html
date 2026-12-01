@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0;background:#0b1220}[hidden]{display:none!important}</style>
 <title>Network City en vol libre</title>
 <meta name="inc-demo-version" content="1.2.0">
@@ -491,6 +489,15 @@ body[data-padmode] .fly-joy,body[data-padmode] .mui-btn{display:none!important}
 body[data-no-fly] .fly,body[data-no-fly] .fly-joy,body[data-prod] .fly,body[data-prod] .fly-joy,body[data-prod] .mui-btn,body[data-prod] .mui-tabs{display:none!important}
 body[data-no-fly] #scene,body[data-prod] #scene{cursor:default}
 </style>
+<!--@PWA@--><!-- application installable (PWA), écrit par tools/pwa : manifeste, service worker enregistré en http(s) seulement -->
+<link rel="manifest" href="inc-demo.webmanifest">
+<meta name="theme-color" content="#0b1220">
+<link rel="apple-touch-icon" href="img/icones/stt-icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vol libre">
+<script id="sttPwa">if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {}); });</script>
+<!--@/PWA@-->
 </head>
 <body>
 <canvas id="scene" aria-label="Ville sombre en 3D générée à la volée et parcourue par la caméra, traversée par un réseau de données"></canvas>

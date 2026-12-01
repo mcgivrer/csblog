@@ -1,0 +1,60 @@
+{
+  "name": "Observation des étoiles",
+  "short_name": "Observation",
+  "description": "Démo cinématique infinie : un univers procédural à l'échelle réelle, filmé par un réalisateur automatique.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "observation-des-etoiles.html",
+  "scope": "observation-des-etoiles.html",
+  "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#05080f",
+  "theme_color": "#0b1220",
+  "categories": [
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "img/icones/stt-icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icones/stt-icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icones/stt-icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icones/stt-icon-maskable-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "img/icones/stt-icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "img/preview-ode.webp",
+      "type": "image/webp",
+      "sizes": "640x360",
+      "form_factor": "wide",
+      "label": "Un cargo filmé par le réalisateur automatique"
+    }
+  ]
+}
