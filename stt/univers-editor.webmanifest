@@ -1,0 +1,61 @@
+{
+  "name": "Univers Editor",
+  "short_name": "Univers",
+  "description": "Composez une scène spatiale en reliant des nodes (univers, planète, vaisseaux, caméra) et voyez-la aussitôt en 3D.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "univers-editor.html",
+  "scope": "univers-editor.html",
+  "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "categories": [
+    "entertainment",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "img/icones/stt-icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icones/stt-icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icones/stt-icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icones/stt-icon-maskable-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "img/icones/stt-icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "img/preview-univers-editor.webp",
+      "type": "image/webp",
+      "sizes": "640x360",
+      "form_factor": "wide",
+      "label": "Le graphe de nodes et l'aperçu 3D d'une planète"
+    }
+  ]
+}

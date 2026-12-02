@@ -24,6 +24,25 @@
  },
  "news": [
   {
+   "id": "2026-12-02-univers-editor",
+   "date": "2026-12-02",
+   "title": "Univers Editor",
+   "url": "stt/univers-editor.html",
+   "text": "compose a space scene by wiring nodes (universe, star, planet, ships, cameras, look) and watch it live in 3D, on the Space Travel &amp; Transport engine. The camera directs itself or follows your mouse, finger or gamepad; save a scene to a file or share it as a link. A single offline file, installable as an app. <a href=\"stt/\" target=\"_blank\" rel=\"noopener\">All the STT demos</a>.",
+   "thumb": {
+    "img": "stt/img/univers-editor.png"
+   },
+   "themes": [
+    "space",
+    "3d",
+    "tools"
+   ],
+   "langages": [
+    "javascript"
+   ],
+   "image": "stt/img/preview-univers-editor.webp"
+  },
+  {
    "id": "2026-11-30-etagere-calepinage",
    "date": "2026-11-30",
    "title": "Shelf cutting planner",
