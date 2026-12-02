@@ -231,6 +231,110 @@ body.ue-plein #ue-centre{ display:flex !important; }
   #ue-message{ bottom:max(12px, env(safe-area-inset-bottom)); }
 }
 
+/* ===== 40-aide.css ===== */
+/* aide : bouton de la barre, bloc d'aide du panneau, fenêtre d'aide, guide de découverte, invitation (58-aide.js) */
+#ue-b-aide{ min-width:36px; font-weight:700; color:var(--amber); }
+.ue-pastille{ display:inline-block; flex:none; width:10px; height:10px; border-radius:50%; margin-top:5px; }
+
+/* ---------- bloc « Aide sur ce node » du panneau ---------- */
+.ue-aide-node{ margin:4px 0 12px; border:1px solid var(--line); border-radius:6px; background:rgba(11,18,32,.5); }
+.ue-aide-node > summary{ cursor:pointer; padding:8px 10px; color:var(--cyan); font-weight:600; min-height:32px; }
+.ue-aide-node > summary:focus-visible{ outline:2px solid var(--cyan); outline-offset:1px; }
+.ue-aide-corps{ padding:0 10px 10px; }
+.ue-aide-corps p, #ue-aide-texte p{ margin:6px 0; line-height:1.45; }
+.ue-aide-desc{ color:var(--ink); }
+.ue-aide-corps p:not(.ue-aide-desc){ color:var(--muted); }
+.ue-aide-note{ color:var(--muted); font-style:italic; }
+.ue-aide-corps h3, #ue-aide-texte h4{ margin:10px 0 4px; font:600 11px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.ue-aide-ports{ list-style:none; margin:4px 0; padding:0; display:flex; flex-direction:column; gap:4px; }
+.ue-aide-ports li{ display:flex; gap:8px; align-items:flex-start; line-height:1.4; overflow-wrap:anywhere; }
+.ue-aide-params{ margin:4px 0; }
+.ue-aide-params dt{ color:var(--ink); font-weight:600; margin-top:6px; }
+.ue-aide-params dd{ margin:2px 0 0; color:var(--muted); line-height:1.4; overflow-wrap:anywhere; }
+#ue-panneau .ue-aide-plus{ margin-top:8px; width:100%; }
+.ue-aide-astuce{ margin:14px 0; padding:10px; border:1px dashed var(--line); border-radius:6px; color:var(--muted); }
+.ue-aide-astuce p{ margin:0 0 8px; }
+
+/* ---------- fenêtre d'aide ---------- */
+#ue-aide{ width:min(1000px, calc(100vw - 24px)); height:min(820px, calc(100dvh - 24px)); max-width:none; max-height:none; padding:0;
+  border:1px solid var(--amber); border-radius:10px; background:var(--panel); color:var(--ink); font:14px var(--sans); overflow:hidden; }
+#ue-aide[open]{ display:flex; flex-direction:column; }
+#ue-aide::backdrop{ background:rgba(3,6,12,.7); }
+#ue-aide.ue-sans-modal{ position:fixed; inset:12px; margin:auto; z-index:90; box-shadow:0 0 0 100vmax rgba(3,6,12,.7); }
+#ue-aide-tete{ flex:none; display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--line); }
+#ue-aide-titre{ flex:1; margin:0; font:600 17px var(--sans); color:var(--amber); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#ue-aide-cherche{ width:min(260px, 40vw); font:14px var(--sans); color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; min-height:34px; padding:4px 10px; }
+#ue-aide button{ font:500 13px var(--sans); color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; min-height:34px; padding:4px 12px; cursor:pointer; }
+#ue-aide button:hover{ border-color:var(--amber); }
+#ue-aide :focus-visible{ outline:2px solid var(--cyan); outline-offset:1px; }
+#ue-aide-fermer{ min-width:40px; }
+#ue-aide-corps{ flex:1; min-height:0; display:grid; grid-template-columns:230px minmax(0, 1fr); }
+#ue-aide-sommaire{ overflow:auto; border-right:1px solid var(--line); padding:8px; }
+#ue-aide-sommaire ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+#ue-aide-sommaire li[hidden]{ display:none; }
+#ue-aide #ue-aide-sommaire button{ width:100%; text-align:left; border-color:transparent; background:none; }
+#ue-aide #ue-aide-sommaire button:hover{ background:#16264a; }
+#ue-aide-texte{ overflow:auto; padding:6px 22px 28px; scroll-padding-top:8px; }
+#ue-aide-texte > section{ padding-bottom:10px; border-bottom:1px solid var(--line); }
+#ue-aide-texte > section:last-of-type{ border-bottom:0; }
+/* de la place après la dernière section : le sommaire peut amener chaque section en haut */
+#ue-aide-texte::after{ content:""; display:block; height:60vh; }
+#ue-aide-texte h2{ margin:18px 0 6px; font:600 18px var(--sans); color:var(--cyan); }
+#ue-aide-texte h3{ margin:16px 0 4px; font:600 15px var(--sans); color:var(--amber); }
+#ue-aide-texte h2:focus, #ue-aide-texte h3:focus{ outline:none; }
+#ue-aide-texte ul:not(.ue-aide-ports){ margin:6px 0; padding-left:20px; line-height:1.5; }
+#ue-aide-texte li{ margin:2px 0; }
+#ue-aide-texte .ue-aide-sous{ margin-left:4px; padding-left:12px; border-left:2px solid var(--line); }
+#ue-aide-texte [hidden]{ display:none; }
+#ue-aide .ue-aide-guide{ margin:6px 0 4px; color:var(--bg); background:var(--amber); border-color:var(--amber); font-weight:600; }
+#ue-aide-rien{ color:var(--muted); }
+
+/* ---------- guide de découverte ---------- */
+#ue-guide-cible{ position:fixed; z-index:79; border:2px solid var(--amber); border-radius:8px; pointer-events:none;
+  box-shadow:0 0 0 9999px rgba(3,6,12,.38), 0 0 18px rgba(255,180,84,.55); transition:left .15s, top .15s, width .15s, height .15s; }
+#ue-guide-cible[hidden]{ display:none; }
+#ue-guide, #ue-invitation{ position:fixed; z-index:80; width:min(360px, calc(100vw - 24px)); padding:12px 14px; background:var(--panel); color:var(--ink);
+  border:1px solid var(--amber); border-radius:10px; box-shadow:0 12px 34px rgba(0,0,0,.55); font:14px var(--sans); }
+#ue-guide{ left:12px; top:12px; }
+#ue-invitation{ right:12px; bottom:12px; }
+.ue-guide-tete{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#ue-guide-etape{ margin:0; font:500 11px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+#ue-guide-titre{ margin:6px 0 4px; font:600 16px var(--sans); color:var(--amber); }
+#ue-guide-titre:focus{ outline:none; }
+#ue-guide-texte, #ue-invitation p{ margin:0 0 8px; line-height:1.45; }
+#ue-guide-bravo{ margin:0 0 8px; color:var(--cyan); font-weight:600; }
+#ue-guide-bravo[hidden]{ display:none; }
+.ue-guide-actions{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+#ue-guide button, #ue-invitation button{ font:500 13px var(--sans); color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px;
+  min-height:34px; padding:4px 12px; cursor:pointer; }
+#ue-guide button[hidden]{ display:none; }
+#ue-guide button:hover, #ue-invitation button:hover{ border-color:var(--amber); }
+#ue-guide [data-k=suivant], #ue-invitation [data-k=invitation-oui]{ color:var(--bg); background:var(--amber); border-color:var(--amber); font-weight:600; }
+#ue-guide [data-k=quitter]{ min-width:34px; padding:0; }
+#ue-guide :focus-visible, #ue-invitation :focus-visible{ outline:2px solid var(--cyan); outline-offset:1px; }
+
+/* tactile : cibles de 44 px */
+@media (pointer: coarse){
+  #ue-aide button, #ue-aide-cherche, #ue-guide button, #ue-invitation button, .ue-aide-node > summary{ min-height:44px; min-width:44px; }
+  #ue-guide [data-k=quitter]{ min-width:44px; }
+}
+/* téléphone : l'aide prend tout l'écran, le sommaire devient une bande que l'on fait défiler */
+@media (max-width: 760px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse){
+  #ue-aide{ width:100vw; height:100dvh; border-radius:0; border:0; }
+  #ue-aide-tete{ flex-wrap:wrap; }
+  #ue-aide-titre{ flex:1 1 60%; }
+  #ue-aide-cherche{ order:3; flex:1 1 100%; width:auto; }
+  #ue-aide-corps{ grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); }
+  #ue-aide-sommaire{ border-right:0; border-bottom:1px solid var(--line); overflow-x:auto; overflow-y:hidden; overscroll-behavior:contain; }
+  #ue-aide-sommaire ul{ flex-direction:row; width:max-content; }
+  #ue-aide #ue-aide-sommaire button{ width:auto; white-space:nowrap; }
+  #ue-aide-texte{ padding:4px 14px 24px; }
+  #ue-guide, #ue-invitation{ width:calc(100vw - 24px); }
+}
+@media (prefers-reduced-motion: reduce){
+  #ue-guide-cible{ transition:none; }
+}
+
 </style>
 <!--@PWA@--><!-- application installable (PWA), écrit par tools/pwa : manifeste, service worker enregistré en http(s) seulement -->
 <link rel="manifest" href="univers-editor.webmanifest">
@@ -12765,6 +12869,7 @@ function cree(ctx){
     entree('supprime', UE.t('ui.supprimer'), true, () => E.supprime(etat.selection.includes(id) ? etat.selection.slice() : [id]));
     entree('duplique', UE.t('ui.dupliquer'), Gr.duType(G(), n.type).length < C.type(n.type).max, () => E.duplique(id));
     entree('delie', UE.t('ui.delier'), liensDe(id).length > 0, () => E.delie(id));
+    if(UE.aide) entree('aide', UE.t('ui.aide.node'), !!ctx.aide, () => ctx.aide && ctx.aide.ouvre('node-' + n.type));      /* 58-aide.js */
     const r = menu.getBoundingClientRect();
     menu.style.left = borne(cx, 4, Math.max(4, g.innerWidth - r.width - 4)) + 'px';
     menu.style.top = borne(cy, 4, Math.max(4, g.innerHeight - r.height - 4)) + 'px';
@@ -12963,7 +13068,8 @@ function cree(ctx){
     palette.setAttribute('aria-label', UE.t('ui.palette'));
     html('h2', {}, palette, UE.t('ui.palette'));
     for(const type of Object.keys(C.TYPES)){
-      const b = html('button', { type: 'button', class: 'ue-modele', 'data-type': type, 'aria-label': UE.t('ui.ajouter', { node: UE.t('node.' + type) }) },
+      const b = html('button', { type: 'button', class: 'ue-modele', 'data-type': type, 'aria-label': UE.t('ui.ajouter', { node: UE.t('node.' + type) }),
+        title: UE.t('aide.node.' + type) },
         palette, UE.t('node.' + type));
       b.style.setProperty('--ton', couleur(TONS[type]));
       glisseDeposable(b, type);
@@ -13677,8 +13783,10 @@ function cree(ctx){
     const corps = el('div', { class: 'ue-fiche' });
     if(!n){
       corps.append(el('p', { class: 'ue-aide', texte: t('ui.panneau.vide') }), ajoute(listeErreurs(() => true)));
+      if(UE.aide) corps.append(UE.aide.astuce(doc, () => ctx.aide && ctx.aide.guide()));
     } else {
       corps.append(el('h2', { texte: t('node.' + n.type) }));
+      if(UE.aide) corps.append(UE.aide.bloc(doc, n.type, id => ctx.aide && ctx.aide.ouvre(id)));      /* aide du node (58-aide.js) */
       if(n.type === 'etoile'){
         const badge = el('p', { class: 'ue-badge', texte: t('ui.panneau.hors-univers') });
         corps.append(ajoute({ bloc: badge, maj(){ const p = Gr.params(etat.G, n.id); badge.hidden = p.classe === 'auto' && p.luminosite === 1; } }));
@@ -14119,6 +14227,804 @@ if(UE.I18N){
 }
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* ===== src/js/57-aide-textes.js ===== */
+/* =====================================================================
+   AIDE — TEXTES (fr, en, es, de) : une seule source pour le bloc d'aide du panneau, la fenêtre d'aide et le guide.
+   Données seulement (aucun DOM, aucun THREE : chargeable par Node).
+     aide.node.<type>, aide.node.<type>.usage, aide.param.<type>.<id>   ce que fait un node, comment le relier, ses réglages
+     aide.port.<Type>, aide.plan.<plan>                                  sens d'un lien, description d'un plan de caméra
+     aide.sec.<id>.titre / .texte                                        sections de la fenêtre d'aide (UE.AIDE.SECTIONS)
+     guide.<etape>.titre / .texte                                        étapes du guide de découverte (UE.AIDE.GUIDE)
+   Mise en forme d'un texte : paragraphes séparés par une ligne vide, lignes « - … » en liste (UE.AIDE.blocs).
+   tests/node/aide.test.mjs vérifie que chaque node, réglage, port, plan, section et étape a son texte dans les 4 langues.
+   @provides UE.AIDE
+   @requires UE.I18N
+   @requires UE.CATALOGUE
+   ===================================================================== */
+(function(g){
+'use strict';
+const UE = g.UE;
+
+const SECTIONS = ['decouverte', 'principe', 'graphe', 'liens', 'nodes', 'camera', 'plans', 'apercu', 'fichiers', 'echelle', 'clavier', 'installer'];
+const GUIDE = ['bienvenue', 'etoile', 'lier-etoile', 'planete', 'vaisseau', 'camera', 'sortie', 'apercu', 'regler', 'manuel', 'fin'];
+
+/* texte → [{ p }, { ul: [...] }] : paragraphes séparés par une ligne vide, lignes « - » groupées en liste */
+function blocs(texte){
+  const out = [];
+  for(const para of String(texte).split(/\n\s*\n/)){
+    let p = [], ul = null;
+    const vide = () => { if(p.length){ out.push({ p: p.join(' ') }); p = []; } };
+    for(const brut of para.split('\n')){
+      const l = brut.trim(); if(!l) continue;
+      if(l.startsWith('- ')){ vide(); if(!ul){ ul = []; out.push({ ul }); } ul.push(l.slice(2)); }
+      else { ul = null; p.push(l); }
+    }
+    vide();
+  }
+  return out;
+}
+
+UE.AIDE = { SECTIONS, GUIDE, blocs };
+
+/* ---------- textes : node → [description, usage, { réglage: aide }] ---------- */
+const TX = {
+fr: {
+  node: {
+    univers: ['Le point de départ de toute scène : à partir de la graine, il choisit une région de l’univers du jeu (une cellule) et l’étoile qui s’y trouve. Une scène n’a qu’un Univers.',
+      'Reliez sa sortie Scène aux entrées Scène des Étoiles de fond et de l’Étoile / système. La graine se règle ici : même graine, même univers que le jeu.',
+      { graine: 'Le mot ou le nombre qui génère tout l’univers ; changez-le pour obtenir d’autres étoiles et planètes.',
+        cellule: '« auto » choisit un beau système près de l’origine ; sinon trois entiers x,y,z désignent une cellule précise.',
+        densite: 'Proportion d’étoiles affichées dans le ciel lointain (1 = toutes).' }],
+    fond: ['Le ciel : les étoiles lointaines et la Voie lactée, autour de la scène.',
+      'Branchez son entrée Scène sur l’Univers. Sans lui, le ciel reste noir.',
+      { eclat: 'Luminosité des étoiles du fond.', scintillement: 'Force du scintillement des étoiles.',
+        teinte: 'Couleur générale : vers le bleu (négatif) ou vers l’orange (positif).' }],
+    etoile: ['L’étoile du système choisi par l’Univers, dont la lumière éclaire planètes et vaisseaux.',
+      'Entrée Scène depuis l’Univers ; sortie Scène vers les Planètes ; sortie Cible pour qu’une Caméra la filme.',
+      { classe: 'Type d’étoile (O bleue et chaude … M rouge et froide) ; « auto » garde celle du jeu.',
+        luminosite: 'Multiplie la lumière de l’étoile.', disque: 'Taille apparente de l’étoile dans le ciel, en degrés.',
+        echelle: '« Mise en scène » rapproche l’étoile pour le cadrage ; « réelle » garde les distances du jeu.' }],
+    planete: ['Une planète du système : océan, continents, désert, glace, volcans ou géante gazeuse, avec son atmosphère, ses nuages et ses anneaux.',
+      'Entrée Scène depuis l’Étoile ; sortie Orbite vers les Vaisseaux qui tournent autour ; sortie Cible vers une Caméra. Plusieurs planètes sont possibles, chacune d’un index différent.',
+      { index: 'Quelle planète du système : « habitable » ou son rang depuis l’étoile ; les rangs absents sont grisés.',
+        type: 'Remplace le type de la planète du jeu.', atmosphere: 'Avec ou sans halo atmosphérique.', anneaux: 'Avec ou sans anneaux.',
+        nuages: 'Couverture nuageuse, de 0 à 1.', rayon: 'Rayon en unités de scène (1 u = 1 km de scène).',
+        echelle: '« Mise en scène » : taille compressée pour le cadrage ; « réelle » : taille du jeu.' }],
+    vaisseau: ['Un vaisseau du jeu, en orbite autour d’une planète : 10 modèles, du petit cargo au long-courrier.',
+      'Son entrée Orbite est obligatoire : reliez-la à la sortie Orbite d’une Planète. Sa sortie Cible se relie à une Caméra.',
+      { modele: 'Le modèle de vaisseau (10 modèles du jeu).', livree: 'Les couleurs de la coque ; « auto » en tire une de la graine.',
+        usure: 'Traces d’usure de la coque, de neuf (0) à très usé (1).', poussee: 'Puissance des moteurs : longueur et éclat des panaches.',
+        altitude: 'Rayon de l’orbite, en rayons de la planète (1,35 = orbite basse).', phase: 'Position de départ sur l’orbite, en degrés.',
+        inclinaison: 'Inclinaison de l’orbite par rapport à l’équateur.', periode: 'Durée d’un tour d’orbite, en secondes.',
+        echelle: '« Mise en scène » : vaisseau agrandi pour rester lisible ; « réelle » : sa vraie taille (souvent invisible).' }],
+    camera: ['Filme une cible (étoile, planète ou vaisseau) : en auto, elle enchaîne des plans de cinéma ; en manuel, vous la pilotez.',
+      'Entrée Cible (obligatoire) depuis l’Étoile, une Planète ou un Vaisseau ; sortie Vue vers la Sortie. Avec plusieurs caméras, choisissez l’active dans la barre.',
+      { mode: 'Auto : la caméra choisit ses plans ; Manuel : souris, doigt ou manette.', plans: 'Poids de chaque type de plan en auto (0 = jamais).',
+        duree: 'Durée d’un plan en auto, entre un minimum et un maximum (de 6 à 14 s).', champ: 'Angle de vue : petit = téléobjectif, grand = grand-angle.' }],
+    look: ['L’allure de l’image : rendus de cinéma (Villeneuve, Nolan, Kubrick, Technicolor…), noir et blanc, VHS, vision nocturne.',
+      'Reliez sa sortie Look à l’entrée Look de la Sortie. Facultatif.',
+      { look: 'Le rendu de l’image.', grain: 'Quantité de grain de pellicule.', bandes: 'Bandes noires du format cinéma : « auto » selon le look, ou jamais.' }],
+    sortie: ['L’écran de la scène : ce que montre l’aperçu.',
+      'Entrée Vue (plusieurs) depuis les Caméras ; entrée Look facultative. Une scène a une seule Sortie.',
+      { resolution: '« Écran » suit la fenêtre ; 1280 × 720 ou 1920 × 1080 fixent l’image.', qualite: '« Auto » s’adapte à la carte graphique ; haute, moyenne ou basse la fixent.' }]
+  },
+  port: { Scene: '« est dans » : relie un contenant à ce qu’il contient (Univers → Étoile → Planète).', Orbite: '« tourne autour de » : d’une Planète vers un Vaisseau.',
+    Cible: '« est filmé par » : d’un sujet vers une Caméra.', Vue: '« montre » : d’une Caméra vers la Sortie.', Look: '« donne son allure à » : du Look vers la Sortie.' },
+  plan: { large: 'Le sujet dans son décor, à bonne distance, en lent travelling.', orbite: 'La caméra tourne lentement autour du sujet.',
+    travelling: 'La caméra glisse latéralement le long du sujet.', rasant: 'Au ras de la surface de la planète ou le long de la coque du vaisseau.',
+    suivi: 'Derrière le sujet, qui reste au centre de l’image.', plongee: 'Vue d’en haut, en surplomb.', contre: 'Vue d’en bas : le sujet domine.',
+    fixe: 'La caméra ne bouge pas, le sujet traverse l’image.', gros: 'Un détail, au téléobjectif.', embarquee: 'Posée sur la coque du vaisseau (vaisseaux seulement).' },
+  sec: {
+    decouverte: ['Découvrir', 'Univers Editor compose une scène spatiale en reliant des nodes, et la montre aussitôt en 3D avec le moteur de Space Travel & Transport.\n\nLe guide de découverte vous fait construire une première scène pas à pas, en une minute : un univers, une étoile, une planète, un vaisseau et une caméra.'],
+    principe: ['Le principe', 'Chaque node est un élément de la scène (univers, étoile, planète, vaisseau, caméra…) ; chaque lien dit comment deux éléments s’assemblent : un vaisseau tourne autour d’une planète, une caméra filme un vaisseau.\n\nLe graphe se lit de gauche à droite :\n- l’Univers choisit une région de l’univers du jeu ;\n- l’Étoile, les Planètes et les Vaisseaux s’y placent ;\n- les Caméras filment un sujet ;\n- la Sortie montre l’image d’une caméra, avec un Look facultatif.\n\nChaque modification se voit aussitôt dans l’aperçu ; la scène est gardée dans le navigateur.'],
+    graphe: ['L’éditeur de graphe', '- Ajouter un node : touchez-le dans la palette (il arrive au centre) ou faites-le glisser sur le canevas.\n- Déplacer : faites glisser le node ; la grille aimantée (#) aligne les nodes.\n- Relier : faites glisser d’un port de sortie (à droite) vers un port d’entrée de même couleur, ou touchez les deux ports l’un après l’autre. Les ports compatibles s’allument ; un lien refusé dit pourquoi.\n- Remplacer : une entrée simple qui reçoit un nouveau lien abandonne l’ancien.\n- Régler : sélectionnez un node, ses réglages apparaissent dans le panneau de droite (onglet Réglages sur téléphone), avec son aide.\n- Menu d’un node : clic droit, appui long ou touche Menu : supprimer, dupliquer, délier, aide.\n- Vue : molette ou pincement pour zoomer, glisser le fond pour se déplacer, bouton ⛶ pour tout voir.\n- Annuler et rétablir : boutons ↶ ↷ de la barre.'],
+    liens: ['Les liens et leurs couleurs', 'Un lien relie une sortie à une entrée du même type, reconnaissable à sa couleur :'],
+    nodes: ['Les nodes', 'Chaque node de la palette, à quoi il sert, comment le relier et ses réglages :'],
+    camera: ['La caméra', 'En mode auto, la caméra enchaîne des plans de cinéma sur sa cible, chacun durant de 6 à 14 s, sans jamais répéter deux fois de suite le même. Dès que vous touchez l’aperçu, elle passe en manuel sans saut ; le bouton Auto, la touche A ou le bouton Y (△) de la manette la rendent au pilote automatique.\n\n- Souris : glisser pour tourner autour, molette pour zoomer, clic droit ou Maj + glisser pour se déplacer, double-clic pour recentrer.\n- Doigt : un doigt pour tourner, deux doigts pour zoomer et se déplacer, double tape pour recentrer.\n- Manette : stick gauche pour tourner, stick droit pour se déplacer, gâchettes pour zoomer, LB / RB pour changer de caméra, Y (△) pour revenir en auto.\n\nAvec plusieurs caméras, la barre choisit celle qui est montrée.'],
+    plans: ['Les plans de caméra', 'Les dix types de plan que la caméra enchaîne en mode auto (leurs poids se règlent sur le node Caméra) :'],
+    apercu: ['L’aperçu et la qualité', 'L’aperçu montre la Sortie en temps réel. Sur ordinateur, faites glisser le séparateur pour lui donner plus ou moins de place ; sur téléphone, il a son onglet.\n\n- Qualité : « auto » suit la puissance de la carte graphique ; haute, moyenne ou basse la fixent (menu de la barre).\n- Plein écran : bouton de la barre ; Échap ou ✕ pour sortir.\n- Après un changement important (graine, cellule, planètes), le moteur reconstruit et compile la scène sous le voile « Préparation de la scène… » : quelques secondes au plus.'],
+    fichiers: ['Enregistrer, ouvrir, partager', '- La scène est gardée automatiquement dans ce navigateur et revient à la prochaine ouverture.\n- Enregistrer : télécharge la scène en fichier .json.\n- Ouvrir : recharge un fichier .json (ou faites-le glisser sur la page).\n- Lien : copie une adresse qui contient toute la scène ; l’ouvrir redonne la même scène.\n- Modèles : trois scènes prêtes à l’emploi pour démarrer.\n- Nouveau : repart d’une scène vide (Univers et Sortie).\n\nMême graine, même graphe : même image.'],
+    echelle: ['L’échelle de mise en scène', 'À l’échelle réelle, un vaisseau de 300 m à côté d’une planète ferait quelques pixels. En « mise en scène » (par défaut), le composeur rapproche les corps et agrandit ce qui doit se lire : la planète garde une taille de cadrage, le vaisseau mesure environ un quart du rayon de sa planète, l’étoile a un disque de 3°.\n\nChaque Étoile, Planète et Vaisseau a un réglage Échelle pour revenir à la taille réelle du jeu ; l’éditeur prévient quand un sujet devient trop petit pour être filmé.'],
+    clavier: ['Raccourcis clavier', '- F1 ou ? : cette aide\n- Ctrl + Z : annuler ; Ctrl + Y ou Ctrl + Maj + Z : rétablir\n- Tab / Maj + Tab : node suivant / précédent\n- Flèches : déplacer le node d’un pas de grille ; Maj + flèches : déplacer la vue\n- Entrée : régler le node ; Espace : le sélectionner\n- L : relier au clavier (flèches entre les ports, Entrée pour valider, Échap pour quitter)\n- Menu ou Maj + F10 : menu du node\n- Suppr ou Retour arrière : supprimer la sélection\n- 0 : tout voir ; + et − : zoomer\n- A : remettre la caméra en auto\n- Échap : fermer un menu, annuler une liaison, quitter le plein écran'],
+    installer: ['Installer, hors ligne, langues', 'Univers Editor est une seule page, qui marche hors ligne une fois ouverte. Elle s’installe comme une application depuis le navigateur (Chrome, Edge : icône d’installation de la barre d’adresse ; Safari : Partager › Sur l’écran d’accueil).\n\nLa langue (français, anglais, espagnol, allemand) se choisit dans la barre ; elle est retenue.']
+  },
+  guide: {
+    bienvenue: ['Bienvenue !', 'Ce guide vous fait composer une scène en quelques étapes. Il repart d’une scène vide (Univers et Sortie) : la scène actuelle sera remplacée.'],
+    etoile: ['Ajoutez une étoile', 'Dans la palette, touchez « Étoile / système » ou faites-le glisser sur le canevas.'],
+    'lier-etoile': ['Reliez l’étoile à l’univers', 'Faites glisser du port Scène (à droite) de l’Univers jusqu’au port Scène (à gauche) de l’Étoile. Au doigt : touchez un port, puis l’autre.'],
+    planete: ['Ajoutez une planète', 'Ajoutez une Planète, puis reliez la sortie Scène de l’Étoile à son entrée Scène.'],
+    vaisseau: ['Ajoutez un vaisseau', 'Ajoutez un Vaisseau, puis reliez la sortie Orbite de la Planète à son entrée Orbite : il se met en orbite.'],
+    camera: ['Ajoutez une caméra', 'Ajoutez une Caméra, puis reliez la sortie Cible du Vaisseau à son entrée Cible : elle filmera le vaisseau.'],
+    sortie: ['Branchez la caméra sur la sortie', 'Reliez la sortie Vue de la Caméra à l’entrée Vue de la Sortie. L’image apparaît dans l’aperçu.'],
+    apercu: ['Regardez', 'La caméra enchaîne seule des plans de cinéma autour du vaisseau. Touchez ou faites glisser l’aperçu pour la piloter vous-même.'],
+    regler: ['Réglez un node', 'Sélectionnez le Vaisseau : ses réglages s’affichent dans le panneau. Changez son modèle ou sa livrée ; chaque node y a aussi son aide.'],
+    manuel: ['Auto ou manuel', 'Ce bouton passe la caméra du pilote automatique au pilotage manuel (souris, doigt, manette), et inversement.'],
+    fin: ['À vous de jouer !', 'Enregistrez la scène, partagez-la par un lien, ou partez d’un modèle. L’aide complète (bouton ?, touche F1) détaille chaque node, chaque plan et chaque raccourci.']
+  },
+  ui: { bouton: 'Aide', touche: 'Aide (F1)', titre: 'Aide d’Univers Editor', fermer: 'Fermer', sommaire: 'Sommaire', chercher: 'Chercher dans l’aide',
+    rien: 'Aucun résultat.', node: 'Aide sur ce node', resume: 'Aide sur ce node', entrees: 'Entrées', sorties: 'Sorties', reglages: 'Réglages',
+    depuis: 'depuis {liste}', vers: 'vers {liste}', requis: 'obligatoire', multi: 'plusieurs liens', aucune: 'aucune', unique: 'Un seul par scène.',
+    plus: 'Tout savoir sur ce node', astuce: 'Besoin d’aide ? Bouton ? ou touche F1. Le guide de découverte vous fait composer une première scène.',
+    'g.bouton': 'Guide de découverte', 'g.lancer': 'Lancer le guide', 'g.suivant': 'Suivant', 'g.precedent': 'Précédent', 'g.quitter': 'Quitter le guide',
+    'g.faire': 'Le faire pour moi', 'g.commencer': 'Commencer', 'g.terminer': 'Terminer', 'g.etape': 'Étape {i} sur {n}', 'g.fait': 'Bien joué !',
+    'g.invitation': 'Première visite ? Le guide de découverte vous fait composer une scène en une minute.', 'g.plus-tard': 'Plus tard' }
+},
+en: {
+  node: {
+    univers: ['The starting point of every scene: from the seed, it picks a region of the game’s universe (a cell) and the star that lives there. A scene has a single Universe.',
+      'Connect its Scene output to the Scene inputs of Background stars and Star / system. The seed is set here: same seed, same universe as the game.',
+      { graine: 'The word or number that generates the whole universe; change it to get other stars and planets.',
+        cellule: '“auto” picks a fine system near the origin; otherwise three integers x,y,z name a precise cell.',
+        densite: 'Share of stars shown in the distant sky (1 = all of them).' }],
+    fond: ['The sky: distant stars and the Milky Way around the scene.',
+      'Plug its Scene input into the Universe. Without it, the sky stays black.',
+      { eclat: 'Brightness of the background stars.', scintillement: 'How strongly the stars twinkle.',
+        teinte: 'Overall colour: towards blue (negative) or orange (positive).' }],
+    etoile: ['The star of the system picked by the Universe, whose light falls on planets and ships.',
+      'Scene input from the Universe; Scene output to the Planets; Target output so that a Camera can film it.',
+      { classe: 'Star type (O hot and blue … M cool and red); “auto” keeps the game’s star.',
+        luminosite: 'Multiplies the star’s light.', disque: 'Apparent size of the star in the sky, in degrees.',
+        echelle: '“Staged” brings the star closer for framing; “real” keeps the game’s distances.' }],
+    planete: ['A planet of the system: ocean, continents, desert, ice, volcanoes or gas giant, with its atmosphere, clouds and rings.',
+      'Scene input from the Star; Orbit output to the Ships circling it; Target output to a Camera. Several planets are allowed, each with a different index.',
+      { index: 'Which planet of the system: “habitable” or its rank from the star; missing ranks are greyed out.',
+        type: 'Overrides the type of the game’s planet.', atmosphere: 'With or without an atmospheric glow.', anneaux: 'With or without rings.',
+        nuages: 'Cloud cover, from 0 to 1.', rayon: 'Radius in scene units (1 u = 1 scene km).',
+        echelle: '“Staged”: size compressed for framing; “real”: the game’s size.' }],
+    vaisseau: ['A ship from the game, orbiting a planet: 10 models, from the small freighter to the long-haul liner.',
+      'Its Orbit input is required: connect it to a Planet’s Orbit output. Its Target output goes to a Camera.',
+      { modele: 'The ship model (10 models from the game).', livree: 'Hull colours; “auto” draws one from the seed.',
+        usure: 'Hull wear, from new (0) to battered (1).', poussee: 'Engine power: length and glow of the exhaust plumes.',
+        altitude: 'Orbit radius, in planet radii (1.35 = low orbit).', phase: 'Starting position on the orbit, in degrees.',
+        inclinaison: 'Tilt of the orbit relative to the equator.', periode: 'Time for one orbit, in seconds.',
+        echelle: '“Staged”: ship enlarged to stay readable; “real”: its true size (often invisible).' }],
+    camera: ['Films a target (star, planet or ship): in auto, it strings cinema shots together; in manual, you fly it.',
+      'Target input (required) from the Star, a Planet or a Ship; View output to the Output. With several cameras, pick the active one in the toolbar.',
+      { mode: 'Auto: the camera picks its shots; Manual: mouse, finger or gamepad.', plans: 'Weight of each shot type in auto (0 = never).',
+        duree: 'Length of a shot in auto, between a minimum and a maximum (6 to 14 s).', champ: 'Field of view: small = telephoto, large = wide angle.' }],
+    look: ['The look of the picture: cinema renderings (Villeneuve, Nolan, Kubrick, Technicolor…), black and white, VHS, night vision.',
+      'Connect its Look output to the Output’s Look input. Optional.',
+      { look: 'The rendering of the picture.', grain: 'Amount of film grain.', bandes: 'Cinema-format black bars: “auto” according to the look, or never.' }],
+    sortie: ['The scene’s screen: what the preview shows.',
+      'View input (several) from the Cameras; optional Look input. A scene has a single Output.',
+      { resolution: '“Screen” follows the window; 1280 × 720 or 1920 × 1080 fix the picture.', qualite: '“Auto” adapts to the graphics card; high, medium or low fix it.' }]
+  },
+  port: { Scene: '“is in”: links a container to what it holds (Universe → Star → Planet).', Orbite: '“circles”: from a Planet to a Ship.',
+    Cible: '“is filmed by”: from a subject to a Camera.', Vue: '“shows”: from a Camera to the Output.', Look: '“gives its look to”: from the Look to the Output.' },
+  plan: { large: 'The subject in its setting, at a good distance, slowly tracking.', orbite: 'The camera slowly circles the subject.',
+    travelling: 'The camera slides sideways along the subject.', rasant: 'Just above the planet’s surface or along the ship’s hull.',
+    suivi: 'Behind the subject, which stays in the centre of the frame.', plongee: 'Looking down from above.', contre: 'Looking up from below: the subject towers.',
+    fixe: 'The camera stays still and the subject crosses the frame.', gros: 'A detail, with a telephoto lens.', embarquee: 'Mounted on the ship’s hull (ships only).' },
+  sec: {
+    decouverte: ['Getting started', 'Univers Editor composes a space scene by wiring nodes and shows it straight away in 3D, with the Space Travel & Transport engine.\n\nThe discovery guide walks you through a first scene, step by step, in a minute: a universe, a star, a planet, a ship and a camera.'],
+    principe: ['How it works', 'Each node is an element of the scene (universe, star, planet, ship, camera…); each link says how two elements fit together: a ship circles a planet, a camera films a ship.\n\nThe graph reads from left to right:\n- the Universe picks a region of the game’s universe;\n- the Star, Planets and Ships take their place in it;\n- Cameras film a subject;\n- the Output shows the picture of one camera, with an optional Look.\n\nEvery change shows at once in the preview; the scene is kept in the browser.'],
+    graphe: ['The graph editor', '- Add a node: tap it in the palette (it appears in the centre) or drag it onto the canvas.\n- Move: drag the node; the snapping grid (#) lines nodes up.\n- Connect: drag from an output port (on the right) to an input port of the same colour, or tap both ports one after the other. Compatible ports light up; a refused link says why.\n- Replace: a single input that receives a new link drops the old one.\n- Adjust: select a node and its settings appear in the right-hand panel (Settings tab on phones), with its help.\n- Node menu: right click, long press or the Menu key: delete, duplicate, disconnect, help.\n- View: wheel or pinch to zoom, drag the background to move, ⛶ button to see everything.\n- Undo and redo: the ↶ ↷ buttons of the toolbar.'],
+    liens: ['Links and their colours', 'A link joins an output to an input of the same type, recognisable by its colour:'],
+    nodes: ['The nodes', 'Each node of the palette, what it is for, how to connect it and its settings:'],
+    camera: ['The camera', 'In auto mode, the camera strings cinema shots on its target, each lasting 6 to 14 s, never the same twice in a row. As soon as you touch the preview it switches to manual without a jump; the Auto button, the A key or the gamepad’s Y (△) button hand it back to the autopilot.\n\n- Mouse: drag to orbit, wheel to zoom, right click or Shift + drag to pan, double click to recentre.\n- Finger: one finger to orbit, two fingers to zoom and pan, double tap to recentre.\n- Gamepad: left stick to orbit, right stick to pan, triggers to zoom, LB / RB to change camera, Y (△) to go back to auto.\n\nWith several cameras, the toolbar chooses the one that is shown.'],
+    plans: ['Camera shots', 'The ten shot types the camera strings together in auto mode (their weights are set on the Camera node):'],
+    apercu: ['Preview and quality', 'The preview shows the Output in real time. On a computer, drag the divider to give it more or less room; on a phone it has its own tab.\n\n- Quality: “auto” follows the power of the graphics card; high, medium or low fix it (toolbar menu).\n- Full screen: toolbar button; Escape or ✕ to leave.\n- After a major change (seed, cell, planets), the engine rebuilds and compiles the scene behind a veil: a few seconds at most.'],
+    fichiers: ['Save, open, share', '- The scene is kept automatically in this browser and comes back next time.\n- Save: downloads the scene as a .json file.\n- Open: loads a .json file (or drop it onto the page).\n- Link: copies an address that holds the whole scene; opening it gives the same scene back.\n- Templates: three ready-made scenes to start from.\n- New: starts again from an empty scene (Universe and Output).\n\nSame seed, same graph: same picture.'],
+    echelle: ['Staging scale', 'At real scale, a 300 m ship next to a planet would be a few pixels. With “staged” (the default), the composer brings bodies closer and enlarges what must be readable: the planet keeps a framing size, the ship is about a quarter of its planet’s radius, the star has a 3° disc.\n\nEach Star, Planet and Ship has a Scale setting to go back to the game’s real size; the editor warns when a subject becomes too small to film.'],
+    clavier: ['Keyboard shortcuts', '- F1 or ?: this help\n- Ctrl + Z: undo; Ctrl + Y or Ctrl + Shift + Z: redo\n- Tab / Shift + Tab: next / previous node\n- Arrows: move the node one grid step; Shift + arrows: move the view\n- Enter: adjust the node; Space: select it\n- L: connect with the keyboard (arrows between ports, Enter to confirm, Escape to leave)\n- Menu or Shift + F10: node menu\n- Delete or Backspace: delete the selection\n- 0: see everything; + and −: zoom\n- A: put the camera back in auto\n- Escape: close a menu, cancel a link, leave full screen'],
+    installer: ['Install, offline, languages', 'Univers Editor is a single page that works offline once opened. It installs as an app from the browser (Chrome, Edge: install icon in the address bar; Safari: Share › Add to Home Screen).\n\nThe language (French, English, Spanish, German) is chosen in the toolbar and remembered.']
+  },
+  guide: {
+    bienvenue: ['Welcome!', 'This guide has you compose a scene in a few steps. It starts from an empty scene (Universe and Output): the current scene will be replaced.'],
+    etoile: ['Add a star', 'In the palette, tap “Star / system” or drag it onto the canvas.'],
+    'lier-etoile': ['Connect the star to the universe', 'Drag from the Universe’s Scene port (on the right) to the Star’s Scene port (on the left). With a finger: tap one port, then the other.'],
+    planete: ['Add a planet', 'Add a Planet, then connect the Star’s Scene output to its Scene input.'],
+    vaisseau: ['Add a ship', 'Add a Ship, then connect the Planet’s Orbit output to its Orbit input: it goes into orbit.'],
+    camera: ['Add a camera', 'Add a Camera, then connect the Ship’s Target output to its Target input: it will film the ship.'],
+    sortie: ['Plug the camera into the output', 'Connect the Camera’s View output to the Output’s View input. The picture appears in the preview.'],
+    apercu: ['Watch', 'The camera strings cinema shots around the ship on its own. Touch or drag the preview to fly it yourself.'],
+    regler: ['Adjust a node', 'Select the Ship: its settings show in the panel. Change its model or livery; every node also has its help there.'],
+    manuel: ['Auto or manual', 'This button switches the camera from autopilot to manual flying (mouse, finger, gamepad), and back.'],
+    fin: ['Over to you!', 'Save the scene, share it with a link, or start from a template. The full help (? button, F1 key) covers every node, every shot and every shortcut.']
+  },
+  ui: { bouton: 'Help', touche: 'Help (F1)', titre: 'Univers Editor help', fermer: 'Close', sommaire: 'Contents', chercher: 'Search the help',
+    rien: 'No results.', node: 'Help on this node', resume: 'Help on this node', entrees: 'Inputs', sorties: 'Outputs', reglages: 'Settings',
+    depuis: 'from {liste}', vers: 'to {liste}', requis: 'required', multi: 'several links', aucune: 'none', unique: 'Only one per scene.',
+    plus: 'More about this node', astuce: 'Need help? ? button or F1 key. The discovery guide has you compose a first scene.',
+    'g.bouton': 'Discovery guide', 'g.lancer': 'Start the guide', 'g.suivant': 'Next', 'g.precedent': 'Back', 'g.quitter': 'Leave the guide',
+    'g.faire': 'Do it for me', 'g.commencer': 'Start', 'g.terminer': 'Finish', 'g.etape': 'Step {i} of {n}', 'g.fait': 'Well done!',
+    'g.invitation': 'First visit? The discovery guide has you compose a scene in a minute.', 'g.plus-tard': 'Later' }
+},
+es: {
+  node: {
+    univers: ['El punto de partida de toda escena: a partir de la semilla, elige una región del universo del juego (una celda) y la estrella que hay en ella. Una escena tiene un solo Universo.',
+      'Enlace su salida Escena con las entradas Escena de Estrellas de fondo y de Estrella / sistema. La semilla se ajusta aquí: misma semilla, mismo universo que el juego.',
+      { graine: 'La palabra o el número que genera todo el universo; cámbielo para obtener otras estrellas y planetas.',
+        cellule: '«auto» elige un buen sistema cerca del origen; si no, tres enteros x,y,z designan una celda precisa.',
+        densite: 'Proporción de estrellas visibles en el cielo lejano (1 = todas).' }],
+    fond: ['El cielo: las estrellas lejanas y la Vía Láctea alrededor de la escena.',
+      'Enlace su entrada Escena con el Universo. Sin él, el cielo queda negro.',
+      { eclat: 'Brillo de las estrellas del fondo.', scintillement: 'Intensidad del centelleo de las estrellas.',
+        teinte: 'Color general: hacia el azul (negativo) o hacia el naranja (positivo).' }],
+    etoile: ['La estrella del sistema elegido por el Universo, cuya luz ilumina planetas y naves.',
+      'Entrada Escena desde el Universo; salida Escena hacia los Planetas; salida Objetivo para que una Cámara la filme.',
+      { classe: 'Tipo de estrella (O azul y caliente … M roja y fría); «auto» conserva la del juego.',
+        luminosite: 'Multiplica la luz de la estrella.', disque: 'Tamaño aparente de la estrella en el cielo, en grados.',
+        echelle: '«Escenificada» acerca la estrella para el encuadre; «real» conserva las distancias del juego.' }],
+    planete: ['Un planeta del sistema: océano, continentes, desierto, hielo, volcanes o gigante gaseoso, con su atmósfera, sus nubes y sus anillos.',
+      'Entrada Escena desde la Estrella; salida Órbita hacia las Naves que giran a su alrededor; salida Objetivo hacia una Cámara. Puede haber varios planetas, cada uno con un índice distinto.',
+      { index: 'Qué planeta del sistema: «habitable» o su posición desde la estrella; las posiciones ausentes aparecen en gris.',
+        type: 'Sustituye el tipo del planeta del juego.', atmosphere: 'Con o sin halo atmosférico.', anneaux: 'Con o sin anillos.',
+        nuages: 'Cobertura de nubes, de 0 a 1.', rayon: 'Radio en unidades de escena (1 u = 1 km de escena).',
+        echelle: '«Escenificada»: tamaño comprimido para el encuadre; «real»: tamaño del juego.' }],
+    vaisseau: ['Una nave del juego, en órbita alrededor de un planeta: 10 modelos, del pequeño carguero a la nave de largo recorrido.',
+      'Su entrada Órbita es obligatoria: enlácela con la salida Órbita de un Planeta. Su salida Objetivo va a una Cámara.',
+      { modele: 'El modelo de nave (10 modelos del juego).', livree: 'Los colores del casco; «auto» sortea uno a partir de la semilla.',
+        usure: 'Desgaste del casco, de nuevo (0) a muy gastado (1).', poussee: 'Potencia de los motores: longitud y brillo de los penachos.',
+        altitude: 'Radio de la órbita, en radios del planeta (1,35 = órbita baja).', phase: 'Posición de partida en la órbita, en grados.',
+        inclinaison: 'Inclinación de la órbita respecto al ecuador.', periode: 'Duración de una vuelta de órbita, en segundos.',
+        echelle: '«Escenificada»: nave agrandada para que se lea; «real»: su tamaño verdadero (a menudo invisible).' }],
+    camera: ['Filma un objetivo (estrella, planeta o nave): en auto encadena planos de cine; en manual, la pilota usted.',
+      'Entrada Objetivo (obligatoria) desde la Estrella, un Planeta o una Nave; salida Vista hacia la Salida. Con varias cámaras, elija la activa en la barra.',
+      { mode: 'Auto: la cámara elige sus planos; Manual: ratón, dedo o mando.', plans: 'Peso de cada tipo de plano en auto (0 = nunca).',
+        duree: 'Duración de un plano en auto, entre un mínimo y un máximo (de 6 a 14 s).', champ: 'Ángulo de visión: pequeño = teleobjetivo, grande = gran angular.' }],
+    look: ['El aspecto de la imagen: estilos de cine (Villeneuve, Nolan, Kubrick, Technicolor…), blanco y negro, VHS, visión nocturna.',
+      'Enlace su salida Estilo con la entrada Estilo de la Salida. Opcional.',
+      { look: 'El estilo de la imagen.', grain: 'Cantidad de grano de película.', bandes: 'Bandas negras del formato cine: «auto» según el estilo, o nunca.' }],
+    sortie: ['La pantalla de la escena: lo que muestra la vista previa.',
+      'Entrada Vista (varias) desde las Cámaras; entrada Estilo opcional. Una escena tiene una sola Salida.',
+      { resolution: '«Pantalla» sigue la ventana; 1280 × 720 o 1920 × 1080 fijan la imagen.', qualite: '«Auto» se adapta a la tarjeta gráfica; alta, media o baja la fijan.' }]
+  },
+  port: { Scene: '«está en»: une un contenedor con lo que contiene (Universo → Estrella → Planeta).', Orbite: '«gira alrededor de»: de un Planeta a una Nave.',
+    Cible: '«es filmado por»: de un sujeto a una Cámara.', Vue: '«muestra»: de una Cámara a la Salida.', Look: '«da su estilo a»: del Estilo a la Salida.' },
+  plan: { large: 'El sujeto en su entorno, a buena distancia, en un lento travelling.', orbite: 'La cámara gira lentamente alrededor del sujeto.',
+    travelling: 'La cámara se desliza lateralmente a lo largo del sujeto.', rasant: 'A ras de la superficie del planeta o a lo largo del casco de la nave.',
+    suivi: 'Detrás del sujeto, que permanece en el centro de la imagen.', plongee: 'Vista desde arriba.', contre: 'Vista desde abajo: el sujeto domina.',
+    fixe: 'La cámara no se mueve y el sujeto atraviesa la imagen.', gros: 'Un detalle, con teleobjetivo.', embarquee: 'Colocada sobre el casco de la nave (solo naves).' },
+  sec: {
+    decouverte: ['Primeros pasos', 'Univers Editor compone una escena espacial enlazando nodos y la muestra al instante en 3D, con el motor de Space Travel & Transport.\n\nLa guía de descubrimiento le hace construir una primera escena paso a paso, en un minuto: un universo, una estrella, un planeta, una nave y una cámara.'],
+    principe: ['El principio', 'Cada nodo es un elemento de la escena (universo, estrella, planeta, nave, cámara…); cada enlace dice cómo encajan dos elementos: una nave gira alrededor de un planeta, una cámara filma una nave.\n\nEl grafo se lee de izquierda a derecha:\n- el Universo elige una región del universo del juego;\n- la Estrella, los Planetas y las Naves se sitúan en ella;\n- las Cámaras filman un sujeto;\n- la Salida muestra la imagen de una cámara, con un Estilo opcional.\n\nCada cambio se ve al instante en la vista previa; la escena se guarda en el navegador.'],
+    graphe: ['El editor de grafo', '- Añadir un nodo: tóquelo en la paleta (aparece en el centro) o arrástrelo al lienzo.\n- Mover: arrastre el nodo; la cuadrícula magnética (#) alinea los nodos.\n- Enlazar: arrastre desde un puerto de salida (a la derecha) hasta un puerto de entrada del mismo color, o toque los dos puertos uno tras otro. Los puertos compatibles se iluminan; un enlace rechazado explica por qué.\n- Sustituir: una entrada simple que recibe un enlace nuevo abandona el anterior.\n- Ajustar: seleccione un nodo y sus ajustes aparecen en el panel de la derecha (pestaña Ajustes en el teléfono), con su ayuda.\n- Menú de un nodo: clic derecho, pulsación larga o tecla Menú: eliminar, duplicar, desenlazar, ayuda.\n- Vista: rueda o pellizco para el zoom, arrastrar el fondo para desplazarse, botón ⛶ para verlo todo.\n- Deshacer y rehacer: botones ↶ ↷ de la barra.'],
+    liens: ['Los enlaces y sus colores', 'Un enlace une una salida con una entrada del mismo tipo, reconocible por su color:'],
+    nodes: ['Los nodos', 'Cada nodo de la paleta, para qué sirve, cómo enlazarlo y sus ajustes:'],
+    camera: ['La cámara', 'En modo auto, la cámara encadena planos de cine sobre su objetivo, de 6 a 14 s cada uno, sin repetir nunca el mismo dos veces seguidas. En cuanto toca la vista previa, pasa a manual sin salto; el botón Auto, la tecla A o el botón Y (△) del mando la devuelven al piloto automático.\n\n- Ratón: arrastrar para girar alrededor, rueda para el zoom, clic derecho o Mayús + arrastrar para desplazarse, doble clic para recentrar.\n- Dedo: un dedo para girar, dos dedos para el zoom y el desplazamiento, doble toque para recentrar.\n- Mando: stick izquierdo para girar, stick derecho para desplazarse, gatillos para el zoom, LB / RB para cambiar de cámara, Y (△) para volver a auto.\n\nCon varias cámaras, la barra elige la que se muestra.'],
+    plans: ['Los planos de cámara', 'Los diez tipos de plano que la cámara encadena en modo auto (sus pesos se ajustan en el nodo Cámara):'],
+    apercu: ['Vista previa y calidad', 'La vista previa muestra la Salida en tiempo real. En el ordenador, arrastre el separador para darle más o menos espacio; en el teléfono tiene su propia pestaña.\n\n- Calidad: «auto» sigue la potencia de la tarjeta gráfica; alta, media o baja la fijan (menú de la barra).\n- Pantalla completa: botón de la barra; Escape o ✕ para salir.\n- Tras un cambio importante (semilla, celda, planetas), el motor reconstruye y compila la escena bajo un velo: unos segundos como mucho.'],
+    fichiers: ['Guardar, abrir, compartir', '- La escena se guarda automáticamente en este navegador y vuelve la próxima vez.\n- Guardar: descarga la escena como archivo .json.\n- Abrir: carga un archivo .json (o arrástrelo a la página).\n- Enlace: copia una dirección que contiene toda la escena; abrirla devuelve la misma escena.\n- Plantillas: tres escenas listas para empezar.\n- Nuevo: vuelve a una escena vacía (Universo y Salida).\n\nMisma semilla, mismo grafo: misma imagen.'],
+    echelle: ['La escala de escenificación', 'A escala real, una nave de 300 m junto a un planeta ocuparía unos pocos píxeles. En «escenificada» (por defecto), el compositor acerca los cuerpos y agranda lo que debe leerse: el planeta conserva un tamaño de encuadre, la nave mide alrededor de un cuarto del radio de su planeta, la estrella tiene un disco de 3°.\n\nCada Estrella, Planeta y Nave tiene un ajuste Escala para volver al tamaño real del juego; el editor avisa cuando un sujeto se vuelve demasiado pequeño para filmarlo.'],
+    clavier: ['Atajos de teclado', '- F1 o ?: esta ayuda\n- Ctrl + Z: deshacer; Ctrl + Y o Ctrl + Mayús + Z: rehacer\n- Tab / Mayús + Tab: nodo siguiente / anterior\n- Flechas: mover el nodo un paso de cuadrícula; Mayús + flechas: mover la vista\n- Intro: ajustar el nodo; Espacio: seleccionarlo\n- L: enlazar con el teclado (flechas entre puertos, Intro para validar, Escape para salir)\n- Menú o Mayús + F10: menú del nodo\n- Supr o Retroceso: eliminar la selección\n- 0: verlo todo; + y −: zoom\n- A: volver a poner la cámara en auto\n- Escape: cerrar un menú, cancelar un enlace, salir de pantalla completa'],
+    installer: ['Instalar, sin conexión, idiomas', 'Univers Editor es una sola página que funciona sin conexión una vez abierta. Se instala como una aplicación desde el navegador (Chrome, Edge: icono de instalación de la barra de direcciones; Safari: Compartir › Añadir a pantalla de inicio).\n\nEl idioma (francés, inglés, español, alemán) se elige en la barra y se recuerda.']
+  },
+  guide: {
+    bienvenue: ['¡Bienvenido!', 'Esta guía le hace componer una escena en pocos pasos. Parte de una escena vacía (Universo y Salida): la escena actual se sustituirá.'],
+    etoile: ['Añada una estrella', 'En la paleta, toque «Estrella / sistema» o arrástrela al lienzo.'],
+    'lier-etoile': ['Enlace la estrella con el universo', 'Arrastre desde el puerto Escena (a la derecha) del Universo hasta el puerto Escena (a la izquierda) de la Estrella. Con el dedo: toque un puerto y luego el otro.'],
+    planete: ['Añada un planeta', 'Añada un Planeta y luego enlace la salida Escena de la Estrella con su entrada Escena.'],
+    vaisseau: ['Añada una nave', 'Añada una Nave y luego enlace la salida Órbita del Planeta con su entrada Órbita: se pone en órbita.'],
+    camera: ['Añada una cámara', 'Añada una Cámara y luego enlace la salida Objetivo de la Nave con su entrada Objetivo: filmará la nave.'],
+    sortie: ['Conecte la cámara a la salida', 'Enlace la salida Vista de la Cámara con la entrada Vista de la Salida. La imagen aparece en la vista previa.'],
+    apercu: ['Mire', 'La cámara encadena sola planos de cine alrededor de la nave. Toque o arrastre la vista previa para pilotarla usted.'],
+    regler: ['Ajuste un nodo', 'Seleccione la Nave: sus ajustes aparecen en el panel. Cambie su modelo o su librea; cada nodo tiene allí también su ayuda.'],
+    manuel: ['Auto o manual', 'Este botón pasa la cámara del piloto automático al pilotaje manual (ratón, dedo, mando), y al revés.'],
+    fin: ['¡Le toca a usted!', 'Guarde la escena, compártala con un enlace o parta de una plantilla. La ayuda completa (botón ?, tecla F1) detalla cada nodo, cada plano y cada atajo.']
+  },
+  ui: { bouton: 'Ayuda', touche: 'Ayuda (F1)', titre: 'Ayuda de Univers Editor', fermer: 'Cerrar', sommaire: 'Índice', chercher: 'Buscar en la ayuda',
+    rien: 'Sin resultados.', node: 'Ayuda sobre este nodo', resume: 'Ayuda sobre este nodo', entrees: 'Entradas', sorties: 'Salidas', reglages: 'Ajustes',
+    depuis: 'desde {liste}', vers: 'hacia {liste}', requis: 'obligatoria', multi: 'varios enlaces', aucune: 'ninguna', unique: 'Solo uno por escena.',
+    plus: 'Más sobre este nodo', astuce: '¿Necesita ayuda? Botón ? o tecla F1. La guía de descubrimiento le hace componer una primera escena.',
+    'g.bouton': 'Guía de descubrimiento', 'g.lancer': 'Iniciar la guía', 'g.suivant': 'Siguiente', 'g.precedent': 'Anterior', 'g.quitter': 'Salir de la guía',
+    'g.faire': 'Hacerlo por mí', 'g.commencer': 'Empezar', 'g.terminer': 'Terminar', 'g.etape': 'Paso {i} de {n}', 'g.fait': '¡Bien hecho!',
+    'g.invitation': '¿Primera visita? La guía de descubrimiento le hace componer una escena en un minuto.', 'g.plus-tard': 'Más tarde' }
+},
+de: {
+  node: {
+    univers: ['Der Ausgangspunkt jeder Szene: Aus dem Startwert wählt es eine Region des Spieluniversums (eine Zelle) und den Stern darin. Eine Szene hat nur ein Universum.',
+      'Verbinden Sie seinen Ausgang Szene mit den Eingängen Szene von Hintergrundsterne und Stern / System. Der Startwert wird hier eingestellt: gleicher Startwert, gleiches Universum wie im Spiel.',
+      { graine: 'Das Wort oder die Zahl, aus der das ganze Universum entsteht; ändern Sie sie für andere Sterne und Planeten.',
+        cellule: '„auto“ wählt ein schönes System nahe dem Ursprung; sonst bezeichnen drei ganze Zahlen x,y,z eine bestimmte Zelle.',
+        densite: 'Anteil der Sterne am fernen Himmel (1 = alle).' }],
+    fond: ['Der Himmel: ferne Sterne und die Milchstraße rund um die Szene.',
+      'Verbinden Sie seinen Eingang Szene mit dem Universum. Ohne ihn bleibt der Himmel schwarz.',
+      { eclat: 'Helligkeit der Hintergrundsterne.', scintillement: 'Stärke des Funkelns der Sterne.',
+        teinte: 'Gesamtfarbe: ins Blaue (negativ) oder ins Orange (positiv).' }],
+    etoile: ['Der Stern des vom Universum gewählten Systems, dessen Licht Planeten und Schiffe beleuchtet.',
+      'Eingang Szene vom Universum; Ausgang Szene zu den Planeten; Ausgang Ziel, damit eine Kamera ihn filmt.',
+      { classe: 'Sterntyp (O blau und heiß … M rot und kühl); „auto“ behält den Stern des Spiels.',
+        luminosite: 'Vervielfacht das Licht des Sterns.', disque: 'Scheinbare Größe des Sterns am Himmel, in Grad.',
+        echelle: '„Inszeniert“ rückt den Stern für den Bildausschnitt näher; „real“ behält die Entfernungen des Spiels.' }],
+    planete: ['Ein Planet des Systems: Ozean, Kontinente, Wüste, Eis, Vulkane oder Gasriese, mit Atmosphäre, Wolken und Ringen.',
+      'Eingang Szene vom Stern; Ausgang Umlaufbahn zu den Schiffen, die ihn umkreisen; Ausgang Ziel zu einer Kamera. Mehrere Planeten sind möglich, jeder mit einem anderen Index.',
+      { index: 'Welcher Planet des Systems: „bewohnbar“ oder seine Position vom Stern aus; fehlende Positionen sind ausgegraut.',
+        type: 'Ersetzt den Typ des Planeten aus dem Spiel.', atmosphere: 'Mit oder ohne atmosphärischen Schimmer.', anneaux: 'Mit oder ohne Ringe.',
+        nuages: 'Wolkendecke, von 0 bis 1.', rayon: 'Radius in Szeneneinheiten (1 u = 1 Szenen-km).',
+        echelle: '„Inszeniert“: für den Bildausschnitt verkleinert; „real“: Größe aus dem Spiel.' }],
+    vaisseau: ['Ein Schiff des Spiels in einer Umlaufbahn um einen Planeten: 10 Modelle, vom kleinen Frachter bis zum Langstreckenschiff.',
+      'Sein Eingang Umlaufbahn ist Pflicht: Verbinden Sie ihn mit dem Ausgang Umlaufbahn eines Planeten. Sein Ausgang Ziel geht zu einer Kamera.',
+      { modele: 'Das Schiffsmodell (10 Modelle aus dem Spiel).', livree: 'Die Farben des Rumpfs; „auto“ lost eine aus dem Startwert.',
+        usure: 'Abnutzung des Rumpfs, von neu (0) bis stark gebraucht (1).', poussee: 'Triebwerksleistung: Länge und Leuchten der Abgasfahnen.',
+        altitude: 'Bahnradius in Planetenradien (1,35 = niedrige Umlaufbahn).', phase: 'Startposition auf der Umlaufbahn, in Grad.',
+        inclinaison: 'Neigung der Umlaufbahn gegenüber dem Äquator.', periode: 'Dauer eines Umlaufs, in Sekunden.',
+        echelle: '„Inszeniert“: Schiff vergrößert, damit es lesbar bleibt; „real“: seine wahre Größe (oft unsichtbar).' }],
+    camera: ['Filmt ein Ziel (Stern, Planet oder Schiff): im Automatikmodus reiht sie Kinoeinstellungen aneinander, im manuellen Modus steuern Sie sie.',
+      'Eingang Ziel (Pflicht) vom Stern, einem Planeten oder einem Schiff; Ausgang Ansicht zur Ausgabe. Bei mehreren Kameras wählen Sie die aktive in der Werkzeugleiste.',
+      { mode: 'Auto: Die Kamera wählt ihre Einstellungen; Manuell: Maus, Finger oder Gamepad.', plans: 'Gewicht jedes Einstellungstyps im Automatikmodus (0 = nie).',
+        duree: 'Dauer einer Einstellung im Automatikmodus, zwischen einem Minimum und einem Maximum (6 bis 14 s).', champ: 'Bildwinkel: klein = Teleobjektiv, groß = Weitwinkel.' }],
+    look: ['Das Aussehen des Bildes: Kino-Looks (Villeneuve, Nolan, Kubrick, Technicolor…), Schwarzweiß, VHS, Nachtsicht.',
+      'Verbinden Sie seinen Ausgang Look mit dem Eingang Look der Ausgabe. Optional.',
+      { look: 'Der Look des Bildes.', grain: 'Stärke der Filmkörnung.', bandes: 'Schwarze Balken des Kinoformats: „auto“ je nach Look, oder nie.' }],
+    sortie: ['Der Bildschirm der Szene: das, was die Vorschau zeigt.',
+      'Eingang Ansicht (mehrere) von den Kameras; Eingang Look optional. Eine Szene hat nur eine Ausgabe.',
+      { resolution: '„Bildschirm“ folgt dem Fenster; 1280 × 720 oder 1920 × 1080 legen das Bild fest.', qualite: '„Auto“ passt sich der Grafikkarte an; hoch, mittel oder niedrig legen sie fest.' }]
+  },
+  port: { Scene: '„ist in“: verbindet einen Behälter mit seinem Inhalt (Universum → Stern → Planet).', Orbite: '„umkreist“: von einem Planeten zu einem Schiff.',
+    Cible: '„wird gefilmt von“: von einem Motiv zu einer Kamera.', Vue: '„zeigt“: von einer Kamera zur Ausgabe.', Look: '„gibt sein Aussehen an“: vom Look zur Ausgabe.' },
+  plan: { large: 'Das Motiv in seiner Umgebung, aus guter Entfernung, in langsamer Fahrt.', orbite: 'Die Kamera kreist langsam um das Motiv.',
+    travelling: 'Die Kamera gleitet seitlich am Motiv entlang.', rasant: 'Dicht über der Planetenoberfläche oder am Schiffsrumpf entlang.',
+    suivi: 'Hinter dem Motiv, das in der Bildmitte bleibt.', plongee: 'Blick von oben.', contre: 'Blick von unten: Das Motiv ragt auf.',
+    fixe: 'Die Kamera steht still, das Motiv durchquert das Bild.', gros: 'Ein Detail, mit Teleobjektiv.', embarquee: 'Auf dem Schiffsrumpf montiert (nur Schiffe).' },
+  sec: {
+    decouverte: ['Erste Schritte', 'Univers Editor setzt eine Weltraumszene aus verbundenen Knoten zusammen und zeigt sie sofort in 3D, mit der Engine von Space Travel & Transport.\n\nDer Entdeckungsrundgang führt Sie in einer Minute Schritt für Schritt zu einer ersten Szene: ein Universum, ein Stern, ein Planet, ein Schiff und eine Kamera.'],
+    principe: ['Das Prinzip', 'Jeder Knoten ist ein Element der Szene (Universum, Stern, Planet, Schiff, Kamera…); jede Verbindung sagt, wie zwei Elemente zusammengehören: Ein Schiff umkreist einen Planeten, eine Kamera filmt ein Schiff.\n\nDer Graph liest sich von links nach rechts:\n- das Universum wählt eine Region des Spieluniversums;\n- Stern, Planeten und Schiffe nehmen darin ihren Platz ein;\n- Kameras filmen ein Motiv;\n- die Ausgabe zeigt das Bild einer Kamera, mit einem optionalen Look.\n\nJede Änderung erscheint sofort in der Vorschau; die Szene bleibt im Browser gespeichert.'],
+    graphe: ['Der Graph-Editor', '- Knoten hinzufügen: in der Palette antippen (er erscheint in der Mitte) oder auf die Arbeitsfläche ziehen.\n- Verschieben: den Knoten ziehen; das magnetische Raster (#) richtet die Knoten aus.\n- Verbinden: von einem Ausgang (rechts) zu einem Eingang derselben Farbe ziehen, oder beide Anschlüsse nacheinander antippen. Passende Anschlüsse leuchten auf; eine abgelehnte Verbindung nennt den Grund.\n- Ersetzen: Ein einfacher Eingang, der eine neue Verbindung erhält, gibt die alte auf.\n- Einstellen: einen Knoten auswählen, seine Einstellungen erscheinen im rechten Bereich (Reiter Einstellungen auf dem Telefon), mit seiner Hilfe.\n- Knotenmenü: Rechtsklick, langes Drücken oder Menütaste: löschen, duplizieren, trennen, Hilfe.\n- Ansicht: Mausrad oder Zwei-Finger-Geste zum Zoomen, Hintergrund ziehen zum Verschieben, Schaltfläche ⛶ für die Gesamtansicht.\n- Rückgängig und Wiederholen: Schaltflächen ↶ ↷ der Werkzeugleiste.'],
+    liens: ['Verbindungen und ihre Farben', 'Eine Verbindung führt von einem Ausgang zu einem Eingang desselben Typs, erkennbar an der Farbe:'],
+    nodes: ['Die Knoten', 'Jeder Knoten der Palette, wozu er dient, wie er verbunden wird und seine Einstellungen:'],
+    camera: ['Die Kamera', 'Im Automatikmodus reiht die Kamera Kinoeinstellungen an ihrem Ziel aneinander, jede 6 bis 14 s lang, nie zweimal dieselbe hintereinander. Sobald Sie die Vorschau berühren, wechselt sie ohne Sprung in den manuellen Modus; die Schaltfläche Auto, die Taste A oder die Taste Y (△) des Gamepads geben sie an den Autopiloten zurück.\n\n- Maus: ziehen zum Umkreisen, Mausrad zum Zoomen, Rechtsklick oder Umschalt + ziehen zum Verschieben, Doppelklick zum Zentrieren.\n- Finger: ein Finger zum Umkreisen, zwei Finger zum Zoomen und Verschieben, doppelt tippen zum Zentrieren.\n- Gamepad: linker Stick zum Umkreisen, rechter Stick zum Verschieben, Trigger zum Zoomen, LB / RB zum Kamerawechsel, Y (△) zurück zu Auto.\n\nBei mehreren Kameras wählt die Werkzeugleiste die angezeigte.'],
+    plans: ['Die Kameraeinstellungen', 'Die zehn Einstellungstypen, die die Kamera im Automatikmodus aneinanderreiht (ihre Gewichte werden am Knoten Kamera eingestellt):'],
+    apercu: ['Vorschau und Qualität', 'Die Vorschau zeigt die Ausgabe in Echtzeit. Am Computer ziehen Sie den Trenner, um ihr mehr oder weniger Platz zu geben; auf dem Telefon hat sie einen eigenen Reiter.\n\n- Qualität: „auto“ folgt der Leistung der Grafikkarte; hoch, mittel oder niedrig legen sie fest (Menü der Werkzeugleiste).\n- Vollbild: Schaltfläche der Werkzeugleiste; Escape oder ✕ zum Verlassen.\n- Nach einer größeren Änderung (Startwert, Zelle, Planeten) baut und kompiliert die Engine die Szene hinter einem Schleier neu: höchstens einige Sekunden.'],
+    fichiers: ['Speichern, öffnen, teilen', '- Die Szene wird automatisch in diesem Browser gespeichert und ist beim nächsten Mal wieder da.\n- Speichern: lädt die Szene als .json-Datei herunter.\n- Öffnen: lädt eine .json-Datei (oder ziehen Sie sie auf die Seite).\n- Link: kopiert eine Adresse, die die ganze Szene enthält; sie zu öffnen ergibt dieselbe Szene.\n- Vorlagen: drei fertige Szenen zum Start.\n- Neu: beginnt wieder mit einer leeren Szene (Universum und Ausgabe).\n\nGleicher Startwert, gleicher Graph: gleiches Bild.'],
+    echelle: ['Der Inszenierungsmaßstab', 'Im realen Maßstab wäre ein 300 m langes Schiff neben einem Planeten nur wenige Pixel groß. „Inszeniert“ (Standard) rückt die Körper näher zusammen und vergrößert, was lesbar sein muss: Der Planet behält eine Größe für den Bildausschnitt, das Schiff misst etwa ein Viertel des Planetenradius, der Stern hat eine Scheibe von 3°.\n\nStern, Planet und Schiff haben jeweils eine Einstellung Maßstab, um zur realen Größe des Spiels zurückzukehren; der Editor warnt, wenn ein Motiv zu klein zum Filmen wird.'],
+    clavier: ['Tastenkürzel', '- F1 oder ?: diese Hilfe\n- Strg + Z: rückgängig; Strg + Y oder Strg + Umschalt + Z: wiederholen\n- Tab / Umschalt + Tab: nächster / vorheriger Knoten\n- Pfeiltasten: Knoten um einen Rasterschritt verschieben; Umschalt + Pfeile: Ansicht verschieben\n- Eingabe: Knoten einstellen; Leertaste: auswählen\n- L: mit der Tastatur verbinden (Pfeile zwischen Anschlüssen, Eingabe zum Bestätigen, Escape zum Verlassen)\n- Menütaste oder Umschalt + F10: Knotenmenü\n- Entf oder Rücktaste: Auswahl löschen\n- 0: Gesamtansicht; + und −: zoomen\n- A: Kamera zurück auf Auto\n- Escape: Menü schließen, Verbindung abbrechen, Vollbild verlassen'],
+    installer: ['Installieren, offline, Sprachen', 'Univers Editor ist eine einzige Seite, die nach dem ersten Öffnen offline funktioniert. Sie lässt sich im Browser als App installieren (Chrome, Edge: Installationssymbol in der Adressleiste; Safari: Teilen › Zum Home-Bildschirm).\n\nDie Sprache (Französisch, Englisch, Spanisch, Deutsch) wird in der Werkzeugleiste gewählt und gespeichert.']
+  },
+  guide: {
+    bienvenue: ['Willkommen!', 'Dieser Rundgang lässt Sie in wenigen Schritten eine Szene zusammenstellen. Er beginnt mit einer leeren Szene (Universum und Ausgabe): Die aktuelle Szene wird ersetzt.'],
+    etoile: ['Einen Stern hinzufügen', 'Tippen Sie in der Palette auf „Stern / System“ oder ziehen Sie ihn auf die Arbeitsfläche.'],
+    'lier-etoile': ['Stern mit dem Universum verbinden', 'Ziehen Sie vom Anschluss Szene (rechts) des Universums zum Anschluss Szene (links) des Sterns. Mit dem Finger: einen Anschluss antippen, dann den anderen.'],
+    planete: ['Einen Planeten hinzufügen', 'Fügen Sie einen Planeten hinzu und verbinden Sie dann den Ausgang Szene des Sterns mit seinem Eingang Szene.'],
+    vaisseau: ['Ein Schiff hinzufügen', 'Fügen Sie ein Schiff hinzu und verbinden Sie dann den Ausgang Umlaufbahn des Planeten mit seinem Eingang Umlaufbahn: Es geht in die Umlaufbahn.'],
+    camera: ['Eine Kamera hinzufügen', 'Fügen Sie eine Kamera hinzu und verbinden Sie dann den Ausgang Ziel des Schiffs mit ihrem Eingang Ziel: Sie filmt das Schiff.'],
+    sortie: ['Kamera an die Ausgabe anschließen', 'Verbinden Sie den Ausgang Ansicht der Kamera mit dem Eingang Ansicht der Ausgabe. Das Bild erscheint in der Vorschau.'],
+    apercu: ['Zuschauen', 'Die Kamera reiht von selbst Kinoeinstellungen rund um das Schiff aneinander. Berühren oder ziehen Sie die Vorschau, um sie selbst zu steuern.'],
+    regler: ['Einen Knoten einstellen', 'Wählen Sie das Schiff aus: Seine Einstellungen erscheinen im Bereich rechts. Ändern Sie Modell oder Lackierung; jeder Knoten hat dort auch seine Hilfe.'],
+    manuel: ['Auto oder manuell', 'Diese Schaltfläche schaltet die Kamera vom Autopiloten auf manuelle Steuerung (Maus, Finger, Gamepad) und zurück.'],
+    fin: ['Jetzt sind Sie dran!', 'Speichern Sie die Szene, teilen Sie sie per Link oder starten Sie mit einer Vorlage. Die vollständige Hilfe (Schaltfläche ?, Taste F1) erklärt jeden Knoten, jede Einstellung und jedes Tastenkürzel.']
+  },
+  ui: { bouton: 'Hilfe', touche: 'Hilfe (F1)', titre: 'Hilfe zu Univers Editor', fermer: 'Schließen', sommaire: 'Inhalt', chercher: 'Hilfe durchsuchen',
+    rien: 'Keine Treffer.', node: 'Hilfe zu diesem Knoten', resume: 'Hilfe zu diesem Knoten', entrees: 'Eingänge', sorties: 'Ausgänge', reglages: 'Einstellungen',
+    depuis: 'von {liste}', vers: 'zu {liste}', requis: 'Pflicht', multi: 'mehrere Verbindungen', aucune: 'keine', unique: 'Nur einer pro Szene.',
+    plus: 'Mehr über diesen Knoten', astuce: 'Hilfe gefällig? Schaltfläche ? oder Taste F1. Der Entdeckungsrundgang lässt Sie eine erste Szene zusammenstellen.',
+    'g.bouton': 'Entdeckungsrundgang', 'g.lancer': 'Rundgang starten', 'g.suivant': 'Weiter', 'g.precedent': 'Zurück', 'g.quitter': 'Rundgang beenden',
+    'g.faire': 'Für mich erledigen', 'g.commencer': 'Starten', 'g.terminer': 'Fertig', 'g.etape': 'Schritt {i} von {n}', 'g.fait': 'Gut gemacht!',
+    'g.invitation': 'Zum ersten Mal hier? Der Entdeckungsrundgang lässt Sie in einer Minute eine Szene zusammenstellen.', 'g.plus-tard': 'Später' }
+}
+};
+
+/* ---------- textes → clés I18N ---------- */
+const tables = {};
+for(const l of Object.keys(TX)){
+  const d = tables[l] = {}, x = TX[l];
+  for(const [type, [desc, usage, params]] of Object.entries(x.node)){
+    d['aide.node.' + type] = desc; d['aide.node.' + type + '.usage'] = usage;
+    for(const [p, s] of Object.entries(params)) d['aide.param.' + type + '.' + p] = s;
+  }
+  for(const [k, s] of Object.entries(x.port)) d['aide.port.' + k] = s;
+  for(const [k, s] of Object.entries(x.plan)) d['aide.plan.' + k] = s;
+  for(const [k, [titre, texte]] of Object.entries(x.sec)){ d['aide.sec.' + k + '.titre'] = titre; d['aide.sec.' + k + '.texte'] = texte; }
+  for(const [k, [titre, texte]] of Object.entries(x.guide)){ d['guide.' + k + '.titre'] = titre; d['guide.' + k + '.texte'] = texte; }
+  for(const [k, s] of Object.entries(x.ui)) d['ui.aide.' + k] = s;
+}
+UE.I18N.add(tables);
+})(globalThis);
+
+/* ===== src/js/58-aide.js ===== */
+/* =====================================================================
+   AIDE — UE.aide.cree(ctx) → A (créé après la barre)
+     A.ouvre(section?)  ouvre la fenêtre d'aide (<dialog>) ; section = id de UE.AIDE.SECTIONS ou « node-<type> »
+     A.ferme()          A.guide(etape?)  lance le guide de découverte ; A.finGuide() ; A.guideActif()
+   UE.aide.bloc(doc, type, ouvre)   bloc « Aide sur ce node » du panneau de paramètres (54-panneau.js)
+   UE.aide.astuce(doc, guide)       rappel de l'aide quand aucun node n'est choisi
+   Entrées : bouton « ? » de la barre (#ue-b-aide), touche F1 ou « ? » hors saisie, choix « Aide » du menu d'un node
+   (50-editeur.js), bouton « Guide de découverte » du menu de la barre (#ue-b-guide).
+   Le guide repart d'une scène vide (Univers et Sortie), puis fait ajouter et relier étoile, planète, vaisseau et caméra ;
+   chaque étape se valide d'elle-même quand le graphe la remplit, ou par « Le faire pour moi ». Au téléphone, il ouvre
+   l'onglet utile. Invitation à la première visite (pas sous ?test=1, sauf ?guide=1).
+   localStorage : ue.aide.panneau (bloc replié ou non), ue.guide (invitation faite ou guide suivi).
+   Textes : 57-aide-textes.js. Rien n'est touché au chargement (DOM seulement dans cree).
+   @provides UE.aide
+   @requires UE.AIDE
+   @requires UE.CATALOGUE
+   @requires UE.graphe
+   @requires UE.I18N
+   ===================================================================== */
+(function(root){
+'use strict';
+const UE = root.UE = root.UE || {};
+const MOBILE = '(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+const lis = cle => { try{ return root.localStorage.getItem(cle); }catch(e){ return null; } };
+const ecris = (cle, v) => { try{ root.localStorage.setItem(cle, v); }catch(e){ /* stockage refusé */ } };
+const t = (c, v) => UE.t(c, v);
+const saisie = x => !!x && (x.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName));
+
+function el(doc, nom, attrs, ...enfants){
+  const e = doc.createElement(nom);
+  for(const k in attrs || {}){
+    const v = attrs[k];
+    if(v === false || v === undefined || v === null) continue;
+    if(k === 'texte') e.textContent = v; else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...enfants.filter(x => x !== null && x !== undefined && x !== false));
+  return e;
+}
+
+/* texte mis en forme (UE.AIDE.blocs) : paragraphes et listes, posés en textContent */
+function texte(doc, s){
+  const f = doc.createDocumentFragment();
+  for(const b of UE.AIDE.blocs(s)){
+    if(b.p !== undefined) f.append(el(doc, 'p', { texte: b.p }));
+    else f.append(el(doc, 'ul', {}, ...b.ul.map(x => el(doc, 'li', { texte: x }))));
+  }
+  return f;
+}
+
+const nomType = type => t('node.' + type);
+/* entrées (depuis quels nodes) et sorties (vers quels nodes) d'un type, lues dans le catalogue */
+function ports(type){
+  const C = UE.CATALOGUE, T = C.type(type);
+  const ent = T.entrees.map(p => ({ type: p.type, texte: [t('port.' + p.type), t('ui.aide.depuis', { liste: p.de.map(nomType).join(', ') })]
+    .concat(p.requis ? [t('ui.aide.requis')] : [], p.multi ? [t('ui.aide.multi')] : []).join(' · ') }));
+  const sor = T.sorties.map(p => {
+    const vers = Object.keys(C.TYPES).filter(k => C.TYPES[k].entrees.some(e => e.type === p.type && e.de.includes(type)));
+    return { type: p.type, texte: t('port.' + p.type) + ' · ' + t('ui.aide.vers', { liste: vers.map(nomType).join(', ') }) };
+  });
+  return { ent, sor };
+}
+function pastille(doc, type){
+  const s = el(doc, 'span', { class: 'ue-pastille', 'aria-hidden': 'true' });
+  s.style.background = UE.CATALOGUE.PORTS[type].couleur;
+  return s;
+}
+
+/* aide d'un node : ce qu'il fait, comment le relier, ses ports et ses réglages ; niveau = balise des sous-titres */
+function contenuNode(doc, type, hote, niveau){
+  const T = UE.CATALOGUE.type(type);
+  hote.append(el(doc, 'p', { class: 'ue-aide-desc', texte: t('aide.node.' + type) }), el(doc, 'p', { texte: t('aide.node.' + type + '.usage') }));
+  if(T.max === 1) hote.append(el(doc, 'p', { class: 'ue-aide-note', texte: t('ui.aide.unique') }));
+  const { ent, sor } = ports(type);
+  const liste = (cle, l) => [el(doc, niveau, { texte: t(cle) }), l.length
+    ? el(doc, 'ul', { class: 'ue-aide-ports' }, ...l.map(x => el(doc, 'li', {}, pastille(doc, x.type), el(doc, 'span', { texte: x.texte }))))
+    : el(doc, 'p', { class: 'ue-aide-note', texte: t('ui.aide.aucune') })];
+  hote.append(...liste('ui.aide.entrees', ent), ...liste('ui.aide.sorties', sor));
+  const params = (type === 'univers' ? [{ id: 'graine' }] : []).concat(T.params);
+  hote.append(el(doc, niveau, { texte: t('ui.aide.reglages') }), el(doc, 'dl', { class: 'ue-aide-params' },
+    ...params.flatMap(p => [el(doc, 'dt', { texte: t('param.' + type + '.' + p.id) }), el(doc, 'dd', { texte: t('aide.param.' + type + '.' + p.id) })])));
+}
+
+/* bloc repliable du panneau de paramètres ; son état (ouvert, replié) est retenu */
+function bloc(doc, type, ouvre){
+  const d = el(doc, 'details', { class: 'ue-aide-node', 'data-k': 'aide' });
+  d.open = lis('ue.aide.panneau') !== 'ferme';
+  d.addEventListener('toggle', () => ecris('ue.aide.panneau', d.open ? 'ouvert' : 'ferme'));
+  const corps = el(doc, 'div', { class: 'ue-aide-corps' });
+  contenuNode(doc, type, corps, 'h3');
+  d.append(el(doc, 'summary', { texte: t('ui.aide.resume') }), corps);
+  if(ouvre){
+    const b = el(doc, 'button', { type: 'button', class: 'ue-aide-plus', 'data-k': 'aide-plus', texte: t('ui.aide.plus') });
+    b.addEventListener('click', () => ouvre('node-' + type));
+    corps.append(b);
+  }
+  return d;
+}
+function astuce(doc, guide){
+  const d = el(doc, 'div', { class: 'ue-aide-astuce' }, el(doc, 'p', { texte: t('ui.aide.astuce') }));
+  if(guide){
+    const b = el(doc, 'button', { type: 'button', 'data-k': 'guide', texte: t('ui.aide.g.lancer') });
+    b.addEventListener('click', guide);
+    d.append(b);
+  }
+  return d;
+}
+
+function cree(ctx){
+  const doc = root.document, etat = ctx.etat, bus = ctx.bus, Gr = UE.graphe, C = UE.CATALOGUE;
+  const A = {}, textes = [];
+  const dit = (e, cle, ou) => { textes.push([e, cle, ou || 'texte']); return e; };
+  const traduit = () => textes.forEach(([e, cle, ou]) => {
+    if(ou === 'texte') e.textContent = t(cle); else { e.setAttribute('aria-label', t(cle)); e.title = t(cle); }
+  });
+  const test = /[?&]test=1(&|$)/.test(root.location.search);
+
+  /* ---------- fenêtre d'aide ---------- */
+  const dlg = el(doc, 'dialog', { id: 'ue-aide', 'aria-labelledby': 'ue-aide-titre' });
+  const titre = dit(el(doc, 'h1', { id: 'ue-aide-titre' }), 'ui.aide.titre');
+  const cherche = dit(el(doc, 'input', { type: 'search', id: 'ue-aide-cherche', autocomplete: 'off', spellcheck: 'false' }), 'ui.aide.chercher', 'nom');
+  const fermer = dit(el(doc, 'button', { type: 'button', id: 'ue-aide-fermer', texte: '✕' }), 'ui.aide.fermer', 'nom');
+  const sommaire = el(doc, 'nav', { id: 'ue-aide-sommaire' });
+  const corpsAide = el(doc, 'div', { id: 'ue-aide-texte' });
+  const rien = dit(el(doc, 'p', { id: 'ue-aide-rien' }), 'ui.aide.rien'); rien.hidden = true;
+  dlg.append(el(doc, 'header', { id: 'ue-aide-tete' }, titre, cherche, fermer), el(doc, 'div', { id: 'ue-aide-corps' }, sommaire, corpsAide));
+  doc.body.append(dlg);
+
+  function section(id, plus){
+    const s = el(doc, 'section', { id: 'ue-a-' + id, 'data-section': id });
+    s.append(el(doc, 'h2', { texte: t('aide.sec.' + id + '.titre') }), texte(doc, t('aide.sec.' + id + '.texte')));
+    if(plus) plus(s);
+    return s;
+  }
+  const PLUS = {
+    decouverte: s => {
+      const b = el(doc, 'button', { type: 'button', class: 'ue-aide-guide', 'data-k': 'guide', texte: t('ui.aide.g.lancer') });
+      b.addEventListener('click', () => { A.ferme(); A.guide(); });
+      s.append(b);
+    },
+    liens: s => s.append(el(doc, 'ul', { class: 'ue-aide-ports' }, ...Object.keys(C.PORTS).map(k =>
+      el(doc, 'li', {}, pastille(doc, k), el(doc, 'span', {}, el(doc, 'b', { texte: t('port.' + k) }), ' — ' + t('aide.port.' + k)))))),
+    nodes: s => Object.keys(C.TYPES).forEach(type => {
+      const sous = el(doc, 'section', { id: 'ue-a-node-' + type, 'data-section': 'node-' + type, class: 'ue-aide-sous' });
+      sous.append(el(doc, 'h3', { texte: t('node.' + type) }));
+      contenuNode(doc, type, sous, 'h4');
+      s.append(sous);
+    }),
+    plans: s => s.append(el(doc, 'dl', { class: 'ue-aide-params' },
+      ...C.PLANS.flatMap(p => [el(doc, 'dt', { texte: t('plan.' + p) }), el(doc, 'dd', { texte: t('aide.plan.' + p) })])))
+  };
+  function construit(){
+    const S = UE.AIDE.SECTIONS;
+    corpsAide.replaceChildren(...S.map(id => section(id, PLUS[id])), rien);
+    sommaire.setAttribute('aria-label', t('ui.aide.sommaire'));
+    sommaire.replaceChildren(el(doc, 'ul', {}, ...S.map(id => {
+      const b = el(doc, 'button', { type: 'button', 'data-cible': id, texte: t('aide.sec.' + id + '.titre') });
+      b.addEventListener('click', () => va(id));
+      return el(doc, 'li', {}, b);
+    })));
+    filtre();
+  }
+  function va(id){
+    const s = doc.getElementById('ue-a-' + id);
+    if(!s) return false;
+    if(cherche.value){ cherche.value = ''; filtre(); }
+    s.scrollIntoView({ block: 'start' });
+    /* le titre ne reçoit le focus (lecteurs d'écran) que le temps d'y être : pas de tabindex permanent */
+    const h = s.querySelector('h2, h3');
+    if(h){ h.setAttribute('tabindex', '-1'); h.addEventListener('blur', () => h.removeAttribute('tabindex'), { once: true }); h.focus({ preventScroll: true }); }
+    return true;
+  }
+
+  /* recherche : sections (et nodes) dont le texte contient la saisie, sans tenir compte des accents ni de la casse */
+  const plat = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  function filtre(){
+    const q = plat(cherche.value.trim());
+    let vues = 0;
+    corpsAide.querySelectorAll(':scope > section').forEach(s => {
+      const sous = Array.from(s.querySelectorAll('.ue-aide-sous'));
+      let ok;
+      if(sous.length){
+        const intro = Array.from(s.children).filter(c => !c.classList.contains('ue-aide-sous')).map(c => c.textContent).join(' ');
+        const tous = !q || plat(intro).includes(q);
+        let n = 0;
+        sous.forEach(x => { const v = tous || plat(x.textContent).includes(q); x.hidden = !v; if(v) n++; });
+        ok = tous || n > 0;
+      } else ok = !q || plat(s.textContent).includes(q);
+      s.hidden = !ok;
+      if(ok) vues++;
+      const b = sommaire.querySelector('[data-cible="' + s.getAttribute('data-section') + '"]');
+      if(b) b.parentElement.hidden = !ok;
+    });
+    rien.hidden = vues > 0;
+  }
+  cherche.addEventListener('input', filtre);
+
+  let retour = null;
+  A.ouvre = function(id){
+    if(!dlg.open){
+      retour = doc.activeElement;
+      if(typeof dlg.showModal === 'function') dlg.showModal();
+      else { dlg.setAttribute('open', ''); dlg.classList.add('ue-sans-modal'); }
+    }
+    if(!(id && va(id))){ corpsAide.scrollTop = 0; cherche.focus({ preventScroll: true }); }
+    return true;
+  };
+  A.ferme = function(){
+    if(!dlg.open) return false;
+    if(typeof dlg.close === 'function' && !dlg.classList.contains('ue-sans-modal')) dlg.close();
+    else { dlg.removeAttribute('open'); dlg.dispatchEvent(new root.Event('close')); }
+    return true;
+  };
+  dlg.addEventListener('close', () => {
+    const r = retour; retour = null;
+    if(r && r.isConnected && r.focus) r.focus({ preventScroll: true });
+  });
+  fermer.addEventListener('click', () => A.ferme());
+  dlg.addEventListener('click', e => { if(e.target === dlg) A.ferme(); });           /* clic sur le fond */
+  dlg.addEventListener('keydown', e => { if(e.key === 'Escape' && dlg.classList.contains('ue-sans-modal')){ e.preventDefault(); A.ferme(); } });
+
+  /* F1 ou « ? » (hors saisie) : ouvre ou referme l'aide */
+  root.addEventListener('keydown', e => {
+    if(e.defaultPrevented) return;
+    if(e.key === 'F1'){ e.preventDefault(); if(dlg.open) A.ferme(); else A.ouvre(); return; }
+    if(e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey && !saisie(e.target) && !dlg.open){ e.preventDefault(); A.ouvre(); }
+  });
+
+  /* ---------- boutons de la barre ---------- */
+  const bAide = dit(el(doc, 'button', { type: 'button', id: 'ue-b-aide', texte: '?' }), 'ui.aide.touche', 'nom');
+  bAide.addEventListener('click', () => A.ouvre());
+  const principal = doc.getElementById('ue-principal');
+  if(principal) principal.insertBefore(bAide, doc.getElementById('ue-b-menu'));
+  const bGuide = dit(el(doc, 'button', { type: 'button', id: 'ue-b-guide' }), 'ui.aide.g.bouton');
+  bGuide.addEventListener('click', () => {
+    const barre = ctx.hotes.barre, menu = doc.getElementById('ue-b-menu');
+    if(barre) barre.classList.remove('ue-ouvert');
+    if(menu) menu.setAttribute('aria-expanded', 'false');
+    A.guide();
+  });
+  const suite = doc.getElementById('ue-suite');
+  if(suite) suite.insertBefore(bGuide, doc.getElementById('ue-fichier'));
+
+  /* ---------- guide de découverte ---------- */
+  const G = () => etat.G, E = () => ctx.editeur;
+  const premier = type => Gr.duType(G(), type)[0] || null;
+  /* un node de type tb reçoit, sur son entrée pb, un lien venu d'un node de type ta */
+  const lie = (ta, tb, pb) => Gr.duType(G(), tb).some(b => Gr.sources(G(), b.id + '.' + pb).some(a => a && a.type === ta));
+  const ajoute = (type, x, y) => premier(type) ? premier(type).id : (E() ? E().ajoute(type, x, y) : null);
+  function relie(ta, pa, tb, pb){
+    if(lie(ta, tb, pb)) return true;
+    const a = premier(ta), b = premier(tb);
+    if(!a || !b || !etat.H) return false;
+    return etat.H.fait({ nom: 'relie', de: a.id + '.' + pa, vers: b.id + '.' + pb }).ok;
+  }
+  const q = s => doc.querySelector(s);
+  const palette = type => () => q('.ue-modele[data-type="' + type + '"]');
+  const ETAPES = [
+    { id: 'bienvenue' },
+    { id: 'etoile', onglet: 'graphe', cible: palette('etoile'), fait: () => !!premier('etoile'), faire: () => ajoute('etoile', 300, 120) },
+    { id: 'lier-etoile', onglet: 'graphe', cible: () => ctx.hotes.graphe, fait: () => lie('univers', 'etoile', 'dans'),
+      faire: () => relie('univers', 'contenu', 'etoile', 'dans') },
+    { id: 'planete', onglet: 'graphe', cible: palette('planete'), fait: () => lie('etoile', 'planete', 'dans'),
+      faire: () => { ajoute('planete', 560, 120); relie('etoile', 'contenu', 'planete', 'dans'); } },
+    { id: 'vaisseau', onglet: 'graphe', cible: palette('vaisseau'), fait: () => lie('planete', 'vaisseau', 'orbite'),
+      faire: () => { ajoute('vaisseau', 820, 120); relie('planete', 'satellites', 'vaisseau', 'orbite'); } },
+    { id: 'camera', onglet: 'graphe', cible: palette('camera'), fait: () => lie('vaisseau', 'camera', 'cible'),
+      faire: () => { ajoute('camera', 1080, 120); relie('vaisseau', 'sujet', 'camera', 'cible'); } },
+    { id: 'sortie', onglet: 'graphe', cible: () => ctx.hotes.graphe, fait: () => lie('camera', 'sortie', 'vues'),
+      faire: () => relie('camera', 'vue', 'sortie', 'vues') },
+    { id: 'apercu', onglet: 'apercu', cible: () => ctx.hotes.apercu.parentElement },
+    { id: 'regler', onglet: 'reglages', cible: () => ctx.hotes.panneau, auto: false,
+      fait: () => { const v = premier('vaisseau'); return !!v && (etat.selection || []).includes(v.id); },
+      faire: () => { const v = premier('vaisseau'); if(v && ctx.panneau) ctx.panneau.selectionne(v.id); } },
+    { id: 'manuel', onglet: 'apercu', cible: () => q('#ue-b-mode') },
+    { id: 'fin', cible: () => bAide }
+  ];
+  A.ETAPES = ETAPES.map(e => e.id);
+
+  let g = null;
+  const voir = () => { if(E() && E().toutVoir) E().toutVoir(); };
+  function monte(){
+    const anneau = el(doc, 'div', { id: 'ue-guide-cible', 'aria-hidden': 'true' });
+    const bulle = el(doc, 'div', { id: 'ue-guide', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'ue-guide-titre', 'aria-describedby': 'ue-guide-texte' });
+    const b = (k) => el(doc, 'button', { type: 'button', 'data-k': k });
+    g = { i: 0, raf: 0, minuterie: 0, anneau, bulle,
+      etape: el(doc, 'p', { id: 'ue-guide-etape' }), titre: el(doc, 'h2', { id: 'ue-guide-titre' }),
+      texte: el(doc, 'p', { id: 'ue-guide-texte' }), bravo: el(doc, 'p', { id: 'ue-guide-bravo', role: 'status' }),
+      prec: b('precedent'), faire: b('faire'), suiv: b('suivant'), quit: el(doc, 'button', { type: 'button', 'data-k': 'quitter', texte: '✕' }) };
+    bulle.append(el(doc, 'div', { class: 'ue-guide-tete' }, g.etape, g.quit), g.titre, g.texte, g.bravo,
+      el(doc, 'div', { class: 'ue-guide-actions' }, g.prec, g.faire, g.suiv));
+    doc.body.append(anneau, bulle);
+    g.prec.addEventListener('click', () => allerA(g.i - 1));
+    g.suiv.addEventListener('click', () => {
+      if(g.i === 0) commence();
+      else if(g.i === ETAPES.length - 1) A.finGuide();
+      else allerA(g.i + 1);
+    });
+    /* « Le faire pour moi » : l'étape et celles d'avant qui ne sont pas faites */
+    g.faire.addEventListener('click', () => {
+      for(let j = 1; j <= g.i; j++){ const e = ETAPES[j]; if(e.faire && !(e.fait && e.fait())) e.faire(); }
+      voir(); verifie();
+    });
+    g.quit.addEventListener('click', () => A.finGuide());
+    const boucle = () => { if(!g) return; place(); g.raf = root.requestAnimationFrame(boucle); };
+    g.raf = root.requestAnimationFrame(boucle);
+  }
+  /* première étape : une scène vide (Univers et Sortie), en confirmant si la scène en cours a plus que cela */
+  function commence(){
+    if(G().nodes.length > 2 && !root.confirm(t('ui.barre.abandon'))) return;
+    const N = Gr.cree(G().graine);
+    Gr.ajoute(N, 'univers', 40, 120); Gr.ajoute(N, 'sortie', 1340, 160);
+    if(ctx.barre) ctx.barre.charge(N);
+    voir();
+    allerA(1);
+  }
+  function ecrit(){
+    const e = ETAPES[g.i], n = ETAPES.length, ok = !!(e.fait && e.fait());
+    g.etape.textContent = t('ui.aide.g.etape', { i: g.i + 1, n });
+    g.titre.textContent = t('guide.' + e.id + '.titre');
+    g.texte.textContent = t('guide.' + e.id + '.texte');
+    g.bravo.textContent = ok ? t('ui.aide.g.fait') : ''; g.bravo.hidden = !ok;
+    g.prec.textContent = t('ui.aide.g.precedent'); g.prec.hidden = g.i === 0;
+    g.faire.textContent = t('ui.aide.g.faire'); g.faire.hidden = !e.faire || ok;
+    g.suiv.textContent = t(g.i === 0 ? 'ui.aide.g.commencer' : g.i === n - 1 ? 'ui.aide.g.terminer' : 'ui.aide.g.suivant');
+    g.quit.setAttribute('aria-label', t('ui.aide.g.quitter')); g.quit.title = t('ui.aide.g.quitter');
+    g.bulle.setAttribute('data-etape', e.id);
+    g.bulle.classList.toggle('ue-centre', !e.cible);
+  }
+  function allerA(i){
+    if(!g) return;
+    root.clearTimeout(g.minuterie);
+    g.i = Math.max(0, Math.min(ETAPES.length - 1, i));
+    const e = ETAPES[g.i];
+    if(e.onglet && ctx.barre && ctx.barre.onglet && root.matchMedia(MOBILE).matches) ctx.barre.onglet(e.onglet);
+    ecrit(); place();
+    if(ctx.hotes.annonces) ctx.hotes.annonces.textContent = g.titre.textContent + '. ' + g.texte.textContent;
+    if(g.i === 0) g.suiv.focus({ preventScroll: true });
+  }
+  /* une étape remplie par l'utilisateur passe d'elle-même à la suivante (sauf « regler », qu'on explore) */
+  function verifie(){
+    if(!g) return;
+    const e = ETAPES[g.i], ok = !!(e.fait && e.fait());
+    ecrit();
+    root.clearTimeout(g.minuterie);
+    if(ok && e.auto !== false && g.i > 0) g.minuterie = root.setTimeout(() => { if(g && ETAPES[g.i] === e) allerA(g.i + 1); }, 900);
+  }
+  /* la bulle à côté de sa cible (au téléphone : en bas, ou en haut si la cible est en bas), un anneau autour de la cible */
+  function place(){
+    if(!g) return;
+    const e = ETAPES[g.i], c = e.cible && e.cible(), W = root.innerWidth, H = root.innerHeight, m = 12;
+    let r = null;
+    if(c && c.getClientRects().length){ r = c.getBoundingClientRect(); if(r.width < 1 || r.height < 1) r = null; }
+    g.anneau.hidden = !r;
+    if(r) Object.assign(g.anneau.style, { left: (r.left - 6) + 'px', top: (r.top - 6) + 'px', width: (r.width + 12) + 'px', height: (r.height + 12) + 'px' });
+    const mobile = root.matchMedia(MOBILE).matches, w = g.bulle.offsetWidth, h = g.bulle.offsetHeight;
+    let x, y;
+    if(mobile || !r){
+      x = (W - w)/2; y = mobile ? H - h - m : (H - h)/2;
+      if(mobile && r && r.bottom > H - h - m && r.top > h + 2*m) y = m;
+    } else {
+      x = r.right + 16; y = r.top;
+      if(x + w > W - m) x = r.left - w - 16;
+      if(x < m){
+        x = r.left + r.width/2 - w/2; y = r.bottom + 16;
+        if(y + h > H - m) y = r.top - h - 16;
+        if(y < m) y = r.bottom - h - 16;
+      }
+    }
+    x = Math.min(Math.max(m, x), Math.max(m, W - w - m)); y = Math.min(Math.max(m, y), Math.max(m, H - h - m));
+    g.bulle.style.left = Math.round(x) + 'px'; g.bulle.style.top = Math.round(y) + 'px';
+  }
+  A.guide = function(i){
+    if(dlg.open) A.ferme();
+    const inv = doc.getElementById('ue-invitation'); if(inv) inv.remove();
+    if(!g) monte();
+    allerA(i || 0);
+    return true;
+  };
+  A.finGuide = function(){
+    if(!g) return false;
+    root.cancelAnimationFrame(g.raf); root.clearTimeout(g.minuterie);
+    g.bulle.remove(); g.anneau.remove(); g = null;
+    ecris('ue.guide', 'vu');
+    return true;
+  };
+  A.guideActif = () => g ? ETAPES[g.i].id : null;
+  root.addEventListener('resize', () => place());
+  bus.on('graphe:change', verifie);
+  bus.on('selection', verifie);
+
+  /* ---------- invitation à la première visite ---------- */
+  function invite(){
+    const force = /[?&]guide=1(&|$)/.test(root.location.search);
+    if(!force && (test || lis('ue.guide') || /^#scene=/.test(root.location.hash))) return;
+    const boite = el(doc, 'div', { id: 'ue-invitation', role: 'region', 'aria-labelledby': 'ue-invitation-texte' });
+    const p = dit(el(doc, 'p', { id: 'ue-invitation-texte' }), 'ui.aide.g.invitation');
+    const oui = dit(el(doc, 'button', { type: 'button', 'data-k': 'invitation-oui' }), 'ui.aide.g.lancer');
+    const non = dit(el(doc, 'button', { type: 'button', 'data-k': 'invitation-non' }), 'ui.aide.g.plus-tard');
+    const ferme = () => { boite.remove(); ecris('ue.guide', 'vu'); };
+    oui.addEventListener('click', () => { ferme(); A.guide(); });
+    non.addEventListener('click', ferme);
+    boite.append(p, el(doc, 'div', { class: 'ue-guide-actions' }, non, oui));
+    doc.body.append(boite);
+  }
+
+  bus.on('langue', () => { traduit(); construit(); if(g) ecrit(); });
+  construit(); invite(); traduit();
+  return A;
+}
+
+UE.aide = { cree, bloc, astuce, contenuNode, ports };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* ===== src/js/90-main.js ===== */
 /* =====================================================================
    DÉMARRAGE ET BOUCLE (lot STUDIO1) — appelé par le gabarit : UE.main.demarre()
@@ -14240,7 +15146,7 @@ async function demarre(){
   ctx.recompile = () => { sale = true; };
 
   if(S && UE.camera) C = ctx.C = UE.camera.cree(S);
-  ['entrees', 'editeur', 'gestes', 'panneau', 'barre'].forEach(nom => {
+  ['entrees', 'editeur', 'gestes', 'panneau', 'barre', 'aide'].forEach(nom => {
     if(UE[nom] && UE[nom].cree) ctx[nom] = UE[nom].cree(ctx);
   });
   if(ctx.editeur) ctx.editeur.suitDisposition();     /* le panneau et la barre ont pris leur place après le canevas */
