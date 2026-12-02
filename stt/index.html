@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Space Travel &amp; Transport — les démos</title>
-<meta id="desc" name="description" content="Les démos de Space Travel &amp; Transport : Observation des étoiles, la présentation, Véhicules cyber et Infinity Network City en vol libre.">
+<meta id="desc" name="description" content="Les démos de Space Travel &amp; Transport : Observation des étoiles, la présentation, Véhicules cyber, Infinity Network City en vol libre et Univers Editor.">
 <meta name="theme-color" content="#0b1220">
 <meta name="color-scheme" content="dark light">
 <!-- Page des démos Space Travel & Transport : le design du lanceur du jeu (mcgivrer/stt, apps/lanceur) sans le jeu lui-même :
@@ -116,8 +116,20 @@
   @media (min-width: 42.01rem) {
     .galerie { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  @media (min-width: 64rem) {
-    .galerie { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* la dernière vignette d'une rangée incomplète s'étire jusqu'au bout de la rangée (règles selon le nombre de tuiles,
+     jamais selon un compte fixe) : deux colonnes, puis trois, puis cinq sur grand écran */
+  @media (min-width: 42.01rem) and (max-width: 64rem) {
+    .tuile:last-child:nth-child(odd) { grid-column: 1 / -1; aspect-ratio: auto; }
+  }
+  @media (min-width: 64.01rem) {
+    .galerie { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 64.01rem) and (max-width: 90rem) {
+    .tuile:last-child:nth-child(3n+1) { grid-column: 1 / -1; aspect-ratio: auto; }
+    .tuile:last-child:nth-child(3n+2) { grid-column: span 2; aspect-ratio: auto; }
+  }
+  @media (min-width: 90.01rem) {
+    .galerie { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   }
   /* le bandeau : genre à gauche, état à droite */
   .tuile-barre { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .62rem .85rem .5rem;
@@ -270,7 +282,7 @@
 </header>
 
 <main>
-  <p class="intro" id="intro">Quatre démos de Space Travel &amp; Transport, dans le navigateur, chacune installable comme une application. Survolez une image pour en savoir plus.</p>
+  <p class="intro" id="intro">Cinq démos de Space Travel &amp; Transport, dans le navigateur, chacune installable comme une application. Survolez une image pour en savoir plus.</p>
   <ul class="galerie" id="galerie" aria-label="Les démos"></ul>
   <section class="installer" aria-labelledby="installer-titre">
     <h2 id="installer-titre" data-i18n="instT">Installer une démo</h2>
@@ -483,9 +495,9 @@
 const T = {
  "fr": {
   "title": "Space Travel & Transport — les démos",
-  "desc": "Les démos de Space Travel & Transport : Observation des étoiles, la présentation, Véhicules cyber et Infinity Network City en vol libre.",
-  "intro": "Quatre démos de Space Travel & Transport, dans le navigateur, chacune installable comme une application. Survolez une image pour en savoir plus.",
-  "introT": "Quatre démos de Space Travel & Transport, dans le navigateur, chacune installable comme une application. Touchez une image pour en savoir plus.",
+  "desc": "Les démos de Space Travel & Transport : Observation des étoiles, la présentation, Véhicules cyber, Infinity Network City en vol libre et Univers Editor.",
+  "intro": "Cinq démos de Space Travel & Transport, dans le navigateur, chacune installable comme une application. Survolez une image pour en savoir plus.",
+  "introT": "Cinq démos de Space Travel & Transport, dans le navigateur, chacune installable comme une application. Touchez une image pour en savoir plus.",
   "lang": "Langue",
   "theme": "Thème",
   "clair": "Clair",
@@ -511,7 +523,8 @@ const T = {
    "ode": "9,7 Mo",
    "pres": "11,2 Mo",
    "cyber": "3,4 Mo",
-   "inc": "1,3 Mo"
+   "inc": "1,3 Mo",
+   "ue": "1,4 Mo"
   },
   "p": {
    "ode": {
@@ -549,14 +562,23 @@ const T = {
      "Marche sans réseau : tout est dans le fichier",
      "Manette de jeu et commandes tactiles"
     ]
+   },
+   "ue": {
+    "nom": "Univers Editor",
+    "resume": "Composez une scène spatiale en reliant des nodes, et voyez-la aussitôt en 3D.",
+    "infos": [
+     "Version 1.0.0",
+     "Univers, planète, vaisseaux et caméra reliés en nodes",
+     "Fichier unique hors ligne, lien à partager"
+    ]
    }
   }
  },
  "en": {
   "title": "Space Travel & Transport — the demos",
-  "desc": "The Space Travel & Transport demos: Star Observation, the presentation, Cyber Vehicles and Infinity Network City free flight.",
-  "intro": "Four Space Travel & Transport demos, in your browser, each installable as an app. Hover an image to learn more.",
-  "introT": "Four Space Travel & Transport demos, in your browser, each installable as an app. Tap an image to learn more.",
+  "desc": "The Space Travel & Transport demos: Star Observation, the presentation, Cyber Vehicles, Infinity Network City free flight and Univers Editor.",
+  "intro": "Five Space Travel & Transport demos, in your browser, each installable as an app. Hover an image to learn more.",
+  "introT": "Five Space Travel & Transport demos, in your browser, each installable as an app. Tap an image to learn more.",
   "lang": "Language",
   "theme": "Theme",
   "clair": "Light",
@@ -582,7 +604,8 @@ const T = {
    "ode": "9.7 MB",
    "pres": "11.2 MB",
    "cyber": "3.4 MB",
-   "inc": "1.3 MB"
+   "inc": "1.3 MB",
+   "ue": "1.4 MB"
   },
   "p": {
    "ode": {
@@ -620,14 +643,23 @@ const T = {
      "Works without a network: everything is in the file",
      "Gamepad and touch controls"
     ]
+   },
+   "ue": {
+    "nom": "Univers Editor",
+    "resume": "Compose a space scene by wiring nodes, and see it in 3D right away.",
+    "infos": [
+     "Version 1.0.0",
+     "Universe, planet, ships and camera wired as nodes",
+     "Single offline file, shareable link"
+    ]
    }
   }
  },
  "es": {
   "title": "Space Travel & Transport — las demos",
-  "desc": "Las demos de Space Travel & Transport: Observación de estrellas, la presentación, Vehículos cyber e Infinity Network City en vuelo libre.",
-  "intro": "Cuatro demos de Space Travel & Transport, en el navegador, cada una instalable como una aplicación. Pasa el ratón por una imagen para saber más.",
-  "introT": "Cuatro demos de Space Travel & Transport, en el navegador, cada una instalable como una aplicación. Toca una imagen para saber más.",
+  "desc": "Las demos de Space Travel & Transport: Observación de estrellas, la presentación, Vehículos cyber, Infinity Network City en vuelo libre y Univers Editor.",
+  "intro": "Cinco demos de Space Travel & Transport, en el navegador, cada una instalable como una aplicación. Pasa el ratón por una imagen para saber más.",
+  "introT": "Cinco demos de Space Travel & Transport, en el navegador, cada una instalable como una aplicación. Toca una imagen para saber más.",
   "lang": "Idioma",
   "theme": "Tema",
   "clair": "Claro",
@@ -653,7 +685,8 @@ const T = {
    "ode": "9,7 MB",
    "pres": "11,2 MB",
    "cyber": "3,4 MB",
-   "inc": "1,3 MB"
+   "inc": "1,3 MB",
+   "ue": "1,4 MB"
   },
   "p": {
    "ode": {
@@ -691,14 +724,23 @@ const T = {
      "Funciona sin red: todo está en el archivo",
      "Mando y controles táctiles"
     ]
+   },
+   "ue": {
+    "nom": "Univers Editor",
+    "resume": "Compón una escena espacial enlazando nodos y mírala enseguida en 3D.",
+    "infos": [
+     "Versión 1.0.0",
+     "Universo, planeta, naves y cámara enlazados como nodos",
+     "Un solo archivo sin conexión, enlace para compartir"
+    ]
    }
   }
  },
  "de": {
   "title": "Space Travel & Transport — die Demos",
-  "desc": "Die Demos von Space Travel & Transport: Sternenbeobachtung, die Präsentation, Cyber-Fahrzeuge und Infinity Network City im Freiflug.",
-  "intro": "Vier Demos von Space Travel & Transport, im Browser, jede als App installierbar. Fahre über ein Bild, um mehr zu erfahren.",
-  "introT": "Vier Demos von Space Travel & Transport, im Browser, jede als App installierbar. Tippe auf ein Bild, um mehr zu erfahren.",
+  "desc": "Die Demos von Space Travel & Transport: Sternenbeobachtung, die Präsentation, Cyber-Fahrzeuge, Infinity Network City im Freiflug und Univers Editor.",
+  "intro": "Fünf Demos von Space Travel & Transport, im Browser, jede als App installierbar. Fahre über ein Bild, um mehr zu erfahren.",
+  "introT": "Fünf Demos von Space Travel & Transport, im Browser, jede als App installierbar. Tippe auf ein Bild, um mehr zu erfahren.",
   "lang": "Sprache",
   "theme": "Design",
   "clair": "Hell",
@@ -724,7 +766,8 @@ const T = {
    "ode": "9,7 MB",
    "pres": "11,2 MB",
    "cyber": "3,4 MB",
-   "inc": "1,3 MB"
+   "inc": "1,3 MB",
+   "ue": "1,4 MB"
   },
   "p": {
    "ode": {
@@ -762,11 +805,20 @@ const T = {
      "Läuft ohne Netzwerk: alles steckt in der Datei",
      "Gamepad und Touch-Steuerung"
     ]
+   },
+   "ue": {
+    "nom": "Univers Editor",
+    "resume": "Stelle eine Weltraumszene durch Verbinden von Nodes zusammen und sieh sie sofort in 3D.",
+    "infos": [
+     "Version 1.0.0",
+     "Universum, Planet, Schiffe und Kamera als verbundene Nodes",
+     "Eine einzige Offline-Datei, Link zum Teilen"
+    ]
    }
   }
  }
 };
-const P = [{"id": "ode", "genre": "demo", "href": "observation-des-etoiles.html", "img": "img/preview-ode.webp"}, {"id": "pres", "genre": "pres", "href": "presentation.html", "img": "img/preview-presentation.webp"}, {"id": "cyber", "genre": "demo", "href": "cyber-cars.html", "img": "img/preview-cyber.webp"}, {"id": "inc", "genre": "demo", "href": "inc-demo.html", "img": "img/preview-vol-libre.webp"}];
+const P = [{"id": "ode", "genre": "demo", "href": "observation-des-etoiles.html", "img": "img/preview-ode.webp"}, {"id": "pres", "genre": "pres", "href": "presentation.html", "img": "img/preview-presentation.webp"}, {"id": "cyber", "genre": "demo", "href": "cyber-cars.html", "img": "img/preview-cyber.webp"}, {"id": "inc", "genre": "demo", "href": "inc-demo.html", "img": "img/preview-vol-libre.webp"}, {"id": "ue", "genre": "demo", "href": "univers-editor.html", "img": "img/preview-univers-editor.webp"}];
 const ORDER = ['fr', 'en', 'es', 'de'], KL = 'csblog.stt.langue', KT = 'csblog.stt.theme';
 const R = document.documentElement, $ = (id) => document.getElementById(id);
 let lang = 'fr';
