@@ -24,6 +24,25 @@
  },
  "news": [
   {
+   "id": "2026-12-03-univers-editor-1-1",
+   "date": "2026-12-03",
+   "title": "Univers Editor 1.1",
+   "url": "stt/univers-editor.html",
+   "text": "the scene composer gets a timeline and becomes a film editor: clocks, conditions and logic nodes send signals that switch between cameras (cut, crossfade, fade to black), ships arrive and leave through the game's quantum jump, and the new « Escale » scene plays as soon as the page opens. A new look borrowed from Motion, help in four languages. A single offline file, installable as an app. <a href=\"stt/\" target=\"_blank\" rel=\"noopener\">All the STT demos</a>.",
+   "thumb": {
+    "img": "stt/img/univers-editor.png"
+   },
+   "themes": [
+    "space",
+    "3d",
+    "tools"
+   ],
+   "langages": [
+    "javascript"
+   ],
+   "image": "stt/img/preview-univers-editor.webp"
+  },
+  {
    "id": "2026-12-02-univers-editor",
    "date": "2026-12-02",
    "title": "Univers Editor",
