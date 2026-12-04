@@ -24,6 +24,25 @@
  },
  "news": [
   {
+   "id": "2026-12-05-univers-editor-1-2",
+   "date": "2026-12-05",
+   "title": "Univers Editor 1.2",
+   "url": "stt/univers-editor.html",
+   "text": "the scene composer gets some action: a ship generator, formations, traffic between two planets, and incidents and fights taken from the game (pirates, raids, customs, breakdowns), filmed by the camera switcher. Select a node and its object lights up in the preview. Two new templates, « Convoi attaqué » and « Trafic », and help in four languages. A single offline file, installable as an app. <a href=\"stt/\" target=\"_blank\" rel=\"noopener\">All the STT demos</a>.",
+   "thumb": {
+    "img": "stt/img/univers-editor.png"
+   },
+   "themes": [
+    "space",
+    "3d",
+    "tools"
+   ],
+   "langages": [
+    "javascript"
+   ],
+   "image": "stt/img/preview-univers-editor.webp"
+  },
+  {
    "id": "2026-12-03-univers-editor-1-1",
    "date": "2026-12-03",
    "title": "Univers Editor 1.1",
