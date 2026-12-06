@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CyberDeck 80' — rétro 7″ v4.1</title>
+<title>CyberDeck 80' — rétro 7″ v5</title>
 <meta name="description" content="CyberDeck 80&#39;, writerdeck rétro-futur 1980 imprimé en 3D : vue 3D interactive et guide de montage complet (écran 7″, Orange Pi Zero 3W, batterie, hub USB-C).">
 <link rel="preload" href="lib/fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -34,9 +34,25 @@ h2{font-size:22px;line-height:1.2;font-weight:600;margin:0 0 14px}
 .fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .chip{position:absolute;left:14px;top:14px;max-width:calc(100% - 28px);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;pointer-events:none}
 .chip b{display:block;font-weight:600;font-size:15px}
+.fig.tagged .chip{left:50%;top:auto;bottom:12px;transform:translateX(-50%);max-width:min(520px,calc(100% - 150px))}
+.ptags{position:absolute;inset:0;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .25s,visibility 0s .25s;--pc:light-dark(#8a4a12,#e7a865);--ec:light-dark(#0f766e,#5eead4)}
+.ptags.on{visibility:visible;opacity:1;transition:opacity .25s}
+.ptags svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ptags .hl{fill:none;stroke:var(--panel);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.ptags .ln{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round}
+.ptags .ln.hid{stroke-dasharray:4 3;opacity:.6}
+.ptags .ah{fill:var(--ink);stroke:var(--panel);stroke-width:1}
+.ptag{position:absolute;left:0;top:0;min-height:0;display:flex;align-items:center;gap:6px;padding:3px 8px 3px 6px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 12.5px/1.25 "IBM Plex Sans",system-ui,sans-serif;white-space:nowrap;pointer-events:auto;cursor:pointer;will-change:transform}
+.ptag b{font:700 12px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--pc)}
+.ptag[data-e] b{color:var(--ec)}
+.ptag.hid{opacity:.62}
+.ptag[hidden]{display:none}
+.ptag:hover,.ptag:focus-visible{border-color:var(--ink)}
+@media(max-width:600px){.ptag span{display:none}.ptag{padding:3px 6px}.fig.tagged .chip{max-width:calc(100% - 128px)}}
 .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:15px;text-align:center;padding:20px}
 .bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px}
 .tilt{display:flex;align-items:center;gap:12px;flex:1 1 260px}
+.scr{margin-top:10px;gap:8px 10px}.scr .lbl{font-weight:600;color:var(--soft);margin-right:4px}.scr button{padding:0 13px}
 .tilt label{white-space:nowrap;font-weight:500}
 .tilt output{font-variant-numeric:tabular-nums;width:3.2em;text-align:right;white-space:nowrap}
 input[type=range]{flex:1;accent-color:var(--led);height:44px}
@@ -78,10 +94,11 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 #guide .section-title{font-size:26px;line-height:1.15;font-weight:600;margin:0}
 #guide .section-rule{flex:1;height:1px;background:var(--line)}
 #guide .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:0 0 14px}
-#guide .gfig{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--g-img)}
-#guide .gfig img{display:block;width:100%;height:auto !important;max-height:560px;object-fit:contain}
+#guide .gfig{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--g-img);display:flex;flex-direction:column}
+#guide .gfig > img,#guide .gfig > .gsvg{flex:1 1 auto;min-height:0}
+#guide .gfig img{display:block;width:100%;height:auto !important;object-fit:contain}
 #guide .gfig svg{display:block;background:#fff}
-#guide .gfig figcaption{font-size:13px;line-height:1.4;color:var(--soft);padding:9px 12px;border-top:1px solid var(--line);background:var(--panel)}
+#guide .gfig figcaption{margin-top:auto;font-size:13px;line-height:1.4;color:var(--soft);padding:9px 12px;border-top:1px solid var(--line);background:var(--panel)}
 #guide .panel{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 16px}
 #guide .panel-label{font:500 12px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin:0 0 8px}
 #guide .kv{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -104,9 +121,9 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 #guide table.buy td{font-size:13px;line-height:1.4} #guide table.buy td a{display:block;font:12px/1.4 var(--mono)}
 #guide table.buy td.len{font-family:var(--mono);color:var(--ink);white-space:nowrap}
 #guide .planche{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 16px}
-#guide .pc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--g-img)}
+#guide .pc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--g-img);display:flex;flex-direction:column}
 #guide .pc img{display:block;width:100%;height:110px;object-fit:contain;padding:6px}
-#guide .pc .cap{background:var(--panel);border-top:1px solid var(--line);padding:7px 9px;font-size:12.5px;line-height:1.35;color:var(--soft)}
+#guide .pc .cap{flex:1 1 auto;background:var(--panel);border-top:1px solid var(--line);padding:7px 9px;font-size:12.5px;line-height:1.35;color:var(--soft)}
 #guide .pc .cap b{display:block;color:var(--g-amb);font-family:var(--mono);font-size:13px}
 #guide .step{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;background:var(--panel)}
 #guide .step-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--g-tint)}
@@ -163,8 +180,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 </head>
 <body id="top">
 <header class="band" style="padding-bottom:18px"><div class="wrap">
-  <h1><span class="led" aria-hidden="true"></span>CyberDeck 80' <span style="color:var(--soft);font-weight:500">v4.1</span></h1>
-  <p class="lede">Boîtier rétro-futur 1980 pour écran tactile 7″ HDMI et Orange Pi Zero 3W. Le socle loge la batterie <span class="nw">10&#8239;000 mAh</span> et un hub USB-C dont les ports, Ethernet compris, sortent à l'arrière. Dans cette v4, les câbles passent de la tête au socle <b>dans le pied droit</b> : la tête tourne autour d'un tube creux, aucun câble n'est visible.</p>
+  <h1><span class="led" aria-hidden="true"></span>CyberDeck 80' <span style="color:var(--soft);font-weight:500">v5</span></h1>
+  <p class="lede">Boîtier rétro-futur 1980 pour écran tactile 7″ HDMI et Orange Pi Zero 3W. Le socle loge la batterie <span class="nw">10&#8239;000 mAh</span> et un hub USB-C 12-en-1 dont la face SD, USB et jack sort à l'arrière, l'Ethernet sur le flanc gauche. Depuis la v4, les câbles passent de la tête au socle <b>dans le pied droit</b> : la tête tourne autour d'un tube creux, aucun câble n'est visible.</p>
   <p class="lede" style="margin-top:10px"><a href="#guide">Guide de montage complet ↓</a> · <a href="CyberDeck80_guide_de_montage.pdf" download>PDF</a></p>
 </div></header>
 
@@ -178,27 +195,46 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     <div class="tilt"><label for="tilt">Inclinaison</label><input id="tilt" type="range" min="0" max="90" step="1" value="12"><output id="tiltv" for="tilt">12°</output></div>
     <button id="bFold" type="button" aria-pressed="false">Replier</button>
     <button id="bExp" type="button" aria-pressed="false">Vue éclatée</button>
+    <button id="bTags" type="button" aria-pressed="false" hidden>Noms des pièces</button>
     <button id="bShell" type="button" aria-pressed="false">Voir l’intérieur</button>
     <button id="bCab" type="button" aria-pressed="true">Câbles</button>
     <button id="bScreen" type="button" aria-pressed="true">Écran allumé</button>
     <button id="bDesk" type="button" aria-pressed="true">Clavier et souris</button>
     <button id="bReset" type="button">Recentrer</button>
   </div>
-  <p class="hint">Faites tourner avec un doigt, zoomez en pinçant. Touchez une pièce ou un câble pour voir son nom ; « Voir l’intérieur » rend la coque, le socle et le pied droit transparents. En usage, la tête s’incline de 0 à 25° ; « Replier » la couche à 90°, écran vers le haut, à plat sur le socle : tête et socle forment alors un seul bloc aligné.</p>
+  <div class="bar scr" role="group" aria-label="Application affichée sur l’écran du CyberDeck">
+    <span class="lbl">Écran</span>
+    <button type="button" data-app="auto" aria-pressed="true">Auto</button>
+    <button type="button" data-app="term" aria-pressed="false">Terminal</button>
+    <button type="button" data-app="web" aria-pressed="false">Navigateur</button>
+    <button type="button" data-app="code" aria-pressed="false">Code</button>
+    <button type="button" data-app="files" aria-pressed="false">Fichiers</button>
+    <button type="button" data-app="res" aria-pressed="false">Moniteur</button>
+    <button type="button" id="bZoom" aria-pressed="false">Gros plan écran</button>
+  </div>
+  <p class="hint">Faites tourner avec un doigt, zoomez en pinçant. Touchez une pièce ou un câble pour voir son nom ; « Voir l’intérieur » rend la coque, le socle et le pied droit transparents. En vue éclatée, « Noms des pièces » affiche le repère de chaque pièce avec une flèche (en pointillés quand la pièce est cachée derrière une autre) ; touchez une étiquette pour voir le détail. En usage, la tête s’incline de 0 à 25° ; « Replier » la couche à 90°, écran vers le haut, à plat sur le socle : tête et socle forment alors un seul bloc aligné.</p>
 </div></section>
 
 <section class="band" style="padding-top:8px"><div class="wrap grid">
   <div class="box">
-    <h2>Ce qui change par rapport à la v3</h2>
+    <h2>Nouveau en v5</h2>
     <ul>
-      <li><b>v4.1 · Ventirad de l’Orange Pi</b> (E14) : radiateur 65 × 32 et ventilateur 20 × 20 côté mini-HDMI, posés sur la carte. Ses 4 trous reçoivent des <b>entretoises laiton M2,5 × 5</b> qui serrent le ventirad ; la coque P02 n’a plus d’entretoises imprimées mais 4 empreintes hexagonales, et l’ensemble se visse <b>par l’arrière</b> (4 vis M2,5 × 5 dans des lamages). Place prévue : jusqu’à 14 mm de haut, 5 mm d’air devant le ventilateur, sortie d’air libre côté USB-C. Câble du ventilateur sur le connecteur FAN de la carte.</li>
+      <li><b>Hub UGREEN Revodok Pro 312</b> (12-en-1, 161,9 × 57,6 × 16,1 mm) à la place du Pro 109 : posé <b>retourné</b> contre le dos du socle, sa face SD, microSD, USB-C 10 Gb/s, USB-A et jack sort par la plaque I/O ; son port hôte et son RJ45 regardent l’intérieur. L’Ethernet passe par une rallonge de panneau (E15) dans le flanc gauche. La <b>prise PD du hub reste cachée</b> : elle renverrait le courant vers l’hôte, que l’Orange Pi ne sait pas recevoir ; le CyberDeck se charge toujours par la seule prise USB-C de l’arrière (E07), la batterie alimentant tout en se rechargeant. E07 et le bouton E08 se décalent vers la droite, une vis du fond aussi : <b>réimprimez le socle P04, son fond P05 et la plaque P06</b>.</li>
+      <li><b>Ventirad de l’Orange Pi</b> (E14) : radiateur 65 × 32 et ventilateur 20 × 20 côté mini-HDMI, posés sur la carte. Ses 4 trous reçoivent des <b>entretoises laiton M2,5 × 5</b> qui serrent le ventirad ; la coque P02 n’a plus d’entretoises imprimées mais 4 empreintes hexagonales, et l’ensemble se visse <b>par l’arrière</b> (4 vis M2,5 × 5 dans des lamages). Place prévue : jusqu’à 14 mm de haut, 5 mm d’air devant le ventilateur, sortie d’air libre côté USB-C. Câble du ventilateur sur le connecteur FAN de la carte.</li>
+      <li><b>Écran animé</b> : bureau inspiré d’Ubuntu 26.10 (GNOME 51, dock à gauche, pastille d’activités) en thème cyberpunk, avec démarrage, terminal Ptyxis, navigateur, éditeur de code, Fichiers et moniteur Ressources. Choisissez l’application sous la vue 3D, ou « Gros plan écran ».</li>
+      <li><b>Repères fléchés</b> : sur les vues du guide, une flèche relie chaque pièce à son code (P, E, V), détaillé dans la légende ou le texte de l’étape. Dans la vue 3D, en vue éclatée, le bouton « Noms des pièces » affiche le code et le nom de chaque pièce avec une flèche, en pointillés si la pièce est cachée ; touchez une étiquette pour la mettre en évidence.</li>
+      <li><b>Câblage fil à fil</b> dans le guide pour E09 (alimentation par le bouton) et E11 (LED témoin) : schéma, plan de coupe, brochage, contrôles au multimètre.</li>
+      <li><b>Nouveau nom, CyberDeck 80'</b> : badge gravé sur le menton du cadre avant, guide et page renommés.</li>
+    </ul>
+    <h2 style="margin-top:18px">Déjà en v4, par rapport à la v3</h2>
+    <ul>
       <li><b>Pied droit creux en 2 pièces</b>, assemblées parallèlement à ses faces : le flasque intérieur porte le tube et un conduit ouvert, le couvercle extérieur se visse dessus (2 vis M3 fraisées). On pose les câbles, fiches comprises, puis on referme.</li>
       <li><b>Tube Ø 24</b> venu d’impression avec le flasque : la tête tourne autour, un joint torique 20 × 2 freine la rotation.</li>
       <li><b>Conduit de 8 × 20 mm</b> dans le pied droit, du tube jusqu’au socle, pour la rallonge E06 et l’alimentation E09.</li>
       <li><b>Plus de lumière</b> sous la tête ni de trou dans le dessus du socle ; la molette de friction reste à gauche, le pied droit porte un cercle gravé.</li>
       <li><b>Hub cablecc dans le menton</b> (E12), branché sur le port USB-C 2.0 de l’Orange Pi : <b>2 prises USB-A en façade</b>, sous l’écran, à côté du badge ; les 2 prises intérieures servent au tactile et à un dongle caché. Les 3 USB-A du socle restent libres.</li>
       <li>L’Orange Pi est alimenté par les broches 5 V du connecteur 40 broches ; la <b>LED témoin du menton</b> (E11) est câblée sur les broches 1 (3,3 V) et 9 (masse).</li>
-      <li><b>Prises réelles dans la vue 3D</b> : USB-C, mini-HDMI et micro-USB des cartes, USB-A du hub cablecc, tranche complète du hub UGREEN (SD/TF, RJ45, USB-C, USB-A, HDMI) et USB-C de charge à visser. Les fiches des câbles ont leur surmoulage arrondi.</li>
+      <li><b>Prises réelles dans la vue 3D</b> : USB-C, mini-HDMI et micro-USB des cartes, USB-A du hub cablecc, les deux tranches du hub UGREEN Revodok Pro 312 (SD, microSD, USB-C, USB-A, jack ; hôte, PD, HDMI, DP, RJ45, USB-A) et USB-C de charge à visser. Les fiches des câbles ont leur surmoulage arrondi.</li>
       <li><b>Orange Pi Zero 3W modélisé</b> : carte bleue 65 × 32, module Wi-Fi blindé, A733, LPDDR5, PMIC, 40 broches aux couleurs usuelles (5 V rouge, 3,3 V jaune, masse noire), microSD et connecteurs FPC dessous.</li>
       <li><b>Repliable pour le transport, tête et socle alignés</b> : la tête bascule à 90° vers l’arrière, écran vers le haut, et se pose à plat sur le socle (2 patins feutre). Le socle passe à <b>152 mm</b> de profondeur, la hauteur de la tête : repliés, ils affleurent devant, derrière et sur les côtés, en un bloc de <span class="nw">224 × 152 × 92 mm</span> (la molette dépasse de 10 mm à gauche).</li>
       <li><b>Axe abaissé et avancé</b> : pivot à 28 mm du dessous de la tête et à mi-profondeur, pieds plus bas de 4 mm. Le bas du dos de la tête est arrondi en quart de cylindre autour de l’axe : il frôle le socle à 1 mm pendant tout le repliage. En usage, la tête flotte à 3 mm au-dessus du socle.</li>
@@ -209,8 +245,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     <ul>
       <li>Le port USB-C 2.0 de l’Orange Pi fonctionne en hôte quand la carte est alimentée par les broches 2/4/6 (test au clavier, <code>lsusb</code>).</li>
       <li>Les cotes de la carte cablecc : 36 × 44 mm, 2 prises de chaque côté, entrée USB-C sur le côté (<code>hubA_pcb</code>, <code>hubA_pitch</code>, <code>hubA_over</code>). Le berceau se réimprime seul si besoin.</li>
-      <li>Coque arrière P02 modifiée en v4.1 (ventirad) : <b>réimprimez-la</b> si vous l’aviez déjà sortie. Mesurez la hauteur de votre ventirad au-dessus de la carte (<code>cool_h</code>, 11 mm supposés, 14 au plus) et vérifiez que ses 4 trous sont taraudés M2,5 (vis fournies vissées par-dessous la carte).</li>
-      <li>Hub UGREEN : la fiche constructeur annonce <b>140 × 57 × 16 mm</b> pour le Revodok Pro 109, contre 114 × 44,5 × 16 dans le modèle. Mesurez le vôtre avant d’imprimer le socle (<code>hub</code>, <code>hub_win</code>).</li>
+      <li>Coque arrière P02 modifiée en v5 (ventirad) : <b>réimprimez-la</b> si vous l’aviez déjà sortie. Mesurez la hauteur de votre ventirad au-dessus de la carte (<code>cool_h</code>, 11 mm supposés, 14 au plus) et vérifiez que ses 4 trous sont taraudés M2,5 (vis fournies vissées par-dessous la carte).</li>
+      <li>Hub Revodok Pro 312 : <b>161,9 × 57,6 × 16,1 mm</b> d’après la fiche, mais la place exacte des prises sur chaque face est supposée. Vérifiez que son port hôte et son RJ45 tombent entre les 2 butées avant du socle (<code>hub</code>, <code>hub_win_x</code>). Si son câble hôte de 40 cm n’est pas détachable, il remplace E06 sans adaptateur.</li>
       <li>Le flasque s’imprime face de joint sur le plateau, tube vers le haut : le conduit forme un pont de 20 mm à 4 mm du plateau. Le couvercle s’imprime face extérieure sur le plateau, sans support. Pion de centrage : 6 mm de filament 1,75 mm.</li>
     </ul>
   </div>
@@ -252,7 +288,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     <div class="box">
       <h2>Électronique à prévoir</h2>
       <ul>
-        <li>Hub USB-C UGREEN Revodok Pro 109 : HDMI 4K60, USB-C 10 Gb/s, 3 USB-A, Ethernet Gigabit, SD/TF</li>
+        <li>Hub USB-C UGREEN Revodok Pro 312 (12-en-1, réf. CM886) : SD, microSD, USB-C et USB-A 10 Gb/s, jack, Ethernet Gigabit ; prise PD laissée libre</li>
         <li>Ventirad officiel de l'Orange Pi Zero 3W (radiateur + ventilateur 20 × 20, câble 75 mm), vendu avec la carte ou à part</li>
         <li>Câbles, prise de charge et bouton : voir « Câbles à acheter » ci-dessus</li>
         <li>Batterie externe <span class="nw">10&#8239;000 mAh</span>, sortie <span class="nw">5 V / 3 A</span>, maximum <span class="nw">106 × 68 × 25 mm</span></li>
@@ -263,7 +299,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <ul>
         <li>La vitre de l'écran : 164,9 × 100 × 6 mm par défaut (<code>scr_w</code>, <code>scr_h</code>, <code>scr_t</code>)</li>
         <li>L'entraxe des trous de l'Orange Pi : 58 × 23 mm (gabarit Pi Zero, <code>opi_dx</code>, <code>opi_dy</code>) et la hauteur du ventirad (<code>cool_h</code>)</li>
-        <li>Votre batterie (<code>bat</code>) et votre hub (<code>hub</code>, <code>hub_win</code>, côté de la prise HDMI)</li>
+        <li>Votre batterie (<code>bat</code>), votre hub (<code>hub</code>, <code>hub_win_x</code>) et l’entraxe des vis de la prise RJ45 de E15 (<code>rj45_scr</code>)</li>
       </ul>
     </div>
   </div>
@@ -273,8 +309,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <section class="band" id="guide"><div class="wrap">
   <p class="eyebrow" style="margin-top:8px">Guide de montage</p>
   <h2 class="gtitle">Monter le CyberDeck 80', pas à pas</h2>
-  <p>Machine à écrire numérique imprimée en 3D : écran tactile 7″, Orange Pi Zero 3W, batterie 10&#8239;000 mAh et hub USB-C dans le socle. Les câbles passent dans le pied droit, 2 prises USB-A sortent sous l'écran, la tête se replie à plat pour le transport.</p>
-  <p><a class="gpdf" data-pdf href="CyberDeck80_guide_de_montage.pdf" download>Télécharger le guide en PDF <span style="color:var(--soft)">(20 pages A4, 2,7 Mo)</span></a> <span id="pdfmsg" class="hint" role="status" style="margin-left:8px"></span></p>
+  <p>Machine à écrire numérique imprimée en 3D : écran tactile 7″, Orange Pi Zero 3W, batterie 10&#8239;000 mAh et hub USB-C 12-en-1 dans le socle. Les câbles passent dans le pied droit, 2 prises USB-A sortent sous l'écran, la tête se replie à plat pour le transport.</p>
+  <p><a class="gpdf" data-pdf href="CyberDeck80_guide_de_montage.pdf" download>Télécharger le guide en PDF <span style="color:var(--soft)">(20 pages A4, 3,2 Mo)</span></a> <span id="pdfmsg" class="hint" role="status" style="margin-left:8px"></span></p>
   <div class="gintro">
     <div class="panel">
       <p class="panel-label">Fiche technique</p>
@@ -308,8 +344,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <div class="section-head" id="g01"><span class="section-num">01</span><h2 class="section-title">Vue d'ensemble</h2><span class="section-rule"></span></div>
   <p>Le CyberDeck 80' se compose de deux sous-ensembles reliés par une charnière. La <strong>tête</strong> porte l'écran, l'Orange Pi, un petit hub USB et la LED témoin. Le <strong>socle</strong> porte la batterie, le hub USB-C et la connectique arrière. Les câbles passent de l'un à l'autre <strong>dans le pied droit</strong> : la tête tourne autour d'un tube creux, aucun câble n'est visible.</p>
   <div class="two">
-    <figure class="gfig"><img src="guide/front.jpg" loading="lazy" decoding="async" style="height:70mm" alt=""><figcaption>Face avant : écran encastré, 2 USB-A (E12), LED (E11), badge</figcaption></figure>
-    <figure class="gfig"><img src="guide/back.jpg" loading="lazy" decoding="async" style="height:70mm" alt=""><figcaption>Arrière : plaque I/O, bouton E08, patins de repliage sur le socle</figcaption></figure>
+    <figure class="gfig"><img src="guide/front.jpg" loading="lazy" decoding="async" style="height:70mm" alt=""><figcaption>Face avant · E01 écran 7″ · P01 cadre avant et badge · E12 2 USB-A · E11 LED · P02 coque arrière · P08 oreille gauche · P09 molette · E15 prise RJ45 · P04 socle</figcaption></figure>
+    <figure class="gfig"><img src="guide/back.jpg" loading="lazy" decoding="async" style="height:70mm" alt=""><figcaption>Arrière · P02 coque arrière · P06 plaque I/O · E03 face SD, USB et jack du hub · E07 prise de charge · E08 bouton · V12 patins de repliage · P07b pied droit · P09 molette · P04 socle</figcaption></figure>
   </div>
   <h3>Où se trouve quoi</h3>
   <div class="gscroll"><table class="stack">
@@ -320,7 +356,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <tr><td><b>Façade de la tête</b></td><td>2 prises USB-A (clavier, souris, clé) à droite du badge, LED témoin</td><td>En façade</td></tr>
       <tr><td><b>Pied droit</b></td><td>Flasque P07a avec tube Ø 24 et conduit, couvercle P07b : passage de E06 et E09</td><td>2 vis fraisées du couvercle</td></tr>
       <tr><td><b>Socle : avant</b></td><td>Batterie 10&#8239;000 mAh calée par 4 nervures</td><td>Retirer le fond (4 vis fraisées)</td></tr>
-      <tr><td><b>Socle : arrière</b></td><td>Hub USB-C, ports exposés par la plaque I/O (P06) ; HDMI sur le flanc gauche</td><td>Idem, la plaque glisse vers le bas</td></tr>
+      <tr><td><b>Socle : arrière</b></td><td>Hub USB-C retourné : SD, microSD, USB-C, USB-A et jack dans la plaque I/O (P06) ; Ethernet sur le flanc gauche</td><td>Idem, la plaque glisse vers le bas</td></tr>
       <tr><td><b>Dessus du socle</b></td><td>2 patins feutre V12 : le dos de la tête repliée s'y pose, à plat</td><td>Collés sur 2 repères gravés</td></tr>
     </tbody>
   </table></div>
@@ -346,7 +382,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     <div class="pc"><img src="guide/pt_11.jpg" loading="lazy" decoding="async" alt=""><div class="cap"><b>P11</b>Berceau du hub · ×1<br>beige</div></div>
   </div>
   <div class="two" style="grid-template-columns:0.9fr 1.1fr">
-    <figure class="gfig"><img src="guide/exploded.jpg" loading="lazy" decoding="async" style="height:66mm" alt=""><figcaption>Vue éclatée, câbles masqués</figcaption></figure>
+    <figure class="gfig"><img src="guide/exploded.jpg" loading="lazy" decoding="async" style="height:66mm" alt=""><figcaption>Vue éclatée, câbles masqués · E01 écran · E02 Orange Pi + ventirad · E03 hub · E04 batterie · repères P : planche ci-dessus</figcaption></figure>
     <div>
       <div class="gscroll"><table class="stack">
         <thead><tr><th>Repère</th><th>Face sur le plateau</th><th>Réglage particulier</th></tr></thead>
@@ -414,10 +450,10 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     <tbody>
       <tr><td class="id">E01</td><td><b>Écran 7″ HDMI tactile</b> (Waveshare 7inch HDMI LCD (C))</td><td class="n">1</td><td>1024 × 600 · vitre 164,9 × 100 mm</td></tr>
       <tr><td class="id">E02</td><td><b>Orange Pi Zero 3W</b> + carte microSD</td><td class="n">1</td><td>65 × 32 mm · USB-C 2.0 + USB-C OTG/DP</td></tr>
-      <tr><td class="id">E03</td><td><b>Hub UGREEN Revodok Pro 109</b> (réf. 15532)</td><td class="n">1</td><td>114 × 44,5 × 16 · HDMI 4K60 · RJ45 · SD/TF</td></tr>
+      <tr><td class="id">E03</td><td><b>Hub UGREEN Revodok Pro 312</b> 12-en-1 (réf. CM886)</td><td class="n">1</td><td>161,9 × 57,6 × 16,1 · SD/TF · USB-C · USB-A · jack · RJ45</td></tr>
       <tr><td class="id">E04</td><td><b>Batterie externe 10&#8239;000 mAh</b></td><td class="n">1</td><td>≤ 106 × 68 × 25 · 5 V / 3 A · charge traversante</td></tr>
       <tr><td class="id">E05</td><td><span class="sw" style="background:#d39b3a"></span><b>Nappe HDMI FPC</b> mini-HDMI → HDMI A</td><td class="n">1</td><td>10 à 15 cm</td></tr>
-      <tr><td class="id">E06</td><td><span class="sw" style="background:#1f8f86"></span><b>Rallonge USB-C M → F « full-featured »</b></td><td class="n">1</td><td>50 cm · 10 Gb/s + vidéo (DP Alt)</td></tr>
+      <tr><td class="id">E06</td><td><span class="sw" style="background:#1f8f86"></span><b>Câble hôte USB-C</b> du hub + <b>adaptateur coudé</b> M/F</td><td class="n">1</td><td>40 cm fourni · adaptateur 10 Gb/s</td></tr>
       <tr><td class="id">E07</td><td><span class="sw" style="background:#7a4fb3"></span><b>USB-C femelle à visser → USB-C mâle</b></td><td class="n">1</td><td>20 cm · entraxe des vis 17 à 30 mm</td></tr>
       <tr><td class="id">E08</td><td><span class="sw" style="background:#c9ccd1"></span><b>Bouton métal Ø 16 mm</b> à verrouillage</td><td class="n">1</td><td>≥ 3 A · LED 5 V ou LED non câblée</td></tr>
       <tr><td class="id">E09</td><td><span class="sw" style="background:#c0392b"></span><b>Câble USB-A 3 A</b>, fiche USB-C coupée</td><td class="n">1</td><td>50 cm · fin sur Dupont 3 broches (5 V, 5 V, masse)</td></tr>
@@ -425,16 +461,17 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <tr><td class="id">E11</td><td><span class="sw" style="background:#5fae3a"></span><b>LED rouge Ø 3 mm</b> + résistance 150 Ω + 2 fils Dupont F</td><td class="n">1</td><td>Témoin de marche sur le menton · broches 1 et 9</td></tr>
       <tr><td class="id">E12</td><td><span class="sw" style="background:#1d3f8f"></span><b>Hub cablecc USB 2.0</b>, 1 USB-C → 4 USB-A, carte nue</td><td class="n">1</td><td>36 × 44 mm supposés · 2 prises en façade</td></tr>
       <tr><td class="id">E13</td><td><span class="sw" style="background:#d63384"></span><b>Câble USB-C ↔ USB-C</b> court</td><td class="n">1</td><td>10 cm · USB 2.0 suffit</td></tr>
+      <tr><td class="id">E15</td><td><span class="sw" style="background:#d9a400"></span><b>Rallonge RJ45</b> M → F de panneau</td><td class="n">1</td><td>30 cm · Cat 6 · 2 vis M3, entraxe 27</td></tr>
       <tr><td class="id">E14</td><td><span class="sw" style="background:#2b2d33"></span><b>Ventirad officiel</b> de l'Orange Pi Zero 3W</td><td class="n">1</td><td>radiateur 65 × 32 · ventilateur 20 × 20 · câble 75 mm</td></tr>
     </tbody>
   </table></div>
-  <div class="note">Les couleurs des câbles sont celles de la visionneuse 3D et des figures de ce guide. Le câble amont du hub E03 est fourni avec lui.</div>
+  <div class="note">Les couleurs des câbles sont celles de la visionneuse 3D et des figures de ce guide. Le câble hôte de E03 (40 cm) est fourni avec lui : avec l'adaptateur coudé, il forme E06.</div>
   <h3>Coût indicatif des achats</h3>
   <div class="gscroll"><table class="stack">
     <thead><tr><th>Poste</th><th>Contenu</th><th style="text-align:right">Ordre de grandeur</th></tr></thead>
     <tbody>
       <tr><td><b>Cartes et écran</b></td><td>E01, E02, E03, E04</td><td class="n">selon vos fournisseurs</td></tr>
-      <tr><td><b>Câbles et petits composants</b></td><td>E05 à E14, V10, V12</td><td class="n">≈ 60 à 80 €</td></tr>
+      <tr><td><b>Câbles et petits composants</b></td><td>E05 à E15, V10, V12</td><td class="n">≈ 60 à 80 €</td></tr>
       <tr><td><b>Visserie</b></td><td>V01 à V09, V11</td><td class="n">≈ 10 €</td></tr>
       <tr><td><b>Filament</b></td><td>≈ 0,59 kg de PLA ou PETG</td><td class="n">≈ 13 €</td></tr>
     </tbody>
@@ -463,10 +500,10 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <rect x="24" y="40" width="128" height="40" fill="#fff" stroke="#121826"/><text x="32" y="56" font-weight="700">E07 · USB-C CHARGE</text><text x="32" y="71" fill="#46536B" font-size="8">plaque I/O (P06)</text>
       <rect x="24" y="112" width="128" height="58" fill="#fff" stroke="#121826"/><text x="32" y="129" font-weight="700">E04 · BATTERIE</text><text x="32" y="144" fill="#46536B" font-size="8">10 000 mAh</text><text x="32" y="160" fill="#46536B" font-size="8">IN USB-C · OUT USB-A</text>
       <rect x="192" y="112" width="100" height="44" fill="#fff" stroke="#121826"/><text x="200" y="129" font-weight="700">E08 · BOUTON</text><text x="200" y="145" fill="#46536B" font-size="8">coupe le +5 V</text>
-      <rect x="24" y="240" width="150" height="66" fill="#fff" stroke="#121826"/><text x="32" y="257" font-weight="700">E03 · HUB USB-C</text><text x="32" y="272" fill="#46536B" font-size="8">Revodok Pro 109</text><text x="32" y="287" fill="#46536B" font-size="8">câble intégré (amont)</text>
-      <rect x="192" y="244" width="100" height="40" fill="#fff" stroke="#121826"/><text x="200" y="260" font-weight="700">E06</text><text x="200" y="275" fill="#46536B" font-size="8">rallonge USB-C</text>
-      <rect x="24" y="352" width="150" height="56" fill="#fff" stroke="#121826"/><text x="32" y="368" font-weight="700">PORTS ARRIÈRE (P06)</text><text x="32" y="383" fill="#46536B" font-size="8">USB-C · 3×USB-A · RJ45</text><text x="32" y="397" fill="#46536B" font-size="8">SD/TF · entrée PD (libre)</text>
-      <rect x="192" y="352" width="100" height="56" fill="#fff" stroke="#121826"/><text x="200" y="368" font-weight="700">HDMI EXTERNE</text><text x="200" y="383" fill="#46536B" font-size="8">flanc gauche</text><text x="200" y="397" fill="#46536B" font-size="8">4K60 via DP Alt</text>
+      <rect x="24" y="240" width="150" height="66" fill="#fff" stroke="#121826"/><text x="32" y="257" font-weight="700">E03 · HUB USB-C</text><text x="32" y="272" fill="#46536B" font-size="8">Revodok Pro 312, retourné</text><text x="32" y="287" fill="#46536B" font-size="8">port hôte et RJ45 dedans</text>
+      <rect x="192" y="244" width="100" height="40" fill="#fff" stroke="#121826"/><text x="200" y="260" font-weight="700">E06</text><text x="200" y="275" fill="#46536B" font-size="8">câble hôte + coude</text>
+      <rect x="24" y="352" width="150" height="56" fill="#fff" stroke="#121826"/><text x="32" y="368" font-weight="700">PORTS ARRIÈRE (P06)</text><text x="32" y="383" fill="#46536B" font-size="8">SD · microSD · USB-C</text><text x="32" y="397" fill="#46536B" font-size="8">USB-A · jack 3,5 mm</text>
+      <rect x="192" y="352" width="100" height="56" fill="#fff" stroke="#121826"/><text x="200" y="368" font-weight="700">ETHERNET</text><text x="200" y="383" fill="#46536B" font-size="8">flanc gauche</text><text x="200" y="397" fill="#46536B" font-size="8">rallonge E15</text>
     </g>
     <g font-size="9" fill="#121826">
       <rect x="392" y="40" width="272" height="46" fill="#fff" stroke="#121826"/><text x="400" y="57" font-weight="700">E01 · ÉCRAN 7″ HDMI TACTILE</text><text x="400" y="73" fill="#46536B" font-size="8">entrée HDMI · micro-USB (alim + tactile)</text>
@@ -509,12 +546,12 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <text x="566" y="190">⑨</text>
       <text x="628" y="230">⑩</text>
       <text x="106" y="338">⑦ ports</text>
-      <text x="180" y="342">⑧ HDMI</text>
+      <text x="180" y="342">⑧ E15</text>
     </g>
     <g font-size="8" fill="#46536B">
       <line x1="24" y1="440" x2="54" y2="440" stroke="#92400E" stroke-width="3"/><text x="60" y="443">alimentation</text>
       <line x1="150" y1="440" x2="180" y2="440" stroke="#0F766E" stroke-width="1.6"/><text x="186" y="443">données / vidéo</text>
-      <text x="392" y="443">Entrée PD du hub E03 : laisser libre (voir 10)</text>
+      <text x="392" y="443">Entrée PD du hub E03 : libre, à l'intérieur (voir 10)</text>
       <text x="392" y="370">⑨ E13 : USB-C 2.0 → entrée du hub</text>
       <text x="392" y="384">⑪ E11 : broche 1 (3,3 V) et 9 (masse)</text>
     </g>
@@ -527,10 +564,10 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <tr><td class="n">①</td><td>E07 USB-C CHARGE</td><td>E04 entrée</td><td><span class="sw" style="background:#7a4fb3"></span>E07</td><td>Chargeur USB-C 5 V standard</td></tr>
       <tr><td class="n">②</td><td>E04 sortie USB-A</td><td>E08 bouton</td><td><span class="sw" style="background:#c0392b"></span>E09, côté fiche</td><td>Couper <b>seulement le +5 V</b>, souder sur le bouton, gainer ; masse raboutée</td></tr>
       <tr><td class="n">③</td><td>E08 bouton</td><td>E02 broches 2, 4, 6</td><td><span class="sw" style="background:#c0392b"></span>E09, côté Dupont</td><td>Traverse le pied droit ; 5 V sur 2 et 4, masse sur 6</td></tr>
-      <tr><td class="n">④</td><td>E02 USB-C OTG/DP</td><td>E03 hub (amont)</td><td><span class="sw" style="background:#1f8f86"></span>E06 + câble du hub</td><td>Traverse le pied droit ; seul port vidéo vers le HDMI externe</td></tr>
+      <tr><td class="n">④</td><td>E02 USB-C OTG</td><td>E03 hub (port hôte)</td><td><span class="sw" style="background:#1f8f86"></span>E06</td><td>Traverse le pied droit ; adaptateur coudé côté hub</td></tr>
       <tr><td class="n">⑤</td><td>E02 mini-HDMI</td><td>E01 entrée HDMI</td><td><span class="sw" style="background:#d39b3a"></span>E05</td><td>Reste dans la tête</td></tr>
       <tr><td class="n">⑥</td><td>E12 prise USB-A arrière</td><td>E01 micro-USB</td><td><span class="sw" style="background:#2f6bd8"></span>E10</td><td>Tactile + alimentation de l'écran</td></tr>
-      <tr><td class="n">⑦ ⑧</td><td>E03 tranche et bout</td><td>P06 · flanc gauche</td><td>—</td><td>Ports en direct dans la fenêtre · HDMI externe</td></tr>
+      <tr><td class="n">⑦ ⑧</td><td>E03 face avant · RJ45</td><td>P06 · flanc gauche</td><td>— · <span class="sw" style="background:#d9a400"></span>E15</td><td>SD, microSD, USB-C, USB-A, jack dans la fenêtre · Ethernet par E15</td></tr>
       <tr><td class="n">⑨</td><td>E02 USB-C 2.0</td><td>E12 entrée USB-C</td><td><span class="sw" style="background:#d63384"></span>E13</td><td>Le port doit fonctionner en hôte (voir 10)</td></tr>
       <tr><td class="n">⑩</td><td>E12 prises avant</td><td>Façade de la tête</td><td>—</td><td>2 USB-A : clavier, souris, clé</td></tr>
       <tr><td class="n">⑪</td><td>E02 broches 1 et 9</td><td>E11 LED</td><td><span class="sw" style="background:#5fae3a"></span>E11</td><td>Résistance de 150 Ω sur l'anode (patte longue)</td></tr>
@@ -578,8 +615,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <div class="two" style="margin-top:12px">
     <figure class="gfig"><img src="guide/led.jpg" loading="lazy" decoding="async" style="height:56mm" alt=""><figcaption>Menton : hub E12 dans son berceau, LED E11 et son câble</figcaption></figure>
     <div class="alerts tight" style="grid-template-columns:1fr">
-      <div class="alert"><span class="lvl crit">CRITIQUE</span><h4>E06 doit passer la vidéo</h4><p>Une rallonge « charge seule » ou USB 2.0 coupe le HDMI et l'Ethernet du hub. Exiger 10 Gb/s + vidéo, et tester hub + rallonge sur l'Orange Pi avant le montage.</p></div>
-      <div class="alert"><span class="lvl imp">IMPORTANT</span><h4>Fiches dans le tube</h4><p>Le tube fait Ø 18 : la fiche USB-C femelle de E06 passe, la fiche USB-A de E09 non. E09 est coupé : seuls ses fils traversent le pied.</p></div>
+      <div class="alert"><span class="lvl crit">CRITIQUE</span><h4>E06 : 10 Gb/s, pas « charge seule »</h4><p>Un câble ou un adaptateur « charge seule » coupe tout le hub. Garder le câble hôte fourni, prendre un adaptateur coudé 10 Gb/s, et tester hub + câble sur l'Orange Pi avant le montage.</p></div>
+      <div class="alert"><span class="lvl imp">IMPORTANT</span><h4>Fiches dans le tube</h4><p>Le tube fait Ø 18 : la fiche USB-C droite de E06 passe, pas l'adaptateur coudé ni la fiche USB-A de E09. E09 est coupé : seuls ses fils traversent le pied.</p></div>
       <div class="alert"><span class="lvl info">CONSEIL</span><h4>E10 trop long</h4><p>Le câble de 20 cm se love dans le menton ; un collier sur la cale du berceau l'empêche de frotter sur la carte.</p></div>
     </div>
   </div>
@@ -587,13 +624,13 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 
 <section class="gpage">
   <div class="section-head"><span class="section-num">05</span><h2 class="section-title">Câbles : où acheter</h2><span class="section-rule"></span></div>
-  <p>Une référence conseillée par câble, pour le meilleur rendu à coût modéré, et des alternatives. Vérifier sur la fiche du vendeur la longueur, l'orientation des fiches coudées et, pour E06, la mention vidéo / 10 Gb/s. Liens relevés le 28.11.2026.</p>
+  <p>Une référence conseillée par câble, pour le meilleur rendu à coût modéré, et des alternatives. Vérifier sur la fiche du vendeur la longueur, l'orientation des fiches coudées et, pour l'adaptateur de E06, la mention 10 Gb/s. Liens relevés le 28.11.2026.</p>
   <div class="gscroll"><table class="buy stack">
     <colgroup><col style="width:8%"><col style="width:20%"><col style="width:11%"><col style="width:31%"><col style="width:30%"></colgroup>
     <thead><tr><th>Repère</th><th>Câble</th><th>Mesuré → achat</th><th>Conseillé</th><th>Alternatives</th></tr></thead>
     <tbody>
       <tr><td class="id"><span class="sw" style="background:#d39b3a"></span>E05</td><td><b>Nappe HDMI FPC</b> mini-HDMI → HDMI A</td><td class="len">≈ 10 cm<br>→ 10–15 cm</td><td>AliExpress : kit à composer (tête mini-HDMI droite, tête HDMI A coudée, nappe 15 cm)<a href="https://www.aliexpress.com/item/4000581297506.html">aliexpress.com/item/4000581297506</a></td><td>Amazon : CYFPV mini-HDMI → HDMI coudé<a href="https://www.amazon.fr/CYFPV-Degree-Angled-Cable-Compatible/dp/B0F5PQF31H">amazon.fr/dp/B0F5PQF31H</a></td></tr>
-      <tr><td class="id"><span class="sw" style="background:#1f8f86"></span>E06</td><td><b>Rallonge USB-C</b> M → F, 10 Gb/s + vidéo</td><td class="len">≈ 29 cm<br>→ 50 cm</td><td>Amazon : UGREEN 3.2 Gen 2, prendre 0,5 m<a href="https://www.amazon.fr/UGREEN-Rallonge-Extension-Thunderbolt-Compatible/dp/B08BBXMPWZ">amazon.fr/dp/B08BBXMPWZ</a></td><td>Toute rallonge USB-C M/F « full-featured » de 50 cm (10 Gb/s, DP Alt) ; lover l'excédent dans le socle</td></tr>
+      <tr><td class="id"><span class="sw" style="background:#1f8f86"></span>E06</td><td><b>Câble hôte du hub</b> + adaptateur USB-C coudé M/F</td><td class="len">≈ 30 cm<br>→ 40 cm fourni</td><td>Adaptateur : USB-C coudé 90° mâle → femelle, 10 Gb/s<a href="https://www.amazon.fr/s?k=adaptateur+usb+c+coud%C3%A9+90+10gbps">amazon.fr · recherche adaptateur coudé</a> Câble trop court ou intégré : UGREEN 3.2 Gen 2, 0,5 m<a href="https://www.amazon.fr/UGREEN-Rallonge-Extension-Thunderbolt-Compatible/dp/B08BBXMPWZ">amazon.fr/dp/B08BBXMPWZ</a></td><td>Toute rallonge USB-C M/F « full-featured » de 50 cm (10 Gb/s, DP Alt) ; lover l'excédent dans le socle</td></tr>
       <tr><td class="id"><span class="sw" style="background:#7a4fb3"></span>E07</td><td><b>USB-C femelle à visser</b> → USB-C mâle</td><td class="len">≈ 16 cm<br>→ 20 cm</td><td>Amazon : CY USB-C 3.1 panneau, 20 cm<a href="https://www.amazon.fr/3-1-type-femelle-donn%C3%A9es-dextension-montage/dp/B075R7QBQD">amazon.fr/dp/B075R7QBQD</a></td><td>Amazon : Cablecc 20 cm<a href="https://www.amazon.fr/Cablecc-3-1-type-femelle-donn%C3%A9es-dextension/dp/B075P2FF7L">amazon.fr/dp/B075P2FF7L</a></td></tr>
       <tr><td class="id"><span class="sw" style="background:#c9ccd1"></span>E08</td><td><b>Bouton métal Ø 16 mm</b> à verrouillage</td><td class="len">—</td><td>Amazon : 16 mm verrouillable IP66, LED blanche, fils pré-câblés<a href="https://www.amazon.fr/Interrupteur-Poussoir-Etanche-Verrouillables-%C3%89tanche/dp/B0GXV3MGVJ">amazon.fr/dp/B0GXV3MGVJ</a></td><td>Amazon : Gebildet inox, lot de 2 (LED 12–24 V : ne s'allume pas en 5 V)<a href="https://amazon.fr/Gebildet-Inoxydable-Verrouillage-Interrupteur-dalimentation/dp/B07QM53HK6">amazon.fr/dp/B07QM53HK6</a></td></tr>
       <tr><td class="id"><span class="sw" style="background:#c0392b"></span>E09</td><td><b>Câble USB-A 3 A</b> à couper, fin sur Dupont</td><td class="len">≈ 46 cm<br>→ 50 cm</td><td>Amazon : UGREEN USB-A → USB-C 3 A, 0,5 m<a href="https://www.amazon.fr/UGREEN-Degr%C3%A9s-Charge-Compatible-Manette/dp/B08XB2F5GQ">amazon.fr/dp/B08XB2F5GQ</a></td><td>Tout câble USB-A 3 A de 0,5 m + boîtier Dupont 1 × 3 et 3 contacts femelles</td></tr>
@@ -601,13 +638,15 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <tr><td class="id"><span class="sw" style="background:#5fae3a"></span>E11</td><td><b>LED Ø 3 + 150 Ω</b>, 2 fils Dupont F</td><td class="len">≈ 18 cm<br>→ 20 cm</td><td>Amazon : assortiment LED 3 mm et résistances<a href="https://www.amazon.fr/s?k=AZDelivery+LED+3mm+r%C3%A9sistances">amazon.fr/s?k=LED 3mm résistances</a></td><td>Amazon : fils Dupont femelle-femelle 20 cm<a href="https://www.amazon.fr/s?k=cable+dupont+femelle+femelle+20cm">amazon.fr/s?k=dupont femelle 20cm</a></td></tr>
       <tr><td class="id"><span class="sw" style="background:#1d3f8f"></span>E12</td><td><b>Hub cablecc USB 2.0</b>, carte nue</td><td class="len">36 × 44 mm<br>supposés</td><td>Amazon : cablecc U2-035-HUB01, 1 USB-C → 4 USB-A<a href="https://www.amazon.fr/gp/product/B0F2MT2J1C">amazon.fr/gp/product/B0F2MT2J1C</a></td><td>Mesurer la carte reçue avant d'imprimer P01 et P11</td></tr>
       <tr><td class="id"><span class="sw" style="background:#d63384"></span>E13</td><td><b>USB-C ↔ USB-C</b> court</td><td class="len">≈ 8 cm<br>→ 10 cm</td><td>Amazon : plat double coudé 10 cm, 480 Mb/s<a href="https://www.amazon.fr/C%C3%A2ble-USB-C-M%C3%A2le-Double-Coud%C3%A9/dp/B0H7X884FK">amazon.fr/dp/B0H7X884FK</a></td><td>Amazon : Wowfast 10 cm coudé<a href="https://www.amazon.fr/charge-rapide-tress%C3%A9-Marker-MacBook/dp/B0F5BHZ6CR">amazon.fr/dp/B0F5BHZ6CR</a></td></tr>
+      <tr><td class="id"><span class="sw" style="background:#d9a400"></span>E15</td><td><b>Rallonge RJ45</b> M → F de panneau, Cat 6</td><td class="len">≈ 18 cm<br>→ 30 cm</td><td>Prise femelle à 2 vis M3, entraxe ≈ 27 mm<a href="https://www.amazon.fr/s?k=rallonge+rj45+montage+panneau+30cm">amazon.fr · recherche rallonge RJ45 de panneau</a></td><td>Toute rallonge RJ45 de panneau courte ; ajuster <code>rj45_scr</code> à l'entraxe de ses vis</td></tr>
       <tr><td class="id">V10</td><td><b>Joint torique NBR 20 × 2</b></td><td class="len">—</td><td>Amazon : Parts and Parts 20 × 2 NBR 70<a href="https://www.amazon.fr/Parts-Joint-torique-20/dp/B0BGFMTKXH">amazon.fr/dp/B0BGFMTKXH</a></td><td>Tout joint DIN 3771 de 20 × 2 (ou 20 × 2,5 pour plus de friction)</td></tr>
     </tbody>
   </table></div>
   <h3>Contrôle avant achat</h3>
   <ul class="check">
     <li>E05 : tête <b>mini</b>-HDMI côté Orange Pi</li>
-    <li>E06 : 10 Gb/s + vidéo, pas « charge seule »</li>
+    <li>E06 : adaptateur coudé 10 Gb/s, pas « charge seule »</li>
+    <li>E15 : prise RJ45 de panneau, entraxe des vis 27 mm (sinon <code>rj45_scr</code>)</li>
     <li>E07 : entraxe des vis entre 17 et 30 mm</li>
     <li>E08 : à verrouillage, ≥ 3 A</li>
     <li>E09 : 3 A, 50 cm, fils accessibles</li>
@@ -636,7 +675,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <div class="kv"><span class="k">vitre de l'écran</span><span class="v">scr_w × scr_h × scr_t</span></div>
       <div class="kv"><span class="k">trous de l'Orange Pi</span><span class="v">opi_dx × opi_dy</span></div>
       <div class="kv"><span class="k">hauteur du ventirad</span><span class="v">cool_h ≤ 14 mm</span></div>
-      <div class="kv"><span class="k">batterie, hub du socle</span><span class="v">bat, hub, hub_win</span></div>
+      <div class="kv"><span class="k">batterie, hub du socle</span><span class="v">bat, hub, hub_win_x</span></div>
       <div class="kv"><span class="k">carte cablecc</span><span class="v">hubA_pcb, hubA_pitch</span></div>
       <div class="kv"><span class="k">test d'ajustement</span><span class="v">imprimer P11 et P06 d'abord</span></div>
     </div>
@@ -681,7 +720,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     <div class="step-b"><div class="img"><img src="guide/ins_b.jpg" loading="lazy" decoding="async" alt=""></div><div class="txt">
       <ol class="act">
         <li>Retourner le socle sur un chiffon, ouverture vers le haut.</li>
-        <li>Poser 4 inserts <b>M3 × 5,7</b> dans les colonnes : les 2 coins avant, le coin arrière droit (vu de face) et la colonne centrale, entre la batterie et le hub.</li>
+        <li>Poser 4 inserts <b>M3 × 5,7</b> dans les colonnes : les 2 coins avant, le coin arrière droit (vu de face) et la colonne à droite du hub.</li>
         <li>Affleurer soigneusement : le fond P05 doit porter à plat sur les 4 colonnes.</li>
       </ol>
     </div></div></div>
@@ -810,7 +849,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <ol class="act">
         <li>MicroSD en place, monter le ventirad E14 (pads thermiques, câble sur le connecteur FAN) avec les 4 entretoises V05 à la place de ses vis. Poser l'ensemble dans les empreintes de la coque, connecteurs vers le bas, et visser par l'arrière (S3 : 4 vis M2,5 × 5, en croix).</li>
         <li>Enfoncer l'écrou M5 dans le logement hexagonal du fût gauche (S4).</li>
-        <li>Brancher E05 sur le mini-HDMI, la fiche mâle de E06 sur l'USB-C OTG, E13 sur l'USB-C 2.0. Enficher le Dupont de E09 sur les broches 2, 4 (+5 V) et 6 (masse), puis les fils de E11 sur 1 (côté résistance) et 9 (brochage : section 04).</li>
+        <li>Brancher E05 sur le mini-HDMI, une fiche de E06 sur l'USB-C OTG, E13 sur l'USB-C 2.0. Enficher le Dupont de E09 sur les broches 2, 4 (+5 V) et 6 (masse), puis les fils de E11 sur 1 (côté résistance) et 9 (brochage : section 04).</li>
         <li>Faire sortir E06 et l'extrémité libre de E09 par l'alésage Ø 24,6 du flanc droit.</li>
       </ol>
       <div class="warn">Vérifier au multimètre, avant toute mise sous tension, que le fil +5 V de E09 arrive bien sur 2 et 4 et la masse sur 6. Une inversion détruit l'Orange Pi.</div>
@@ -828,25 +867,27 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 </section>
 
 <section class="gpage">
-  <div class="step"><div class="step-h"><span class="no">04</span><h3>Socle : batterie, hub, plaque I/O, patins</h3><span class="parts"><span class="tag amb">P04</span><span class="tag amb">P06</span><span class="tag">E03</span><span class="tag">E04</span><span class="tag">E07</span><span class="tag">E08</span><span class="tag">S6 · S7</span><span class="tag">V12 ×2</span></span></div>
+  <div class="step"><div class="step-h"><span class="no">04</span><h3>Socle : batterie, hub, plaque I/O, patins</h3><span class="parts"><span class="tag amb">P04</span><span class="tag amb">P06</span><span class="tag">E03</span><span class="tag">E04</span><span class="tag">E06</span><span class="tag">E07</span><span class="tag">E08</span><span class="tag">E15</span><span class="tag">S6 · S7</span><span class="tag">V12 ×2</span></span></div>
     <div class="step-b"><div class="img"><img src="guide/s4n.jpg" loading="lazy" decoding="async" alt=""></div><div class="txt">
       <ol class="act">
-        <li>Monter E07 (S6 : ses 2 vis dans les fentes) et le bouton E08 (S7 : écrou Ø 16) sur la plaque P06.</li>
-        <li>Socle P04 retourné : coller 1 mm de mousse, poser la batterie E04 à l'avant entre ses 4 nervures, puis le hub E03 à l'arrière, ports contre l'ouverture, HDMI face au flanc gauche.</li>
+        <li>Monter E07 (S6 : platine côté extérieur, 2 vis dans les trous) et le bouton E08 (S7 : écrou Ø 16) sur la plaque P06.</li>
+        <li>Socle P04 retourné : coller 1 mm de mousse, poser la batterie E04 à l'avant entre ses 4 nervures.</li>
+        <li>Brancher l'adaptateur coudé de E06 sur le port hôte du hub E03 et E15 dans son RJ45, puis poser le hub <b>retourné</b> entre les 2 butées : SD, USB et jack face à l'ouverture.</li>
+        <li>Visser la prise de E15 dans le flanc gauche (2 vis M3), lover l'excédent à gauche de la batterie.</li>
         <li>Glisser P06 par le dessous dans l'ouverture du dos. Brancher E07 sur l'entrée de la batterie.</li>
         <li>Coller les 2 patins feutre V12 dans les 2 anneaux gravés du dessus du socle, vers l'arrière : le dos de la tête repliée s'y pose.</li>
       </ol>
-      <div class="warn">Si la prise HDMI de votre hub est à droite, posez le hub à l'envers : elle passe alors à gauche, la tranche des ports restant vers l'arrière.</div>
+      <div class="warn">La prise PD du hub reste libre : la charge passe par E07. Place des prises du Revodok Pro 312 supposée : vérifiez-la avant d'imprimer P04.</div>
     </div></div></div>
 
   <div class="step"><div class="step-h"><span class="no">05</span><h3>Pied droit : câbles, couvercle, joint</h3><span class="parts"><span class="tag amb">P07a</span><span class="tag amb">P07b</span><span class="tag">E06</span><span class="tag">E09</span><span class="tag">S8 · V13 ×2</span><span class="tag">S9 · V11 ×2</span><span class="tag">V10</span></span></div>
     <div class="step-b"><div class="img"><img src="guide/s5n.jpg" loading="lazy" decoding="async" alt=""></div><div class="txt">
       <ol class="act">
-        <li>Passer E06 (fiche femelle en tête) et les fils de E09 tout droit dans le tube de P07a, puis les coucher dans le conduit ouvert.</li>
+        <li>Passer E06 (fiche droite, sans l'adaptateur) et les fils de E09 tout droit dans le tube de P07a, puis les coucher dans le conduit ouvert.</li>
         <li>Poser le pion de centrage (6 mm de filament 1,75) et visser le couvercle P07b (S8 : 2 V13 M3 × 10 fraisées, tête affleurante).</li>
         <li>Poser le joint torique V10 dans la gorge du tube, graisser légèrement.</li>
         <li>Socle sans son fond : poser le pied sur son assise, câbles dans la sortie du conduit, et le visser par l'intérieur du socle (S9 : 2 V11 3 × 10, au contact).</li>
-        <li>Dans le socle : souder le +5 V de E09 sur le bouton E08 et rabouter la masse (détail E09, section 04), brancher la fiche USB-A de E09 sur la batterie et la femelle de E06 sur le câble du hub.</li>
+        <li>Dans le socle : souder le +5 V de E09 sur le bouton E08 et rabouter la masse (détail E09, section 04), brancher la fiche USB-A de E09 sur la batterie et E06 dans l'adaptateur coudé du hub.</li>
       </ol>
     </div></div></div>
 
@@ -913,9 +954,9 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     <li>Le tactile répond (liaison ⑥).</li>
     <li>Clavier reconnu sur les 2 USB-A de la façade.</li>
     <li>Clavier reconnu sur les ports USB-A et USB-C de la plaque I/O.</li>
-    <li>Ethernet : adresse IP obtenue sur le port RJ45.</li>
-    <li>Écran externe sur le HDMI du flanc gauche.</li>
-    <li>Lecteur SD/TF du hub reconnu.</li>
+    <li>Ethernet : adresse IP obtenue sur le RJ45 du flanc gauche (E15).</li>
+    <li>Casque ou haut-parleur sur le jack de la plaque I/O.</li>
+    <li>Lecteurs SD et microSD du hub reconnus.</li>
     <li>Charge : chargeur sur USB-C CHARGE, machine allumée.</li>
     <li>Tête inclinée de 0 à 25° : aucun câble tendu.</li>
     <li>Tête repliée à 90° puis dépliée : aucun redémarrage.</li>
@@ -952,7 +993,7 @@ const PARTS = [
 ];
 const EXTRA = {head_glass:['Dalle 7″ 1024 × 600','Non imprimée · 164,9 × 100 mm'], head_pcb:['Carte pilote de l’écran','Non imprimée · prises HDMI A et micro-USB (tactile + 5 V) · volume indicatif'],
   head_cool:['Ventirad Orange Pi (E14)','Non imprimé · radiateur alu 65 × 32, ventilateur 20 × 20 au bout du mini-HDMI · 4 entretoises laiton M2,5 × 5 vissées par l’arrière de la coque'],
-  head_opi:['Orange Pi Zero 3W','Non imprimée · 65 × 32 mm · 2 USB-C, mini-HDMI, 40 broches · implantation d’après les cotes publiées'], hub:['Hub USB-C UGREEN Revodok Pro 109','Non imprimé · tranche arrière : SD/TF, RJ45, 2 USB-C, 3 USB-A · HDMI au bout gauche · disposition indicative'], battery:['Batterie 10\u202f000 mAh','Non imprimée · logement 106 × 68 × 25 mm'],
+  head_opi:['Orange Pi Zero 3W','Non imprimée · 65 × 32 mm · 2 USB-C, mini-HDMI, 40 broches · implantation d’après les cotes publiées'], hub:['E03 · Hub USB-C UGREEN Revodok Pro 312','Non imprimé · retourné : SD, microSD, USB-C, USB-A, jack vers la plaque I/O ; hôte, PD (libre), HDMI, DP, RJ45, USB-A vers l’intérieur · disposition supposée'], battery:['Batterie 10\u202f000 mAh','Non imprimée · logement 106 × 68 × 25 mm'],
   head_hub:['E12 · Hub cablecc 4 × USB-A','Menton de la tête · 2 prises en façade, 2 à l’intérieur · relié au USB-C 2.0 de l’Orange Pi par E13'],
   felt_pads:['V12 · Patins feutre Ø 11 × 1','Collés sur les 2 repères gravés du dessus du socle : le dos de la tête repliée s’y pose'],
   head_hdr:['Boîtiers Dupont sur le 40 broches','E09 sur les broches 2, 4 (5 V) et 6 (masse) · E11 sur 1 (3,3 V) et 9 (masse)'],
@@ -963,8 +1004,10 @@ const EXTRA = {head_glass:['Dalle 7″ 1024 × 600','Non imprimée · 164,9 × 1
 const CAB = [
   {c:'e05', col:'#d39b3a', id:'E05', n:'Nappe HDMI FPC mini-HDMI → HDMI', l:'⑤ Orange Pi → écran, dans la tête', m:'≈ 10 cm', b:'nappe de 10 à 15 cm',
    s:[['AliExpress · kit à composer (≈ 6,40 $)','https://www.aliexpress.com/item/4000581297506.html'],['Amazon · coudé 50 cm (10,34 €)','https://www.amazon.fr/CYFPV-Degree-Angled-Cable-Compatible/dp/B0F5PQF31H']]},
-  {c:'e06', col:'#1f8f86', id:'E06', n:'Rallonge USB-C mâle → femelle 10 Gb/s + vidéo', l:'④ USB-C OTG → pied droit → câble du hub', m:'≈ 29 cm', b:'50 cm (lover l’excédent dans le socle)',
-   s:[['Amazon · UGREEN 3.2 Gen 2 (prendre 0,5 m)','https://www.amazon.fr/UGREEN-Rallonge-Extension-Thunderbolt-Compatible/dp/B08BBXMPWZ']]},
+  {c:'e06', col:'#1f8f86', id:'E06', n:'Câble hôte USB-C du hub + adaptateur coudé M/F 10 Gb/s', l:'④ USB-C OTG → pied droit → port hôte du hub (face intérieure)', m:'≈ 30 cm', b:'câble de 40 cm fourni avec le hub ; acheter l’adaptateur coudé',
+   s:[['Amazon · adaptateur USB-C coudé 90° 10 Gb/s (recherche)','https://www.amazon.fr/s?k=adaptateur+usb+c+coud%C3%A9+90+10gbps'],['Câble trop court : UGREEN 3.2 Gen 2, 0,5 m','https://www.amazon.fr/UGREEN-Rallonge-Extension-Thunderbolt-Compatible/dp/B08BBXMPWZ']]},
+  {c:'e15', col:'#d9a400', id:'E15', n:'Rallonge RJ45 mâle → femelle de panneau, Cat 6', l:'RJ45 intérieur du hub → flanc gauche du socle', m:'≈ 18 cm', b:'30 cm, prise à 2 vis M3 (entraxe ≈ 27 mm)',
+   s:[['Amazon · rallonge RJ45 de panneau 30 cm (recherche)','https://www.amazon.fr/s?k=rallonge+rj45+montage+panneau+30cm']]},
   {c:'e07', col:'#7a4fb3', id:'E07', n:'USB-C femelle à visser → USB-C mâle', l:'① prise de charge → entrée batterie', m:'≈ 16 cm', b:'20 cm',
    s:[['Amazon · CY 20 cm (9,90 €)','https://www.amazon.fr/3-1-type-femelle-donn%C3%A9es-dextension-montage/dp/B075R7QBQD'],['Amazon · Cablecc 20 cm','https://www.amazon.fr/Cablecc-3-1-type-femelle-donn%C3%A9es-dextension/dp/B075P2FF7L']]},
   {c:'e08', col:'#c9ccd1', id:'E08', n:'Bouton métal Ø 16 mm à verrouillage', l:'② coupe le +5 V de E09', m:'—', b:'LED 5 V si possible',
@@ -1013,10 +1056,11 @@ const camera = new THREE.PerspectiveCamera(32, 1, 5, 5000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.minDistance = 180; controls.maxDistance = 1400; controls.maxPolarAngle = Math.PI * 0.53;
 const VIEWS = {home:{dir:new THREE.Vector3(-255, 215, 505), tgt:new THREE.Vector3(32, 42, 12)},
-  back:{dir:new THREE.Vector3(300, 250, -380), tgt:new THREE.Vector3(0, 70, -40)}};
+  back:{dir:new THREE.Vector3(300, 250, -380), tgt:new THREE.Vector3(0, 70, -40)},
+  tags:{dir:new THREE.Vector3(-255, 215, 505), tgt:new THREE.Vector3(30, 62, 10), k:() => 1.2}};
 const fit = () => 1.1 * (camera.aspect < 1.35 ? Math.pow(1.35 / camera.aspect, 0.3) : 1);
 let moved = false, view = 'home';
-const go = v => { view = v; const V = VIEWS[v]; controls.target.copy(V.tgt); camera.position.copy(V.tgt).addScaledVector(V.dir, fit()); controls.update(); moved = false; };
+const go = v => { view = v; const V = VIEWS[v]; controls.target.copy(V.tgt); camera.position.copy(V.tgt).addScaledVector(V.dir, fit() * (V.k ? V.k() : 1)); controls.update(); moved = false; };
 controls.addEventListener('start', () => { moved = true; });
 
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -1031,7 +1075,7 @@ const pivot = new THREE.Group(); pivot.position.set(0, 28, 62); root.add(pivot);
 const mat = (c, r = 0.6, m = 0) => new THREE.MeshStandardMaterial({color:c, roughness:r, metalness:m});
 const COL = {head_bezel:mat(0xe6dcc3), head_shell:mat(0xe6dcc3), base_body:mat(0xe6dcc3), base_lid:mat(0xd9cfb4), ear_ra:mat(0xe6dcc3), ear_rb:mat(0xe6dcc3), ear_l:mat(0xe6dcc3),
   io_shield:mat(0x3a3936,0.5), hub:mat(0x55565c,0.35,0.6), head_clips:mat(0x8b8778,0.5), knob_r:mat(0x262624,0.42), knob_l:mat(0x262624,0.42), cap_r:mat(0x3a3936,0.3), cap_l:mat(0x3a3936,0.3),
-  head_conn:mat(0x9aa0a8,0.35,0.8), sw_e08:mat(0xc9ccd1,0.25,0.9), cab_hub:mat(0x3a3a3e,0.5),
+  head_conn:mat(0x9aa0a8,0.35,0.8), sw_e08:mat(0xc9ccd1,0.25,0.9), cab_hub:mat(0x3a3a3e,0.5), cab_e15:mat(0xd9a400,0.5),
   head_cab_e05:mat(0xd39b3a,0.45), head_cab_e06:mat(0x1f8f86,0.5), cab_e06:mat(0x1f8f86,0.5), cab_e07:mat(0x7a4fb3,0.5),
   head_cab_e13:mat(0xd63384,0.5), head_cab_e11:mat(0x5fae3a,0.5),
   head_led:new THREE.MeshStandardMaterial({color:0x7a0d08, emissive:0xff2a12, emissiveIntensity:1.6, roughness:0.25}), head_hub:mat(0x1d3f8f,0.5), head_hdr:mat(0x262624,0.5), head_cradle:mat(0xd9cfb4),
@@ -1048,24 +1092,396 @@ const SUF = {anod:[0x2b2d33,0.42,0.55], metal:[0xc9cdd3,0.3,0.85], gold:[0xd9a62
 const sufMat = k => { const [c, r, m] = SUF[k] || [0xcccccc, 0.6, 0], x = mat(c, r, m);
   if (/^led_/.test(k)) { x.emissive.setHex(c); x.emissiveIntensity = 0.9; x.userData.glow = c; } return x; };
 const own = m => m.userData.owner || m.name;
-const EXP = {head_bezel:[0,-48,0], head_glass:[0,-30,0], head_pcb:[0,-30,0], head_clips:[0,-16,0], head_opi:[0,0,0], head_shell:[0,0,0],
-  base_lid:[0,0,-46], battery:[0,0,-22], hub:[0,0,-22], io_shield:[0,36,0], sw_e08:[0,36,0], sw_e08ring:[0,36,0], ear_ra:[30,0,6], ear_rb:[62,0,6], ear_l:[-30,0,6], knob_r:[62,0,6], knob_l:[-62,0,6], cap_r:[80,0,6], cap_l:[-80,0,6], base_body:[0,0,0]};
+const EXP = {head_bezel:[0,-70,0], head_led:[0,-70,0], head_glass:[0,-45,0], head_pcb:[0,-45,0], head_clips:[0,-45,0], head_cradle:[0,-58,0], head_hub:[0,-58,0], head_opi:[0,0,0], head_shell:[0,0,0],
+  base_lid:[0,0,-50], battery:[0,0,-28], hub:[0,0,-28], io_shield:[0,45,0], sw_e08:[0,45,0], sw_e08ring:[0,45,0], ear_ra:[45,0,0], ear_rb:[90,0,0], ear_l:[-45,0,0], knob_r:[85,0,0], knob_l:[-85,0,0], cap_r:[105,0,0], cap_l:[-105,0,0], felt_pads:[0,0,12], base_body:[0,0,0]};
 const meshes = {}, pickable = [];
 const cabOf = k => (k.match(/cab_(e\d+|hub)$/) || [])[1] || (k === 'head_conn' ? 'conn' : null);
 let cabOn = true;
 
-// écran allumé : texture dessinée
+// écran allumé : bureau animé (Ubuntu 26.10 / GNOME 51, thème cyberpunk), dessiné sur un canevas
+/* Écran du CyberDeck 80' : bureau animé inspiré d'Ubuntu 26.10 (GNOME 51), thème cyberpunk.
+   makeScreenOS(canvas) -> { draw(ms), setMode(m), boot(ms), mode }
+   Applications : term (Ptyxis), web (navigateur), code (éditeur), files (Fichiers), res (Ressources). */
+function makeScreenOS(cv) {
+  const W = cv.width, H = cv.height, c = cv.getContext('2d');
+  const MONO = '"JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace';
+  const SANS = '"IBM Plex Sans", "Ubuntu Sans", "DejaVu Sans", system-ui, sans-serif';
+  const K = { bg: '#07060d', panel: '#100d1c', panel2: '#161229', head: '#1b1634', line: '#2e2756', ink: '#ece8ff', soft: '#a69dd0',
+    dim: '#635b8f', orange: '#ff6a2b', mag: '#ff2bd6', cyan: '#2de2ff', lime: '#b4ff39', yel: '#ffd23d', red: '#ff4d6d', blue: '#5b8cff', violet: '#a66bff' };
+  const APPS = ['term', 'web', 'code', 'files', 'res'];
+  const DUR = { term: 13000, web: 9000, code: 12000, files: 9000, res: 9000 };
+  let mode = 'auto', app = 'term', appT0 = 0, bootT0 = null, last = 0;
+
+  // ------------------------------------------------------------------ outils
+  const rr = (x, y, w, h, r) => { c.beginPath(); r = Math.min(r, w / 2, h / 2);
+    c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+  const fillRR = (x, y, w, h, r, col) => { rr(x, y, w, h, r); c.fillStyle = col; c.fill(); };
+  const txt = (s, x, y, font, col, align = 'left') => { c.font = font; c.fillStyle = col; c.textAlign = align; c.fillText(s, x, y); };
+  const glow = (col, b, fn) => { c.save(); c.shadowColor = col; c.shadowBlur = b; fn(); c.restore(); };
+  const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const noise = (t, s) => 0.5 + 0.22 * Math.sin(t * 1.3 + s) + 0.14 * Math.sin(t * 3.1 + s * 2.7) + 0.09 * Math.sin(t * 7.7 + s * 5.1);
+  const segs = (list, x, y, font) => { c.font = font; c.textAlign = 'left'; for (const [s, col] of list) { c.fillStyle = col; c.fillText(s, x, y); x += c.measureText(s).width; } return x; };
+
+  // ------------------------------------------------------------------ fond d'écran (pré-rendu) : raie néon sur grille synthwave
+  const wp = document.createElement('canvas'); wp.width = W; wp.height = H;
+  { const g = wp.getContext('2d'), hz = H * 0.63, vx = W * 0.6;
+    let gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, '#05040c'); gr.addColorStop(0.55, '#1c0a33'); gr.addColorStop(1, '#4a0f52');
+    g.fillStyle = gr; g.fillRect(0, 0, W, hz);
+    for (let i = 0; i < 90; i++) { const x = (i * 337) % W, y = (i * 151) % (hz - 60); g.fillStyle = `rgba(255,255,255,${0.15 + (i % 5) * 0.08})`; g.fillRect(x, y, 1.5, 1.5); }
+    const sx = vx, sy = hz - 10, R = 118;                                             // soleil rayé
+    gr = g.createLinearGradient(0, sy - R, 0, sy); gr.addColorStop(0, '#ffd23d'); gr.addColorStop(0.5, '#ff6a2b'); gr.addColorStop(1, '#ff2bd6');
+    g.save(); g.beginPath(); g.arc(sx, sy, R, Math.PI, 0); g.closePath(); g.clip(); g.fillStyle = gr; g.fillRect(sx - R, sy - R, 2 * R, R);
+    g.fillStyle = '#2a0b3e'; for (let k = 0; k < 7; k++) { const yy = sy - 8 - k * 15, hh = 2 + (6 - k) * 0.9; g.fillRect(sx - R, yy, 2 * R, hh); } g.restore();
+    gr = g.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, '#2a0b3e'); gr.addColorStop(1, '#07060d'); g.fillStyle = gr; g.fillRect(0, hz, W, H - hz);
+    g.strokeStyle = 'rgba(45,226,255,.45)'; g.lineWidth = 1.2;
+    for (let i = -24; i <= 24; i++) { g.beginPath(); g.moveTo(vx + i * 14, hz); g.lineTo(vx + i * 150, H); g.stroke(); }
+    for (let k = 0; k < 14; k++) { const yy = hz + Math.pow(k / 13, 2.1) * (H - hz); g.globalAlpha = 0.25 + 0.6 * k / 13; g.beginPath(); g.moveTo(0, yy); g.lineTo(W, yy); g.stroke(); } g.globalAlpha = 1;
+    g.strokeStyle = '#ff2bd6'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, hz); g.lineTo(W, hz); g.stroke();
+    // raie (mascotte « Stonking Stingray »), contour néon
+    g.save(); g.translate(W * 0.3, H * 0.36); g.rotate(-0.18);
+    const ray = new Path2D('M0,-64 C30,-40 74,-22 132,-4 C84,8 46,20 18,44 C10,50 4,58 0,70 C-4,58 -10,50 -18,44 C-46,20 -84,8 -132,-4 C-74,-22 -30,-40 0,-64 Z');
+    gr = g.createLinearGradient(0, -64, 0, 70); gr.addColorStop(0, 'rgba(45,226,255,.28)'); gr.addColorStop(1, 'rgba(255,43,214,.22)');
+    g.fillStyle = gr; g.fill(ray); g.shadowColor = '#2de2ff'; g.shadowBlur = 16; g.strokeStyle = '#2de2ff'; g.lineWidth = 2.4; g.stroke(ray);
+    g.beginPath(); g.moveTo(0, 70); g.bezierCurveTo(6, 120, -20, 160, 26, 210); g.strokeStyle = '#ff2bd6'; g.shadowColor = '#ff2bd6'; g.lineWidth = 2; g.stroke();
+    g.shadowBlur = 0; g.fillStyle = '#2de2ff'; g.beginPath(); g.arc(-14, -30, 3, 0, 7); g.arc(14, -30, 3, 0, 7); g.fill(); g.restore();
+    g.font = `600 13px ${MONO}`; g.fillStyle = 'rgba(236,232,255,.5)'; g.textAlign = 'right'; g.fillText('ubuntu 26.10 · stonking stingray', W - 18, H - 16);
+  }
+  // voile CRT (pré-rendu) : lignes de balayage + vignette
+  const ov = document.createElement('canvas'); ov.width = W; ov.height = H;
+  { const g = ov.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+    const gr = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+
+  // ------------------------------------------------------------------ chrome GNOME : barre du haut, dock Ubuntu, fenêtres
+  const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'], MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  function topbar(t) {
+    c.fillStyle = 'rgba(4,3,9,.94)'; c.fillRect(0, 0, W, 28);
+    fillRR(12, 9, 30, 10, 5, K.ink); for (let i = 0; i < 2; i++) fillRR(48 + i * 14, 11, 8, 6, 3, K.dim);   // pastille d'activités (GNOME 51)
+    const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
+    txt(`${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}  ${hh}:${mm}`, W / 2, 19, `600 14px ${SANS}`, K.ink, 'center');
+    c.strokeStyle = K.ink; c.lineWidth = 1.8; c.fillStyle = K.ink;                    // indicateurs : wi-fi, son, batterie
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(W - 140, 20, 4 + i * 4, -2.4, -0.74); c.stroke(); }
+    c.beginPath(); c.moveTo(W - 118, 16); c.lineTo(W - 112, 12); c.lineTo(W - 112, 22); c.lineTo(W - 118, 18); c.closePath(); c.fill();
+    c.beginPath(); c.arc(W - 108, 17, 5, -0.8, 0.8); c.stroke();
+    rr(W - 88, 10, 22, 12, 3); c.stroke(); c.fillRect(W - 65, 14, 2, 4); c.fillStyle = K.lime; c.fillRect(W - 86, 12, 16, 8);
+    txt('87 %', W - 58, 20, `500 12px ${SANS}`, K.ink);
+    c.beginPath(); c.arc(W - 12 - 4, 16, 5, -1.1, 4.25); c.stroke(); c.beginPath(); c.moveTo(W - 16, 9); c.lineTo(W - 16, 15); c.stroke();
+  }
+  const ICON = {
+    term: (x, y) => { fillRR(x, y, 40, 40, 9, '#1a1824'); c.strokeStyle = '#3a3555'; c.lineWidth = 1; rr(x + .5, y + .5, 39, 39, 9); c.stroke();
+      txt('>_', x + 8, y + 26, `700 16px ${MONO}`, K.lime); },
+    files: (x, y) => { fillRR(x + 2, y + 8, 18, 8, 3, '#c94512'); fillRR(x + 2, y + 11, 36, 25, 5, K.orange); fillRR(x + 2, y + 17, 36, 19, 5, '#ff8a52'); },
+    web: (x, y) => { const g = c.createLinearGradient(x, y, x + 40, y + 40); g.addColorStop(0, K.yel); g.addColorStop(0.5, K.orange); g.addColorStop(1, K.mag);
+      c.fillStyle = g; c.beginPath(); c.arc(x + 20, y + 20, 19, 0, 7); c.fill(); c.strokeStyle = K.cyan; c.lineWidth = 3; c.beginPath(); c.arc(x + 20, y + 20, 11, 0.6, 4.6); c.stroke();
+      c.fillStyle = '#2a0b3e'; c.beginPath(); c.arc(x + 20, y + 20, 7, 0, 7); c.fill(); },
+    code: (x, y) => { fillRR(x, y, 40, 40, 9, '#1f5cff'); txt('{ }', x + 20, y + 26, `700 16px ${MONO}`, '#fff', 'center'); },
+    res: (x, y) => { fillRR(x, y, 40, 40, 9, '#0f2a2c'); c.strokeStyle = K.cyan; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x + 6, y + 28);
+      for (const [dx, dy] of [[12, 20], [18, 25], [24, 12], [30, 22], [35, 16]]) c.lineTo(x + dx, y + dy); c.stroke(); },
+    shop: (x, y) => { fillRR(x + 4, y + 10, 32, 28, 6, '#e95420'); c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.beginPath(); c.arc(x + 20, y + 12, 7, Math.PI, 0); c.stroke();
+      txt('A', x + 20, y + 32, `800 14px ${SANS}`, '#fff', 'center'); },
+  };
+  function dock(active) {
+    c.fillStyle = 'rgba(8,6,16,.88)'; c.fillRect(0, 28, 60, H - 28); c.fillStyle = 'rgba(255,43,214,.35)'; c.fillRect(59, 28, 1, H - 28);
+    ['term', 'files', 'web', 'code', 'res', 'shop'].forEach((k, i) => {
+      const y = 42 + i * 54;
+      if (k === active) { fillRR(5, y - 5, 50, 50, 10, 'rgba(255,255,255,.12)'); glow(K.orange, 8, () => fillRR(2, y + 16, 4, 8, 2, K.orange)); }
+      else if (k !== 'shop') fillRR(2, y + 18, 3, 4, 2, 'rgba(236,232,255,.45)');
+      ICON[k](10, y);
+    });
+    c.fillStyle = K.soft; for (let i = 0; i < 9; i++) c.fillRect(21 + (i % 3) * 8, H - 42 + Math.floor(i / 3) * 8, 4, 4);   // grille d'applications
+  }
+  function windowFrame(x, y, w, h, title, k, bar = 40) {
+    c.save(); c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 28; c.shadowOffsetY = 8; fillRR(x, y, w, h, 12, K.panel); c.restore();
+    c.save(); rr(x, y, w, h, 12); c.clip(); c.fillStyle = K.head; c.fillRect(x, y, w, bar); c.fillStyle = K.line; c.fillRect(x, y + bar - 1, w, 1); c.restore();
+    c.strokeStyle = 'rgba(255,43,214,.55)'; c.lineWidth = 1.2; rr(x + .5, y + .5, w - 1, h - 1, 12); c.stroke();
+    if (title) txt(title, x + w / 2, y + 25, `700 14px ${SANS}`, K.ink, 'center');
+    const cx = x + w - 22;                                                            // contrôles de fenêtre (Yaru)
+    c.fillStyle = K.orange; c.beginPath(); c.arc(cx, y + 20, 9, 0, 7); c.fill();
+    c.strokeStyle = '#1b1634'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx - 3.5, y + 16.5); c.lineTo(cx + 3.5, y + 23.5); c.moveTo(cx + 3.5, y + 16.5); c.lineTo(cx - 3.5, y + 23.5); c.stroke();
+    for (const [dx, f] of [[-26, 'max'], [-52, 'min']]) { c.fillStyle = 'rgba(255,255,255,.1)'; c.beginPath(); c.arc(cx + dx, y + 20, 9, 0, 7); c.fill();
+      c.strokeStyle = K.ink; c.lineWidth = 1.6; c.beginPath(); if (f === 'max') { c.strokeRect(cx + dx - 3.5, y + 16.5, 7, 7); } else { c.moveTo(cx + dx - 4, y + 23); c.lineTo(cx + dx + 4, y + 23); c.stroke(); } }
+  }
+  function cursor(x, y) { c.save(); c.translate(x, y); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 17); c.lineTo(4.5, 13); c.lineTo(8, 20); c.lineTo(10.5, 19); c.lineTo(7, 12); c.lineTo(12.5, 12); c.closePath();
+    c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 1.2; c.fill(); c.stroke(); c.restore(); }
+
+  const WX = 82, WY = 42, WW = 916, WH = 534;                                        // fenêtre type
+
+  // ------------------------------------------------------------------ Ptyxis (terminal)
+  const P = [['frederic', K.cyan], ['@cyberdeck', K.mag], [':~$ ', K.ink]];
+  const LOGO = [' ██████  █████   █████ ', '██      ██   ██ ██   ██', '██       █████  ██   ██', '██      ██   ██ ██   ██', ' ██████  █████   █████ '];
+  const LOGOC = [K.mag, '#ff4fb0', K.orange, '#ffa13a', K.yel];
+  const INFO = [[['frederic', K.cyan], ['@', K.ink], ['cyberdeck', K.mag]], [['─────────────────', K.dim]],
+    [['OS ', K.orange], ['Ubuntu 26.10 (Stonking Stingray) aarch64', K.ink]], [['Hôte ', K.orange], ['Orange Pi Zero 3W', K.ink]],
+    [['Noyau ', K.orange], ['Linux 7.3.0-9-generic', K.ink]], [['Bureau ', K.orange], ['GNOME 51 · Wayland', K.ink]],
+    [['Terminal ', K.orange], ['Ptyxis', K.ink]], [['CPU ', K.orange], ['Allwinner A733 (8) @ 2,0 GHz', K.ink]],
+    [['Mémoire ', K.orange], ['3,1 Gio / 7,8 Gio (40 %)', K.ink]], [['Batterie ', K.orange], ['87 % · sur batterie', K.lime]]];
+  const TERM = [
+    { cmd: 'fastfetch' }, { ff: true },
+    { cmd: 'ls ~/projets/cyberdeck' }, { out: [['boitier/  ', K.blue], ['cablage/  ', K.blue], ['stl/  ', K.blue], ['guide.pdf  ', K.ink], ['writerdeck.scad', K.lime]] },
+    { cmd: 'sensors | grep -i fan' }, { out: [['fan1:        4200 RPM', K.ink]] },
+    { cmd: 'git log --oneline -3' },
+    { out: [['a81ad8e ', K.yel], ['Renomme en CyberDeck 80\'', K.ink]] }, { out: [['8b59f5b ', K.yel], ['Ventirad + câblage E09/E11', K.ink]] },
+    { out: [['6a76ca6 ', K.yel], ['Mini-site cyberdeck/retro', K.ink]] }, { cmd: '' }];
+  function termLines(ta) {
+    const lines = []; let t = 0.4;
+    for (const e of TERM) {
+      if (e.cmd !== undefined) { const n = Math.floor((ta - t) * 26); if (ta < t) break;
+        const full = n >= e.cmd.length; lines.push({ p: true, s: e.cmd.slice(0, Math.max(0, n)), cur: !full || e.cmd === '' });
+        t += e.cmd.length / 26 + 0.45; if (!full || e.cmd === '') break; lines[lines.length - 1].cur = false; }
+      else if (e.ff) { for (let i = 0; i < INFO.length; i++) { if (ta < t + i * 0.06) break; lines.push({ ff: i }); } t += INFO.length * 0.06 + 0.5; if (ta < t) break; }
+      else { if (ta < t) break; lines.push({ o: e.out }); t += 0.12; }
+    }
+    return lines;
+  }
+  function drawTerm(ta, x, y, w, h) {
+    windowFrame(x, y, w, h, 'frederic@cyberdeck : ~', 'term');
+    fillRR(x + 12, y + 8, 26, 24, 6, 'rgba(255,255,255,.08)'); txt('+', x + 25, y + 26, `600 18px ${SANS}`, K.ink, 'center');
+    c.save(); rr(x, y, w, h, 12); c.clip(); c.fillStyle = '#0a0814'; c.fillRect(x, y + 40, w, h - 40);
+    const lh = 21, F = `500 15px ${MONO}`, maxL = Math.floor((h - 60) / lh), L = termLines(ta), first = Math.max(0, L.length - maxL);
+    let yy = y + 66; const blink = Math.floor(ta * 2) % 2 === 0;
+    for (const l of L.slice(first)) {
+      if (l.p) { const ex = segs([...P, [l.s, K.ink]], x + 18, yy, F); if (l.cur && blink) { c.fillStyle = K.lime; c.fillRect(ex + 1, yy - 14, 9, 18); } }
+      else if (l.ff !== undefined) { const i = l.ff; if (i < LOGO.length) glow(LOGOC[i], 8, () => { c.fillStyle = LOGOC[i]; [...LOGO[i]].forEach((ch, j) => { if (ch !== ' ') c.fillRect(x + 22 + j * 10, yy - 15, 9, 19); }); });
+        if (i === INFO.length - 1) for (let k = 0; k < 8; k++) { c.fillStyle = [K.bg, K.red, K.lime, K.yel, K.blue, K.mag, K.cyan, K.ink][k]; c.fillRect(x + 22 + k * 22, yy - 14, 20, 16); }
+        segs(INFO[i], x + 300, yy, F); }
+      else segs(l.o, x + 18, yy, F);
+      yy += lh;
+    }
+    c.restore();
+  }
+
+  // ------------------------------------------------------------------ navigateur
+  function drawWeb(ta, x, y, w, h) {
+    windowFrame(x, y, w, h, '', 'web', 76);
+    const tabs = [['McGivrer · csblog', true], ['CyberDeck 80\' · montage', false]];
+    tabs.forEach(([s, on], i) => { const tx = x + 14 + i * 230; if (on) fillRR(tx, y + 6, 222, 30, 8, K.panel2);
+      fillRR(tx + 10, y + 14, 14, 14, 3, on ? K.orange : K.dim); txt(s, tx + 32, y + 26, `${on ? 600 : 500} 13px ${SANS}`, on ? K.ink : K.soft); });
+    const by = y + 42;                                                                // barre d'outils
+    txt('‹   ›   ⟳', x + 18, by + 22, `600 18px ${SANS}`, K.soft);
+    fillRR(x + 120, by + 4, w - 260, 26, 13, '#0c0a17'); c.strokeStyle = 'rgba(45,226,255,.6)'; c.lineWidth = 1; rr(x + 120.5, by + 4.5, w - 261, 25, 13); c.stroke();
+    segs([['🔒 ', K.lime], ['mcgivrer.github.io', K.ink], ['/csblog/cyberdeck/retro/', K.soft]], x + 136, by + 22, `500 13px ${SANS}`);
+    txt('☰', x + w - 70, by + 22, `600 16px ${SANS}`, K.soft);
+    // page (charte McGivrer : nuit bleue, ambre, cyan)
+    const py = y + 76, ph = h - 76; c.save(); rr(x, y, w, h, 12); c.clip(); c.beginPath(); c.rect(x, py, w, ph); c.clip(); c.fillStyle = '#0b1220'; c.fillRect(x, py, w, ph);
+    const load = Math.min(1, ta / 0.9); if (load < 1) { c.fillStyle = K.cyan; c.fillRect(x, py, w * ease(load), 3); }
+    const sc = Math.max(0, Math.min(ta - 1.5, 6)) * 34; let yy = py + 40 - sc;
+    txt('McGivrer', x + 40, yy, `800 26px ${MONO}`, '#e8edf5'); c.fillStyle = '#ffb454'; c.fillRect(x + 172, yy - 22, 12, 26);
+    txt('// journal · projets · archives', x + w - 40, yy - 4, `500 13px ${MONO}`, '#8ea0c4', 'right');
+    yy += 26; c.fillStyle = '#25375c'; c.fillRect(x + 40, yy, w - 80, 1); yy += 44;
+    txt('PROJET · IMPRESSION 3D', x + 40, yy, `500 12px ${MONO}`, '#ffb454');
+    txt('CyberDeck 80\'', x + 40, yy + 40, `800 36px ${MONO}`, '#e8edf5');
+    c.font = `400 15px ${SANS}`; c.fillStyle = '#8ea0c4'; c.textAlign = 'left';
+    ['Boîtier rétro-futur 1980 pour écran 7″ et Orange Pi Zero 3W.', 'Vue 3D, guide de montage, câblage fil à fil, ventirad.'].forEach((s, i) => c.fillText(s, x + 40, yy + 72 + i * 22));
+    const hx = x + w - 330, hy = yy - 20;                                             // vignette : le cyberdeck en fil de fer
+    fillRR(hx, hy, 290, 150, 10, '#0f1a30'); c.strokeStyle = '#5eead4'; c.lineWidth = 1.5; rr(hx + 95, hy + 22, 110, 80, 6); c.stroke(); rr(hx + 108, hy + 32, 84, 56, 3); c.stroke();
+    rr(hx + 70, hy + 104, 160, 22, 4); c.stroke(); c.beginPath(); c.arc(hx + 84, hy + 88, 10, 0, 7); c.stroke();
+    yy += 170;
+    ['Journal', 'Projets', 'Archives'].forEach((s, i) => { const cx = x + 40 + i * ((w - 80) / 3 + 0), cw = (w - 80) / 3 - 16;
+      fillRR(cx, yy, cw, 110, 8, '#0f1a30'); c.strokeStyle = '#25375c'; rr(cx + .5, yy + .5, cw - 1, 109, 8); c.stroke();
+      txt(s, cx + 16, yy + 30, `700 16px ${MONO}`, '#e8edf5'); c.fillStyle = '#5eead4'; c.fillRect(cx + 16, yy + 44, 40, 3);
+      c.fillStyle = '#25375c'; for (let k = 0; k < 3; k++) c.fillRect(cx + 16, yy + 62 + k * 14, cw - 40 - k * 30, 6); });
+    yy += 140;
+    for (let k = 0; k < 6; k++) { txt(`2026-12-0${6 - Math.min(k, 5)}`, x + 40, yy + k * 34, `500 13px ${MONO}`, '#5eead4'); c.fillStyle = '#25375c'; c.fillRect(x + 160, yy + k * 34 - 10, w - 260 - (k * 37) % 140, 8); }
+    c.restore();
+    cursor(x + 520 + 60 * Math.sin(ta * 0.8), y + 300 + 40 * Math.cos(ta * 0.6));
+  }
+
+  // ------------------------------------------------------------------ éditeur de code
+  const SRC = `package fr.mcgivrer.cyberdeck;
+
+import java.time.Duration;
+
+/** CyberDeck 80' : Orange Pi Zero 3W, écran 7", GNOME 51. */
+public final class CyberDeck80 {
+
+    private final Screen screen = new Screen(1024, 600);
+    private final Fan fan = Fan.onHeader("FAN");
+
+    public static void main(String[] args) {
+        var deck = new CyberDeck80();
+        deck.boot("Ubuntu 26.10");
+        deck.fan.keepBelow(65); // °C
+        while (deck.isOn()) {
+            deck.screen.render(Theme.NEON);
+            deck.sleep(Duration.ofMillis(16));
+        }
+    }
+}`;
+  const KW = new Set(['package', 'import', 'public', 'final', 'class', 'private', 'new', 'static', 'void', 'var', 'while', 'return']);
+  function tok(line) {
+    const out = []; const re = /(\/\/.*$|\/\*\*.*\*\/|"[^"]*"|\b\d+\b|\b[A-Za-z_]\w*\b|\s+|.)/g; let m;
+    while ((m = re.exec(line))) { const s = m[0]; let col = K.ink;
+      if (s.startsWith('//') || s.startsWith('/*')) col = K.dim; else if (s[0] === '"') col = K.lime; else if (/^\d/.test(s)) col = K.orange;
+      else if (KW.has(s)) col = K.mag; else if (/^[A-Z]/.test(s)) col = K.cyan; else if (/^[a-z]/.test(s) && line[m.index + s.length] === '(') col = K.yel;
+      out.push([s, col]); }
+    return out;
+  }
+  const SRCL = SRC.split('\n');
+  function drawCode(ta, x, y, w, h) {
+    windowFrame(x, y, w, h, 'CyberDeck80.java — cyberdeck — Code', 'code');
+    c.save(); rr(x, y, w, h, 12); c.clip();
+    c.fillStyle = '#0c0a16'; c.fillRect(x, y + 40, w, h - 40);
+    c.fillStyle = K.panel2; c.fillRect(x, y + 40, 44, h - 62);                         // barre d'activités
+    ['▤', '⌕', '⑂', '▷'].forEach((s, i) => txt(s, x + 22, y + 74 + i * 42, `500 18px ${SANS}`, i === 0 ? K.ink : K.dim, 'center'));
+    fillRR(x, y + 58, 3, 24, 1, K.mag);
+    const sx = x + 44, sw = 190; c.fillStyle = '#120f22'; c.fillRect(sx, y + 40, sw, h - 62);      // explorateur
+    txt('EXPLORATEUR', sx + 14, y + 64, `600 11px ${SANS}`, K.soft); txt('▾ CYBERDECK', sx + 14, y + 88, `700 12px ${SANS}`, K.ink);
+    const files = [['▾ src/main/java', K.soft, 0], ['CyberDeck80.java', K.orange, 1], ['Screen.java', K.orange, 1], ['Fan.java', K.orange, 1], ['Theme.java', K.orange, 1], ['pom.xml', K.violet, 0], ['README.md', K.cyan, 0]];
+    files.forEach(([s, col, ind], i) => { const fy = y + 112 + i * 22; if (i === 1) { c.fillStyle = 'rgba(255,43,214,.16)'; c.fillRect(sx, fy - 15, sw, 22); }
+      txt(s, sx + 22 + ind * 14, fy, `500 13px ${SANS}`, i === 1 ? K.ink : col); });
+    const ex = sx + sw;                                                               // onglets
+    c.fillStyle = K.panel2; c.fillRect(ex, y + 40, w - (ex - x), 34);
+    fillRR(ex, y + 40, 170, 34, 0, '#0c0a16'); c.fillStyle = K.mag; c.fillRect(ex, y + 40, 170, 2);
+    txt('CyberDeck80.java', ex + 14, y + 62, `600 13px ${SANS}`, K.ink); txt('Screen.java', ex + 186, y + 62, `500 13px ${SANS}`, K.dim);
+    const n = Math.floor(ta * 48), lh = 20, F = `500 14px ${MONO}`; let left = n, yy = y + 98, curX = 0, curY = 0, done = true;
+    for (let i = 0; i < SRCL.length; i++) {
+      const L = SRCL[i]; if (left < 0) { done = false; break; }
+      const shown = L.slice(0, left); left -= L.length + 1;
+      txt(String(i + 1).padStart(2, ' '), ex + 28, yy, F, K.dim, 'right');
+      curX = segs(tok(shown), ex + 44, yy, F); curY = yy;
+      if (left < 0) { done = false; break; }
+      yy += lh;
+    }
+    if (Math.floor(ta * 2.2) % 2 === 0 || !done) { c.fillStyle = K.cyan; c.fillRect(curX + 1, curY - 14, 2, 18); }
+    const mx = x + w - 70; c.fillStyle = 'rgba(255,255,255,.04)'; c.fillRect(mx, y + 74, 60, h - 96);   // minimap
+    SRCL.forEach((L, i) => { if (!L.trim()) return; const ind = L.search(/\S/); c.fillStyle = i < 5 ? K.dim : (/class|static|final/.test(L) ? K.mag : K.soft); c.globalAlpha = .7;
+      c.fillRect(mx + 6 + ind * 1.2, y + 82 + i * 4, Math.min(48, L.trim().length * 1.1), 2); }); c.globalAlpha = 1;
+    c.fillStyle = '#7a1fd6'; c.fillRect(x, y + h - 22, w, 22);                           // barre d'état
+    segs([['  ⑂ main   ✓ 0  ⚠ 0', '#fff']], x + 8, y + h - 6, `500 12px ${SANS}`);
+    txt(`Ln ${Math.min(SRCL.length, curY ? Math.round((curY - y - 98) / lh) + 1 : 1)}, Col ${Math.max(1, Math.round((curX - ex - 44) / 8.4) + 1)}    UTF-8    Java`, x + w - 14, y + h - 6, `500 12px ${SANS}`, '#fff', 'right');
+    c.restore();
+  }
+
+  // ------------------------------------------------------------------ Fichiers (Nautilus, GNOME 51)
+  const ITEMS = [['boitier', 'dir'], ['cablage', 'dir'], ['firmware', 'dir'], ['photos', 'dir'], ['stl', 'dir'], ['guide.pdf', 'pdf'],
+    ['writerdeck.scad', 'txt'], ['model.glb', 'glb'], ['notes.md', 'txt'], ['E09-E11.svg', 'img']];
+  function fileIcon(kind, x, y, sel) {
+    if (kind === 'dir') { fillRR(x + 6, y + 4, 28, 12, 4, '#c94512'); fillRR(x + 6, y + 10, 60, 46, 7, K.orange); fillRR(x + 6, y + 20, 60, 36, 7, '#ff8a52');
+      c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.arc(x + 36, y + 38, 7, 0, 7); c.fill(); return; }
+    const col = { pdf: K.red, txt: K.cyan, glb: K.violet, img: K.mag }[kind];
+    fillRR(x + 14, y + 2, 44, 56, 5, '#e9e6f7'); c.fillStyle = col; c.fillRect(x + 14, y + 40, 44, 18);
+    txt(kind === 'txt' ? 'TXT' : kind.toUpperCase(), x + 36, y + 54, `700 11px ${SANS}`, '#fff', 'center');
+    c.fillStyle = '#c7c2de'; for (let k = 0; k < 3; k++) c.fillRect(x + 20, y + 12 + k * 7, 30 - k * 6, 3);
+  }
+  function drawFiles(ta, x, y, w, h) {
+    windowFrame(x, y, w, h, '', 'files', 46);
+    c.save(); rr(x, y, w, h, 12); c.clip();
+    const sw = 200; c.fillStyle = K.panel2; c.fillRect(x, y, sw, h);                    // barre latérale
+    txt('Fichiers', x + 20, y + 28, `700 15px ${SANS}`, K.ink);
+    ['Récents', 'Favoris', 'Dossier personnel', 'Documents', 'Images', 'Musique', 'Téléchargements', 'Corbeille'].forEach((s, i) => {
+      const iy = y + 74 + i * 34; if (i === 2) fillRR(x + 10, iy - 22, sw - 20, 32, 8, 'rgba(255,106,43,.22)');
+      c.strokeStyle = i === 2 ? K.orange : K.soft; c.lineWidth = 1.6; rr(x + 22, iy - 13, 14, 12, 3); c.stroke();
+      txt(s, x + 46, iy - 2, `${i === 2 ? 600 : 500} 13px ${SANS}`, i === 2 ? K.ink : K.soft); });
+    txt('+ Autres emplacements', x + 22, y + h - 20, `500 13px ${SANS}`, K.soft);
+    const mx = x + sw, mw = w - sw;
+    txt('‹  ›', mx + 18, y + 30, `600 18px ${SANS}`, K.soft);                           // barre de chemin
+    fillRR(mx + 72, y + 9, mw - 200, 28, 8, 'rgba(255,255,255,.06)');
+    segs([['⌂ Dossier personnel  ›  ', K.soft], ['projets  ›  ', K.soft], ['cyberdeck', K.ink]], mx + 86, y + 28, `600 13px ${SANS}`);
+    txt('⌕   ☰', mx + mw - 150, y + 30, `600 16px ${SANS}`, K.soft);
+    c.fillStyle = '#0f0c1c'; c.fillRect(mx, y + 46, mw, 34);                            // onglets (GNOME 51)
+    fillRR(mx + 10, y + 50, 180, 26, 7, K.panel2); txt('cyberdeck', mx + 100, y + 68, `600 13px ${SANS}`, K.ink, 'center');
+    txt('Images', mx + 250, y + 68, `500 13px ${SANS}`, K.dim, 'center'); txt('+', mx + 320, y + 68, `600 16px ${SANS}`, K.dim, 'center');
+    const gx = mx + 30, gy = y + 100, cw = 118, chh = 118, per = Math.floor((mw - 40) / cw);
+    const sel = ta > 2.2 && ta < 7.4 ? [5, 6, 7] : [], drag = ta > 3.6 && ta < 6.2;
+    if (ta > 1.4 && ta < 2.6) {                                                       // sélection à l'élastique
+      const k = ease((ta - 1.4) / 0.8), sx0 = gx + 5 * 0 + (5 % per) * cw - 10, sy0 = gy + Math.floor(5 / per) * chh - 10;
+      c.fillStyle = 'rgba(45,226,255,.16)'; c.strokeStyle = K.cyan; c.lineWidth = 1.2; c.fillRect(sx0, sy0, 3 * cw * k, (chh - 6) * k); c.strokeRect(sx0, sy0, 3 * cw * k, (chh - 6) * k);
+    }
+    const moved = ta >= 6.2; (moved ? ITEMS.filter((_, i) => i < 5 || i > 7) : ITEMS).forEach(([s, kind], i) => { const ix = gx + (i % per) * cw, iy = gy + Math.floor(i / per) * chh; if (moved) i = -1;
+      const on = sel.includes(i), hover = drag && i === 4 && ta > 4.8;
+      if (on || hover) fillRR(ix - 4, iy - 6, cw - 14, chh - 12, 10, hover ? 'rgba(255,43,214,.25)' : 'rgba(255,106,43,.25)');
+      c.globalAlpha = drag && on ? 0.45 : 1; fileIcon(kind, ix + 16, iy, on); c.globalAlpha = 1;
+      txt(s, ix + 51, iy + 82, `${on ? 600 : 500} 12px ${SANS}`, on ? K.ink : K.soft, 'center'); });
+    let px = mx + 420, py = y + 330;
+    if (drag) { const k = ease((ta - 3.6) / 1.4); const tx = gx + 4 * cw + 50, ty = gy + 40; px = px + (tx - px) * k; py = py + (ty - py) * k;
+      fileIcon('pdf', px - 30, py - 10); fillRR(px + 22, py - 18, 22, 22, 11, K.mag); txt('3', px + 33, py - 2, `700 13px ${SANS}`, '#fff', 'center'); }   // pastille de nombre (GNOME 51)
+    else if (ta >= 6.2) { const tx = gx + 4 * cw + 50, ty = gy + 40; px = tx; py = ty; }
+    cursor(px, py);
+    if (ta > 6.2 && ta < 8.6) { const a = Math.min(1, (ta - 6.2) * 4, (8.6 - ta) * 4); c.globalAlpha = a;           // toast
+      fillRR(mx + mw / 2 - 150, y + h - 64, 300, 40, 20, '#2a2348'); txt('3 éléments déplacés vers « stl »', mx + mw / 2, y + h - 38, `600 13px ${SANS}`, K.ink, 'center'); c.globalAlpha = 1; }
+    c.restore();
+  }
+
+  // ------------------------------------------------------------------ Ressources (moniteur système)
+  function graph(x, y, w, h, t, seed, col, fillA = 0.22, lines = 1) {
+    c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 1; for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(x, y + h * k / 4); c.lineTo(x + w, y + h * k / 4); c.stroke(); }
+    for (let L = 0; L < lines; L++) { const pts = []; for (let i = 0; i <= 60; i++) pts.push([x + w * i / 60, y + h - h * Math.min(0.96, Math.max(0.04, noise(t * 1.6 - i * 0.12, seed + L * 1.7)))]);
+      const cl = Array.isArray(col) ? col[L % col.length] : col;
+      if (lines === 1) { c.beginPath(); c.moveTo(x, y + h); for (const [a, b] of pts) c.lineTo(a, b); c.lineTo(x + w, y + h); c.closePath();
+        const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, cl); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = fillA * 2.2; c.fillStyle = g; c.fill(); c.globalAlpha = 1; }
+      c.beginPath(); pts.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.strokeStyle = cl; c.lineWidth = lines > 1 ? 1.4 : 2; c.stroke(); }
+  }
+  function drawRes(ta, x, y, w, h) {
+    windowFrame(x, y, w, h, '', 'res', 46);
+    c.save(); rr(x, y, w, h, 12); c.clip();
+    const sw = 210; c.fillStyle = K.panel2; c.fillRect(x, y, sw, h);
+    txt('Ressources', x + 20, y + 28, `700 15px ${SANS}`, K.ink);
+    const t = ta + 3, cpu = Math.round(18 + 50 * noise(t * 1.6, 1)), mem = (3.0 + 0.3 * noise(t, 4)).toFixed(1).replace('.', ',');
+    const items = [['Applications', ''], ['Processus', ''], ['Processeur', cpu + ' %'], ['Mémoire', mem + ' Gio'], ['Ventilateur', Math.round(3900 + 700 * noise(t, 9)) + ' tr/min'], ['Batterie', '87 %'], ['Réseau', '2,4 Mo/s'], ['Carte microSD', '41 %']];
+    items.forEach(([s, v], i) => { const iy = y + 70 + i * 50; if (i === 2) fillRR(x + 10, iy - 20, sw - 20, 44, 8, 'rgba(45,226,255,.14)');
+      txt(s, x + 22, iy, `600 13px ${SANS}`, i === 2 ? K.ink : K.soft); if (v) txt(v, x + 22, iy + 17, `500 12px ${MONO}`, i === 2 ? K.cyan : K.dim);
+      if (i >= 2) { c.globalAlpha = .8; graph(x + 128, iy - 14, 66, 26, t + i, i, [K.cyan, K.mag, K.yel, K.lime, K.violet, K.orange][i - 2], 0.15); c.globalAlpha = 1; } });
+    const mx = x + sw + 24, mw = w - sw - 48;
+    txt('Processeur', mx, y + 30, `700 18px ${SANS}`, K.ink); txt('Allwinner A733 · 8 cœurs', mx + mw - 96, y + 30, `500 13px ${SANS}`, K.soft, 'right');
+    fillRR(mx, y + 62, mw, 220, 12, '#0c0a17'); txt('Utilisation totale', mx + 16, y + 86, `600 13px ${SANS}`, K.soft); txt(cpu + ' %', mx + mw - 16, y + 86, `700 15px ${MONO}`, K.cyan, 'right');
+    glow(K.cyan, 6, () => graph(mx + 16, y + 98, mw - 32, 168, t, 1, K.cyan));
+    fillRR(mx, y + 298, (mw - 16) / 2, 200, 12, '#0c0a17'); fillRR(mx + (mw + 16) / 2, y + 298, (mw - 16) / 2, 200, 12, '#0c0a17');
+    txt('Cœurs (8)', mx + 16, y + 322, `600 13px ${SANS}`, K.soft); graph(mx + 16, y + 336, (mw - 16) / 2 - 32, 146, t, 3, [K.cyan, K.mag, K.yel, K.lime], 0, 4);
+    const gx = mx + (mw + 16) / 2;
+    txt('Température et ventirad', gx + 16, y + 322, `600 13px ${SANS}`, K.soft);
+    const temp = 48 + 8 * noise(t, 2), cx = gx + (mw - 16) / 4, cy = y + 430, R = 62;
+    c.lineWidth = 12; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.arc(cx, cy, R, Math.PI * 0.8, Math.PI * 2.2); c.stroke();
+    const g = c.createLinearGradient(cx - R, 0, cx + R, 0); g.addColorStop(0, K.cyan); g.addColorStop(0.6, K.yel); g.addColorStop(1, K.red);
+    c.strokeStyle = g; c.beginPath(); c.arc(cx, cy, R, Math.PI * 0.8, Math.PI * (0.8 + 1.4 * (temp - 20) / 70)); c.stroke(); c.lineCap = 'butt';
+    txt(temp.toFixed(0) + ' °C', cx, cy + 6, `700 22px ${MONO}`, K.ink, 'center');
+    c.save(); c.translate(cx, cy + 46); c.rotate(ta * 9); c.fillStyle = K.soft; for (let k = 0; k < 5; k++) { c.rotate(Math.PI * 2 / 5); c.beginPath(); c.ellipse(0, -6, 3, 6, 0, 0, 7); c.fill(); } c.restore();
+    txt(Math.round(3900 + 700 * noise(t, 9)) + ' tr/min', cx + 16, cy + 52, `500 12px ${MONO}`, K.soft);
+    c.restore();
+  }
+
+  // ------------------------------------------------------------------ démarrage
+  function drawBoot(tb) {
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    const a = Math.min(1, tb / 0.6);
+    c.globalAlpha = a; glow(K.mag, 22, () => txt('CyberDeck 80\'', W / 2, H / 2 - 20, `800 64px ${MONO}`, '#ffe9ff', 'center'));
+    txt('ubuntu 26.10 · stonking stingray', W / 2, H / 2 + 26, `500 18px ${MONO}`, K.soft, 'center');
+    for (let i = 0; i < 5; i++) { const on = Math.floor(tb * 4) % 5 === i; c.fillStyle = on ? K.orange : 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(W / 2 - 40 + i * 20, H / 2 + 92, on ? 5 : 4, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+  }
+
+  const DRAW = { term: drawTerm, web: drawWeb, code: drawCode, files: drawFiles, res: drawRes };
+  function draw(now) {
+    if (bootT0 === null) bootT0 = now;
+    const tb = (now - bootT0) / 1000;
+    if (tb < 2.8) { drawBoot(tb); c.drawImage(ov, 0, 0); return; }
+    if (appT0 === 0) appT0 = bootT0 + 2800;
+    let ta = (now - appT0) / 1000;
+    if (mode === 'auto' && ta * 1000 > DUR[app]) { app = APPS[(APPS.indexOf(app) + 1) % APPS.length]; appT0 = now; ta = 0; }
+    else if (mode !== 'auto' && ta * 1000 > DUR[app] + 2500) { appT0 = now; ta = 0; }
+    c.drawImage(wp, 0, 0);
+    if (tb < 3.4) { c.fillStyle = `rgba(0,0,0,${1 - (tb - 2.8) / 0.6})`; c.fillRect(0, 0, W, H); }
+    const k = ease(ta / 0.32);
+    c.save(); c.globalAlpha = k; c.translate(WX + WW / 2, WY + WH / 2); c.scale(0.94 + 0.06 * k, 0.94 + 0.06 * k); c.translate(-(WX + WW / 2), -(WY + WH / 2));
+    DRAW[app](ta, WX, WY, WW, WH); c.restore();
+    topbar(now); dock(app);
+    c.drawImage(ov, 0, 0);
+  }
+  return {
+    draw,
+    get mode() { return mode; }, get app() { return app; },
+    setMode(m) { mode = m; if (m !== 'auto') app = m; appT0 = performance.now(); if (bootT0 !== null && performance.now() - bootT0 < 2800) bootT0 = performance.now() - 2800; },
+    boot(now) { bootT0 = now; appT0 = 0; if (mode === 'auto') app = 'term'; },
+    still(now, a, t) { const m = mode; mode = a; app = a; appT0 = now - t * 1000; bootT0 = now - 1e7; draw(now); mode = m; },
+  };
+}
+
 const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 600;
-{ const c = cv.getContext('2d'); c.fillStyle = '#070605'; c.fillRect(0, 0, 1024, 600);
-  c.fillStyle = '#ffab3d'; c.font = 'bold 78px monospace'; c.textAlign = 'center'; c.fillText('CYBERDECK 80\'', 512, 150);
-  c.font = '30px monospace'; c.fillText('7" · 1024 × 600 · ORANGE PI ZERO 3W', 512, 210);
-  c.textAlign = 'left'; c.font = '32px monospace';
-  ['SYSTÈME ............... PRÊT', 'BATTERIE .............. 87 %', 'CLAVIER ............... OK', '', '> _']
-    .forEach((t, i) => c.fillText(t, 250, 310 + i*46));
-  c.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < 600; y += 4) c.fillRect(0, y, 1024, 2); }
-const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+const sos = makeScreenOS(cv);
+if (document.fonts) for (const f of ['500 15px "JetBrains Mono"', '700 15px "JetBrains Mono"', '600 14px "IBM Plex Sans"']) document.fonts.load(f).catch(() => {});
+sos.draw(performance.now());
+const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(154.2, 85.9),
-  new THREE.MeshStandardMaterial({color:0x000000, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:1.15, roughness:0.15}));
+  new THREE.MeshStandardMaterial({color:0x000000, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:1.15, roughness:0.32, envMapIntensity:0.12}));
 screen.rotation.x = Math.PI/2; screen.position.set(0, -25.8, 58.4);   // centre de la vitre (0, 86,4, 4,2) repère tête, moins l'axe (28, 30)
 
 let glbBuf;
@@ -1088,20 +1504,122 @@ new GLTFLoader().parse(glbBuf.buffer, '', gltf => {
     meshes[nm] = m; if (key !== 'sw_e08ring') pickable.push(m);
   }
   setCab();
-  if (meshes.head_glass) { screen.userData.exp = new THREE.Vector3(0,-30,0); screen.userData.base = screen.position.clone(); pivot.add(screen); }
+  if (meshes.head_glass) { screen.userData.exp = new THREE.Vector3(0,-45,0); screen.userData.base = screen.position.clone(); pivot.add(screen); }
   msg.remove(); setTilt();
 }, () => { msg.textContent = 'Le modèle 3D n’a pas pu se charger. Les fichiers STL restent utilisables.'; });
+
+// noms des pièces en vue éclatée : étiquettes en colonnes sur les bords, flèche jusqu'à la pièce
+const TAGS = [
+  ['head_bezel','P01','Cadre avant',[.85,0,.1]], ['head_shell','P02','Coque arrière',[0,.6,.6]], ['head_clips','P03','Pattes d’écran ×4',[1,.5,1]],
+  ['base_body','P04','Socle',[0,0,.6]], ['base_lid','P05','Fond du socle',[.75,.2,.5]], ['io_shield','P06','Plaque I/O',[.5,.5,.5]],
+  ['ear_ra','P07a','Flasque du pied droit',[.5,.5,.5]], ['ear_rb','P07b','Couvercle du pied droit',[.5,.5,.5]], ['ear_l','P08','Oreille gauche',[.5,.5,.5]],
+  ['knob_l','P09','Molette M5',[.5,.5,.5]], ['cap_l','P10','Capuchon',[.5,.5,.5]], ['head_cradle','P11','Berceau du hub',[.5,.5,.5]],
+  ['head_glass','E01','Écran 7″',[.75,0,.7]], ['head_opi','E02','Orange Pi Zero 3W',[.5,.5,.5]], ['hub','E03','Hub USB-C 12-en-1',[.5,.5,.5]],
+  ['battery','E04','Batterie 10 000 mAh',[.35,0,.3]], ['sw_e08','E08','Bouton marche',[.5,.5,.5]], ['head_hub','E12','Hub USB de la tête',[.5,.5,.5]],
+  ['head_cool','E14','Ventirad',[.5,.5,1]]];
+const tagsEl = document.createElement('div'); tagsEl.className = 'ptags';
+tagsEl.innerHTML = '<svg aria-hidden="true"><defs><marker id="tagAh" viewBox="0 0 10 10" refX="9.2" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path class="ah" d="M0,.6 L10,5 L0,9.4 z"/></marker></defs><g></g><g></g></svg>';
+fig.append(tagsEl);
+const [gHl, gLn] = tagsEl.querySelectorAll('svg > g');
+const SVGNS = 'http://www.w3.org/2000/svg', tagList = [], _tv = new THREE.Vector3(), _tw = new THREE.Vector3(), ray2 = new THREE.Raycaster();
+let tagsOn = false, occI = 0, needFit = false;
+function buildTags() {
+  for (const [k, code, name, f] of TAGS) {
+    const ms = Object.values(meshes).filter(m => own(m) === k); if (!ms.length) continue;
+    const box = new THREE.Box3(); for (const m of ms) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
+    const tg = new THREE.Vector3(...f.map((v, i) => box.min.getComponent(i) + v * (box.max.getComponent(i) - box.min.getComponent(i))));
+    let best = null, bd = Infinity; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const m of ms) {   // point de la pièce le plus proche du point visé (sommets et centres des faces)
+      const pa = m.geometry.attributes.position, ix = m.geometry.index, n = ix ? ix.count / 3 : pa.count / 3, st = Math.max(1, Math.floor(n / 12000));
+      for (let i = 0; i < n; i += st) {
+        const i0 = ix ? ix.getX(3*i) : 3*i, i1 = ix ? ix.getX(3*i+1) : 3*i+1, i2 = ix ? ix.getX(3*i+2) : 3*i+2;
+        a.fromBufferAttribute(pa, i0); b.fromBufferAttribute(pa, i1); c.fromBufferAttribute(pa, i2);
+        for (const q of [a, c.clone().add(a).add(b).multiplyScalar(1/3)]) { const d = q.distanceToSquared(tg); if (d < bd) { bd = d; best = [m, q.clone()]; } }
+      }
+    }
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'ptag'; if (code[0] === 'E') el.dataset.e = '';
+    el.innerHTML = `<b>${code}</b><span>${esc(name)}</span>`; el.setAttribute('aria-label', `${code}, ${name}`); el.title = `${code} · ${name}`;
+    el.addEventListener('click', () => pickKey(k));
+    tagsEl.append(el);
+    const hl = document.createElementNS(SVGNS, 'path'); hl.setAttribute('class', 'hl'); gHl.append(hl);
+    const ln = document.createElementNS(SVGNS, 'path'); ln.setAttribute('class', 'ln'); ln.setAttribute('marker-end', 'url(#tagAh)'); gLn.append(ln);
+    tagList.push({k, ms, m: best[0], p: best[1], el, hl, ln, w: 0, h: 0, hid: false});
+  }
+}
+function layoutTags() {
+  const W = fig.clientWidth, H = fig.clientHeight, pts = [];
+  for (const t of tagList) {
+    let ok = t.m.visible;
+    if (ok) { _tv.copy(t.p).applyMatrix4(t.m.matrixWorld).project(camera); ok = _tv.z < 1; }
+    t.el.hidden = !ok; if (!ok) { t.hl.setAttribute('d', ''); t.ln.setAttribute('d', ''); continue; }
+    t.x = (_tv.x + 1) / 2 * W; t.y = (1 - _tv.y) / 2 * H; pts.push(t);
+  }
+  if (!pts.length) return;
+  for (const t of pts) if (!t.w) { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; }
+  const cx = pts.reduce((s, t) => s + t.x, 0) / pts.length, gap = 5, th = pts[0].h || 22;
+  const cap = Math.max(1, Math.floor((H - 16 + gap) / (th + gap)));
+  const L = pts.filter(t => t.x < cx), R = pts.filter(t => t.x >= cx);
+  while (L.length > cap) { L.sort((a, b) => b.x - a.x); R.push(L.shift()); }
+  while (R.length > cap) { R.sort((a, b) => a.x - b.x); L.push(R.shift()); }
+  for (const [arr, left] of [[L, true], [R, false]]) {
+    arr.sort((a, b) => a.y - b.y);
+    let y = 8; for (const t of arr) { t.ty = Math.max(y, t.y - t.h / 2); y = t.ty + t.h + gap; }
+    let lim = H - 8; for (let i = arr.length - 1; i >= 0; i--) { const t = arr[i]; if (t.ty + t.h > lim) t.ty = lim - t.h; lim = t.ty - gap; }
+    for (const t of arr) {
+      const x = left ? 8 : W - 8 - t.w, sx = left ? x + t.w : x, sy = t.ty + t.h / 2, ex = sx + (left ? 12 : -12);
+      t.el.style.transform = `translate(${x.toFixed(1)}px,${t.ty.toFixed(1)}px)`;
+      const d = `M${sx.toFixed(1)},${sy.toFixed(1)} L${ex.toFixed(1)},${sy.toFixed(1)} L${t.x.toFixed(1)},${t.y.toFixed(1)}`;
+      t.hl.setAttribute('d', d); t.ln.setAttribute('d', d);
+    }
+  }
+  // pièce cachée derrière une autre : trait en pointillés (3 étiquettes testées par image)
+  const occ = pickable.filter(m => m.visible && !(m.material.transparent && m.material.opacity < 0.5));
+  for (let j = 0; j < 3; j++) {
+    const t = tagList[occI++ % tagList.length]; if (t.el.hidden) continue;
+    _tw.copy(t.p).applyMatrix4(t.m.matrixWorld); const d = camera.position.distanceTo(_tw);
+    ray2.set(camera.position, _tw.sub(camera.position).normalize()); ray2.far = d + 1;
+    const h = ray2.intersectObjects(occ, false)[0], hid = !!h && h.distance < d - 1.5 && own(h.object) !== t.k;
+    if (hid !== t.hid) { t.hid = hid; t.el.classList.toggle('hid', hid); t.ln.classList.toggle('hid', hid); }
+  }
+}
+// vue éclatée : recule la caméra pour que tout tienne à l'écran, et entre les deux colonnes d'étiquettes quand les noms sont affichés
+const _fb = new THREE.Box3(), _fc = [];
+function fitView() {
+  const W = fig.clientWidth, H = fig.clientHeight;
+  let pts;
+  if (tagsOn && tagList.length) pts = tagList.filter(t => t.m.visible).map(t => () => _tv.copy(t.p).applyMatrix4(t.m.matrixWorld));
+  else { _fb.makeEmpty(); for (const m of Object.values(meshes)) if (m.visible) _fb.expandByObject(m);
+    _fc.length = 0; for (let i = 0; i < 8; i++) _fc.push(new THREE.Vector3(i & 1 ? _fb.max.x : _fb.min.x, i & 2 ? _fb.max.y : _fb.min.y, i & 4 ? _fb.max.z : _fb.min.z));
+    pts = _fc.map(c => () => _tv.copy(c)); }
+  const colW = tagsOn ? Math.max(40, ...tagList.map(t => t.el.hidden ? 0 : t.w)) + 28 : 0;
+  const ax = tagsOn ? Math.max(0.25, 1 - 2 * colW / W) : 0.94, ay = tagsOn ? 1 - 2 * 16 / H : 0.9, mg = tagsOn ? 1.12 : 1.0;
+  for (let it = 0; it < 2; it++) {
+    let mx = 0, my = 0;
+    for (const P of pts) { P().project(camera); mx = Math.max(mx, Math.abs(_tv.x)); my = Math.max(my, Math.abs(_tv.y)); }
+    const f = Math.max(mx / ax, my / ay) * mg; if (!(f > 0)) return;
+    camera.position.sub(controls.target).multiplyScalar(f).add(controls.target); camera.updateMatrixWorld();
+  }
+  controls.update();
+}
+const bTags = document.getElementById('bTags');
+let deskWas = null;
+function setDesk(on) { document.getElementById('bDesk').setAttribute('aria-pressed', on); for (const m of Object.values(meshes)) if (own(m).startsWith('deco_')) m.visible = on; }
+function setTags(on) { tagsOn = on; bTags.setAttribute('aria-pressed', on); fig.classList.toggle('tagged', on);
+  if (on) { deskWas = document.getElementById('bDesk').getAttribute('aria-pressed') === 'true'; if (deskWas) setDesk(false); } else if (deskWas) { setDesk(true); deskWas = null; }
+  if (on) { if (!tagList.length) buildTags(); go('tags'); needFit = true; } else if (view === 'tags' && !moved) needFit = true; }
+bTags.addEventListener('click', () => setTags(bTags.getAttribute('aria-pressed') !== 'true'));
 
 // commandes
 let expT = 0, expK = 0;
 function setTilt() { const v = +tiltIn.value; tiltOut.textContent = v + '°'; pivot.rotation.x = THREE.MathUtils.degToRad(-v); document.getElementById('bFold').setAttribute('aria-pressed', v >= 90); }
 tiltIn.addEventListener('input', setTilt);
 const toggle = (b, fn) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fn(on); });
-toggle(document.getElementById('bExp'), on => { expT = on ? 1 : 0; if (reduce) expK = expT; });
+toggle(document.getElementById('bExp'), on => { expT = on ? 1 : 0; if (reduce) expK = expT; bTags.hidden = !on; if (!on && tagsOn) setTags(false);
+  if (on && (!moved || view === 'home')) { go('tags'); needFit = true; } else if (!on && view === 'tags' && !moved) go('home'); });
 toggle(document.getElementById('bShell'), on => { for (const k of ['head_shell','head_plate']) if (meshes[k]) meshes[k].visible = !on;
   for (const k of ['base_body','ear_ra','ear_rb']) if (meshes[k]) { const mt = meshes[k].material; mt.transparent = on; mt.opacity = on ? 0.22 : 1; mt.depthWrite = !on; mt.needsUpdate = true; meshes[k].renderOrder = on ? 2 : 0; }
   go(on ? 'back' : 'home'); });
-toggle(document.getElementById('bScreen'), on => { screen.visible = on; });
+toggle(document.getElementById('bScreen'), on => { screen.visible = on; if (on) { sos.boot(performance.now()); scrDirty = true; } });
 toggle(document.getElementById('bCab'), on => { cabOn = on; setCab(); });
 toggle(document.getElementById('bDesk'), on => { for (const m of Object.values(meshes)) if (own(m).startsWith('deco_')) m.visible = on; });
 let foldA = null;
@@ -1113,7 +1631,7 @@ toggle(document.getElementById('bFold'), on => {
   foldA = requestAnimationFrame(step);
 });
 function setCab() { for (const m of Object.values(meshes)) if (cabOf(own(m))) m.visible = cabOn && expK < 0.02; }
-document.getElementById('bReset').addEventListener('click', () => go(view));
+document.getElementById('bReset').addEventListener('click', () => { if (view === 'screen') { bZoom.setAttribute('aria-pressed', false); go('home'); } else if (expT) { go('tags'); needFit = true; } else go(view === 'tags' ? 'home' : view); });
 
 // sélection d'une pièce
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
@@ -1125,12 +1643,15 @@ renderer.domElement.addEventListener('pointerup', e => {
   ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObjects(pickable.filter(m => m.visible), false)[0];
   if (!hit) { select(null); return; }
-  const k0 = own(hit.object), c = k0 === 'sw_e08' ? 'e08' : k0 === 'head_hub' ? 'hubh' : k0 === 'head_led' ? 'e11' : cabOf(k0);
+  pickKey(own(hit.object));
+});
+function pickKey(k0) {
+  const c = k0 === 'sw_e08' ? 'e08' : k0 === 'head_hub' ? 'hubh' : k0 === 'head_led' ? 'e11' : cabOf(k0);
   if (c && c !== 'conn') { selectCab(c); return; }
   const k = k0 === 'head_cradle' ? 'cradle' : k0 === 'felt_pads' ? 'felt_pads' : /^ear_r[ab]$/.test(k0) ? 'earr' : k0.replace(/^(ear|knob|cap)_[rl]$/, '$1'), p = PARTS.find(q => q.k === k);
   const [t, s] = p ? [p.n, `${p.d} mm · ${p.q} à imprimer`] : (EXTRA[k] || [k, '']);
   select(Object.values(meshes).filter(m => own(m) === k0), t, s, `#parts tr[data-k="${CSS.escape(k)}"]`);
-});
+}
 let selM = [];
 function select(ms, t, s, row) {
   for (const m of selM) m.material.emissive.setHex(m.material.userData.glow ?? 0x000000);
@@ -1153,14 +1674,38 @@ document.querySelector('#cables tbody').addEventListener('click', e => {
   if (e.target.closest('a')) return; const tr = e.target.closest('tr[data-c]'); if (tr) selectCab(tr.dataset.c);
 });
 
-const ro = new ResizeObserver(() => { const w = fig.clientWidth, h = fig.clientHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (!moved) go(view); });
+// écran : application affichée, gros plan, animation à 20 images/s quand la vue est à l'écran
+let scrDirty = true, scrLast = 0, inView = true;
+new IntersectionObserver(es => { inView = es[0].isIntersecting; }).observe(fig);
+for (const btn of document.querySelectorAll('.scr button[data-app]')) btn.addEventListener('click', () => {
+  for (const o of document.querySelectorAll('.scr button[data-app]')) o.setAttribute('aria-pressed', o === btn);
+  sos.setMode(btn.dataset.app); scrDirty = true;
+  if (!screen.visible) document.getElementById('bScreen').click();
+});
+function screenView() {
+  screen.updateMatrixWorld(true); const c = new THREE.Vector3(), q = new THREE.Quaternion(); screen.getWorldPosition(c); screen.getWorldQuaternion(q);
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), d = Math.max(200, 92 / (tv * camera.aspect), 62 / tv);   // écran entier, quel que soit le format
+  VIEWS.screen = {dir: new THREE.Vector3(0, 0, 1).applyQuaternion(q).multiplyScalar(d / fit()), tgt: c};
+}
+const bZoom = document.getElementById('bZoom');
+bZoom.addEventListener('click', () => { const on = view !== 'screen'; bZoom.setAttribute('aria-pressed', on);
+  if (on) { screenView(); go('screen'); } else go('home'); });
+const ro = new ResizeObserver(() => { const w = fig.clientWidth, h = fig.clientHeight; for (const t of tagList) t.w = 0;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (!moved) { if (view === 'screen') screenView(); go(view); if (view === 'tags') needFit = true; } });
 ro.observe(fig);
 renderer.setAnimationLoop(() => {
   if (expK !== expT) { expK += (expT - expK) * 0.12; if (Math.abs(expT - expK) < 0.002) expK = expT;
     for (const m of [...Object.values(meshes), screen]) if (m.userData.exp) m.position.copy(m.userData.base).addScaledVector(m.userData.exp, expK);
-    pivot.position.set(0, 28, 62 + 30*expK); setCab(); }
+    pivot.position.set(0, 28, 62 + 80*expK); setCab(); }
+  const now = performance.now();
+  if (screen.visible && inView && !document.hidden) {
+    if (reduce) { if (scrDirty || now - scrLast > 30000) { { const a = sos.mode === 'auto' ? 'term' : sos.mode; sos.still(now, a, {term: 11, web: 8, code: 12, files: 8, res: 5}[a]); } tex.needsUpdate = true; scrLast = now; scrDirty = false; } }
+    else if (now - scrLast > 50) { sos.draw(now); tex.needsUpdate = true; scrLast = now; }
+  }
   controls.update(); renderer.render(scene, camera);
+  const tv = tagsOn && expK > 0.9; tagsEl.classList.toggle('on', tv);
+  if (needFit && expK > 0.98 && view === 'tags' && !moved) { if (tv) layoutTags(); fitView(); needFit = false; }
+  if (tv) layoutTags();
 });
 }
 </script>
