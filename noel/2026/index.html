@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dad's Christmas List</title>
+<meta name="description" content="Ma liste de Noël 2026 : briques lumineuses, un synthé FM de poche et quelques autres envies.">
+<meta property="og:title" content="The Dad's Christmas List">
+<meta property="og:description" content="Ma liste de Noël 2026 : briques lumineuses, un synthé FM de poche et quelques autres envies.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mcgivrer.github.io/csblog/noel/2026/">
+<meta property="og:image" content="https://mcgivrer.github.io/csblog/noel/2026/img/og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: chaleureux, festif, sans chichi : une liste qu'on parcourt en famille.
+   IDEA: la vitrine d'un magasin de jouets un soir de décembre, chaque boîte avec son étiquette de prix.
+   PICTURE: la grille des vignettes elle-même, photos plein cadre, étiquettes dorées suspendues.
+   COLOUR and TYPE: fond rouge canneberge, cartes blanches, étiquettes or, puces vert sapin ; Lilita One (brique) + Nunito.
+   LAYOUT: titre modeste, filtres, grille fluide ; une colonne sous 600px. */
+:root{color-scheme:light dark;--bg:#5a0f1f;--bg2:#3e0915;--ink:#fff;--soft:#f6d9de;--card:#fff;--cink:#22161a;--muted:#6b5a5f;--gold:#f4c95d;--pine:#1f5a44}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:linear-gradient(180deg,var(--bg) 0,var(--bg2) 100%) fixed;color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px);max-width:1320px;margin:0 auto}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.band{padding-bottom:12px}
+h1{font:400 clamp(40px,7vw,64px)/1.02 "Lilita One",system-ui,sans-serif;margin:0 0 10px;text-wrap:balance;letter-spacing:.5px}
+.lead{margin:0;max-width:62ch;color:var(--soft);font-size:17px}
+.lead b{color:var(--ink)}
+.note{margin-top:10px;font-size:16px;padding-left:12px;border-left:3px solid var(--gold)}
+.tools{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-top:26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:700 15px/1 Nunito,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid rgba(255,255,255,.35);background:transparent;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:hover{border-color:var(--ink)}
+.sort{display:flex;align-items:center;gap:8px;color:var(--soft);font-size:15px}
+.sort select{font:600 16px Nunito,sans-serif;min-height:44px;padding:0 12px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:var(--bg2);color:var(--ink)}
+</style>
+<header class="band">
+  <h1 lang="en">The Dad's Christmas List</h1>
+  <p class="lead">Des briques à monter puis à exposer, un <b>synthé FM</b> de poche et quelques autres envies. Clique sur une image pour ouvrir la fiche du produit.</p>
+  <div class="tools">
+    <div class="chips" role="group" aria-label="Filtrer par rubrique">
+      <button class="chip" data-f="all" aria-pressed="true">Tout <span id="n-all"></span></button>
+      <button class="chip" data-f="bricks" aria-pressed="false">Lego like</button>
+      <button class="chip" data-f="synth" aria-pressed="false">Synthé</button>
+      <button class="chip" data-f="other" aria-pressed="false">Autres</button>
+    </div>
+    <label class="sort">Trier
+      <select id="sort">
+        <option value="list">Ordre de la liste</option>
+        <option value="asc">Prix croissant</option>
+        <option value="desc">Prix décroissant</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<style>
+main.band{padding-top:18px}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:clamp(18px,2.4vw,28px)}
+.card{background:var(--card);color:var(--cink);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 0 rgba(255,255,255,.08),0 18px 40px -18px rgba(0,0,0,.55);transition:transform .25s ease,box-shadow .25s ease}
+.card:hover{transform:translateY(-4px);box-shadow:0 26px 50px -18px rgba(0,0,0,.7)}
+.media{position:relative;display:block;aspect-ratio:4/3;background:#0b0b0d;overflow:hidden;text-decoration:none}
+.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.card:hover .media img{transform:scale(1.04)}
+.ph{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:#fff;font:400 26px/1.1 "Lilita One",sans-serif;text-wrap:balance;text-shadow:0 2px 10px rgba(0,0,0,.55);
+  background:radial-gradient(circle,rgba(255,255,255,.22) 0 8px,rgba(0,0,0,.18) 9px 10px,transparent 11px) 0 0/30px 30px,var(--tone)}
+.noimg .ph{display:grid}.noimg img{display:none}
+.tag{position:absolute;top:14px;right:14px;background:var(--gold);color:#3a2a00;font:800 16px/1 Nunito,sans-serif;padding:9px 12px 9px 22px;border-radius:4px 8px 8px 4px;white-space:nowrap;box-shadow:0 6px 14px -6px rgba(0,0,0,.6);clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%)}
+.tag::before{content:"";position:absolute;left:9px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)}
+.open{position:absolute;left:14px;bottom:14px;background:rgba(0,0,0,.62);color:#fff;font:700 14px/1 Nunito,sans-serif;padding:9px 12px;border-radius:999px;opacity:0;transform:translateY(6px);transition:.25s ease}
+.media:hover .open,.media:focus-visible .open{opacity:1;transform:none}
+@media (hover:none){.open{opacity:1;transform:none}}
+.body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:10px;flex:1}
+.uni{align-self:flex-start;font:800 13px/1 Nunito,sans-serif;color:#fff;background:var(--pine);padding:6px 10px;border-radius:999px}
+.uni.city{background:#2f4a7a}
+.uni.synth{background:#9a4a00}
+.media.contain img{object-fit:contain;padding:10px}
+.uni.lego{background:#b8231b}
+.uni.other{background:#4b5563}
+.art{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.art.film{background:radial-gradient(120% 90% at 50% 45%,#4a3320 0,#140e0a 72%)}
+.art.film::before,.art.film::after{content:"";position:absolute;left:0;right:0;height:24px;background:repeating-linear-gradient(90deg,#efe2c9 0 12px,transparent 12px 26px) 0 50%/100% 9px no-repeat,#0b0806}
+.art.film::before{top:0}.art.film::after{bottom:0}
+.f-t{display:block;font:400 clamp(32px,4.2vw,44px)/1 "Lilita One",sans-serif;color:#f6ead3;text-shadow:0 0 24px rgba(255,190,110,.35)}
+.f-s{display:block;margin-top:10px;font:700 14px/1.2 Nunito,sans-serif;color:#d7bb92}
+.art.book{background:#cbc5b8;place-items:stretch;padding:16px 16px 58px}
+.facade{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.facade i{background:#5e5a53;border-left:7px solid var(--c);box-shadow:inset 0 -5px 0 #a9a397}
+.b-t{position:absolute;left:0;right:0;bottom:0;background:#1f1f1f;color:#f2efe9;font:400 20px/1.1 "Lilita One",sans-serif;padding:12px 16px;text-align:left}
+.card h2{margin:0;font:400 24px/1.1 "Lilita One",sans-serif;letter-spacing:.3px}
+.card h2 a{text-decoration:none}.card h2 a:hover{text-decoration:underline;text-underline-offset:3px}
+.desc{margin:0;color:var(--muted);font-size:16px}
+.facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.facts li{font:600 14px/1 Nunito,sans-serif;background:#f4eef0;color:#4a3a3f;padding:7px 10px;border-radius:8px;white-space:nowrap}
+.acts{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px}
+.go,.resa{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 14px;border-radius:12px;font:800 15px Nunito,sans-serif;text-decoration:none;white-space:nowrap}
+.go{background:var(--bg);color:#fff}
+.go:hover{background:var(--bg2)}
+.resa{flex-grow:0;border:2px solid var(--bg);color:var(--bg)}
+.resa:hover{background:#fbeef1}
+.empty{color:var(--soft);padding:24px 0}
+</style>
+<main class="band">
+  <ul class="grid" id="grid" aria-live="polite"></ul>
+</main>
+
+<style>
+footer.band{padding-top:8px;color:var(--soft);font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+</style>
+<footer class="band">
+  <p><a href="../../">← Retour au blog</a></p>
+  <p id="total"></p>
+  <p>Prix Lumibricks relevés le 5 décembre 2026 sur la boutique française ; ils peuvent changer d'ici l'achat. Les autres prix sont à voir sur Amazon. Photos : Lumibricks, LEGO, M-VAVE, Samsonite et Elgato ; vignettes dessinées pour le film et le livre.</p>
+</footer>
+
+<script>
+{
+const ITEMS = [
+  {id:"luv", cat:"bricks", uni:"br", name:"Le Spinner de Luv", sub:"Blade Runner 2049",
+   desc:"La voiture volante de Luv et sa figurine, pour rejouer la poursuite du film.",
+   facts:["370 pièces","7 points lumineux","19,2 × 8,4 × 4,9 cm"], price:45, tone:"#2b3a55",
+   url:"https://www.lumibricks.com/fr/collections/enjoy-the-build-under-1-000-pieces/products/luv-s-spinner-23008",
+   img:"https://www.lumibricks.com/cdn/shop/files/6829be9c976086cdf9509a06ae0629d8_d2ae3509-e244-40fb-975d-4fab92cf1ca5.webp?v=1796125845&width=720"},
+  {id:"k", cat:"bricks", uni:"br", name:"Le Spinner de K", sub:"Blade Runner 2049",
+   desc:"Le Spinner de l'officier K, avec sa figurine, sous licence officielle.",
+   facts:["410 pièces","8 LED","18,8 × 9,5 × 6,8 cm"], price:47, tone:"#3b3f46",
+   url:"https://www.lumibricks.com/fr/collections/enjoy-the-build-under-1-000-pieces/products/k-s-spinner-23001",
+   img:"https://www.lumibricks.com/cdn/shop/files/3_a4678f36-1a42-420d-b854-781d5e9e2f7d.webp?v=1784536444&width=720"},
+  {id:"farm", cat:"bricks", uni:"br", name:"La ferme à protéines", sub:"Blade Runner 2049",
+   desc:"Les quartiers de la Protein Farm, la grande pièce de la collection, avec intérieurs détaillés.",
+   facts:["2 300+ pièces","LED intégrées","38 × 26 × 17 cm"], price:155, tone:"#6b5a3c",
+   url:"https://www.lumibricks.com/fr/collections/blade-runner-2049/products/protein-farm-living-quarters-23002",
+   img:"https://www.lumibricks.com/cdn/shop/files/5_f30fda35-a693-45ab-961a-b0bf14e06301.webp?v=1790228104&width=720"},
+  {id:"bus", cat:"bricks", uni:"city", name:"L'arrêt de bus graffiti", sub:"Scène de ville",
+   desc:"Un abribus couvert de graffitis, avec son mobilier urbain et son éclairage.",
+   facts:["514 pièces","LED","19,3 × 16,3 × 11,9 cm"], price:48, tone:"#7a3b5c",
+   url:"https://www.lumibricks.com/fr/collections/enjoy-the-build-under-1-000-pieces/products/graffiti-bus-stop-514pcs",
+   img:"https://www.lumibricks.com/cdn/shop/files/23_add933c0-d48d-47da-8624-c65182b9f795.jpg?v=1788508818&width=720"},
+  {id:"bodega", cat:"bricks", uni:"city", name:"The Bodega 26", sub:"Scène de ville",
+   desc:"Une épicerie de quartier new-yorkaise, pleine de petits détails imprimés.",
+   facts:["618 pièces","3 LED","19,5 × 13 × 14 cm"], price:49, tone:"#8a4b2a",
+   url:"https://www.lumibricks.com/fr/collections/enjoy-the-build-under-1-000-pieces/products/the-bodega-26-19017",
+   img:"https://www.lumibricks.com/cdn/shop/files/6829be9c976086cdf9509a06ae0629d8_aaf29563-3423-463a-aebb-dfa1505cd639.webp?v=1787709401&width=720"},
+  {id:"kiosque", cat:"bricks", uni:"city", name:"Le kiosque à journaux", sub:"Scène de ville",
+   desc:"Un kiosque à l'européenne au dôme vert foncé, avec une figurine (marque Funwhole).",
+   facts:["556 pièces","LED","21 × 20 × 8 cm"], price:39, tone:"#24584a",
+   url:"https://www.lumibricks.com/fr/collections/enjoy-the-build-under-1-000-pieces/products/newsstand",
+   img:"https://www.lumibricks.com/cdn/shop/files/2_943c55a5-da97-4bd2-ba76-ca6cba9e3a7f.webp?v=1789031954&width=720"},
+  {id:"lego", cat:"bricks", uni:"lego", name:"Le vaisseau XL-15 de Buzz l'Éclair", sub:"LEGO · Disney Pixar", shop:"Amazon",
+   desc:"Le vaisseau du film Buzz l'Éclair, avec cockpit qui s'ouvre et pile à combustible amovible. Set retiré du catalogue LEGO.",
+   facts:["LEGO 76832","497 pièces","3 minifigurines + Sox","Dès 8 ans"], price:null, tone:"#2b5ea7",
+   fit:"contain", bg:"#ffffff",
+   url:"https://www.amazon.fr/dp/B09BNZ4YQJ",
+   img:"https://www.lego.com/cdn/cs/set/assets/blt12a51a3eee06e42d/76832.png?fit=bounds&format=jpg&quality=85&width=800&height=800&dpr=1"},
+  {id:"synthe", cat:"synth", uni:"synth", name:"Le synthé FM M-VAVE FM-1", sub:"Synthétiseur", shop:"Amazon",
+   desc:"Un synthé FM de poche dans l'esprit du Yamaha DX7, avec clavier 27 touches en silicone et haut-parleur intégré.",
+   facts:["6 opérateurs, 32 algorithmes","128 sons","Batterie ~12 h","MIDI USB et Bluetooth"], price:null, tone:"#3a3a3a",
+   fit:"contain", bg:"#ff9403",
+   url:"https://www.amazon.fr/dp/B0HHFCL93K",
+   img:"https://www.synthtopia.com/wp-content/uploads/2026/07/m-vave-fm-1-1.jpg"},
+  {id:"sac", cat:"other", uni:"other", name:"Le sac à dos Samsonite Ongoing", sub:"Sac à dos", shop:"Amazon",
+   desc:"Un sac à dos pour ordinateur 14,1 pouces, en nylon recyclé, coloris vert olive.",
+   facts:["PC 14,1 pouces","14,5 L","37,5 cm de haut","0,7 kg"], price:null, tone:"#5d6b4a",
+   fit:"contain", bg:"#ffffff",
+   url:"https://www.amazon.fr/Samsonite-Ongoing-Rucksack-ordinateur-portable/dp/B0CMTZ1ZZ4",
+   img:"https://eu.wardow.com/cdn/shop/files/5400520183033_G01_0cbfee07-2ed4-472c-ab9b-df312ae64ba7.jpg?v=1768924223&width=800"},
+  {id:"visitor", cat:"other", uni:"other", name:"The Visitor", sub:"Film", shop:"Amazon", art:"film",
+   desc:"Le film de Thomas McCarthy : un professeur veuf trouve un jeune couple installé dans son appartement new-yorkais, et la musique les rapproche.",
+   facts:["2008","Thomas McCarthy","Richard Jenkins","Haaz Sleiman"], price:null, tone:"#2a1d14",
+   url:"https://www.amazon.fr/dp/B001DXDPKA"},
+  {id:"streamdeck", cat:"other", uni:"other", name:"L'Elgato Stream Deck MK.2", sub:"Bureau et streaming", shop:"Amazon",
+   desc:"Un pavé de 15 touches à écran LCD personnalisables pour lancer d'un geste des actions dans OBS, Twitch, YouTube ou n'importe quelle appli.",
+   facts:["15 touches LCD","Mac et PC","USB-C","11,8 × 8,4 cm"], price:null, tone:"#1d1d24",
+   fit:"contain", bg:"#ffffff",
+   url:"https://www.amazon.fr/dp/B09738CV2G",
+   img:"https://image.coolblue.nl/max/700xauto/products/1842183"},
+  {id:"corbu", cat:"other", uni:"other", name:"Le Corbusier, cinq unités d'habitation", sub:"Livre", shop:"Amazon", art:"book",
+   desc:"L'histoire des cinq unités d'habitation construites par Le Corbusier, à Marseille, Rezé, Berlin, Briey et Firminy.",
+   facts:["Vincent Bertaud du Chazaud","Manuel Bougot","Paru en 2022"], price:null, tone:"#8d877c",
+   url:"https://www.amazon.fr/dp/2281145786"}
+];
+
+const LOCAL_IMG = true; // true : photos servies avec la page (img/<id>.webp)
+const photo = it => LOCAL_IMG ? `img/${it.id}.webp` : it.img;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => n.toLocaleString("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+const grid = document.getElementById("grid");
+const sortSel = document.getElementById("sort");
+let filter = "all";
+
+const FACADE = ["#c8372d","#e8b528","#2f5e9e","#4f7d4a"];
+function art(it){
+  if (it.art === "film") return `<div class="art film" aria-hidden="true"><div><span class="f-t">${esc(it.name)}</span><span class="f-s">${esc(it.facts[1])} · ${esc(it.facts[0])}</span></div></div>`;
+  let cells = "";
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 8; c++) {
+    const k = (r * 3 + c * 5) % 7;
+    cells += `<i style="--c:${k < 4 ? FACADE[k] : "#d8d2c6"}"></i>`;
+  }
+  return `<div class="art book" aria-hidden="true"><div class="facade">${cells}</div><span class="b-t">Cinq unités d'habitation</span></div>`;
+}
+
+function card(it){
+  const u = esc(it.url);
+  const shop = it.shop || "Lumibricks";
+  return `<li class="card" style="--tone:${esc(it.tone)}">
+    <a class="media${it.fit === "contain" ? " contain" : ""}" href="${u}" target="_blank" rel="noopener" aria-label="Ouvrir la fiche : ${esc(it.name)}"${it.bg ? ` style="background:${esc(it.bg)}"` : ""}>
+      ${it.art ? art(it) : `<img src="${esc(photo(it))}" alt="${esc(it.name)} — ${esc(it.sub)}" loading="lazy" referrerpolicy="no-referrer">`}
+      <span class="ph" aria-hidden="true">${esc(it.name)}</span>
+      <span class="tag">${it.price == null ? `Prix sur ${esc(shop)}` : money(it.price)}</span>
+      <span class="open" aria-hidden="true">Voir le site ↗</span>
+    </a>
+    <div class="body">
+      <span class="uni ${it.uni === "br" ? "" : esc(it.uni)}">${esc(it.sub)}</span>
+      <h2><a href="${u}" target="_blank" rel="noopener">${esc(it.name)}</a></h2>
+      <p class="desc">${esc(it.desc)}</p>
+      <ul class="facts">${it.facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+      <div class="acts">
+        <a class="go" href="${u}" target="_blank" rel="noopener">Voir sur ${esc(shop)} ↗</a>
+      </div>
+    </div>
+  </li>`;
+}
+
+function render(){
+  let list = ITEMS.filter(it => filter === "all" || it.cat === filter);
+  const P = it => it.price == null ? null : it.price;
+  if (sortSel.value === "asc") list = [...list].sort((a,b) => (P(a) ?? Infinity) - (P(b) ?? Infinity));
+  if (sortSel.value === "desc") list = [...list].sort((a,b) => (P(b) ?? -Infinity) - (P(a) ?? -Infinity));
+  grid.innerHTML = list.length ? list.map(card).join("") : `<li class="empty">Aucune idée dans cette catégorie.</li>`;
+  grid.querySelectorAll(".media img").forEach(img => {
+    const fail = () => img.closest(".media").classList.add("noimg");
+    if (img.complete && img.naturalWidth === 0) fail(); else img.addEventListener("error", fail);
+  });
+  const priced = list.filter(it => it.price != null).map(it => it.price);
+  const unpriced = list.length - priced.length;
+  const pl = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
+  let t = `${pl(list.length, "idée")} affichée${list.length > 1 ? "s" : ""}`;
+  if (priced.length > 1) t += `, de ${money(Math.min(...priced))} à ${money(Math.max(...priced))} — ${money(priced.reduce((s,p) => s + p, 0))} pour les prix connus`;
+  else if (priced.length === 1) t += `, ${money(priced[0])}`;
+  if (unpriced) t += ` (${unpriced} prix à voir sur Amazon)`;
+  document.getElementById("total").textContent = t + ".";
+}
+
+document.getElementById("n-all").textContent = `(${ITEMS.length})`;
+document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
+  filter = b.dataset.f;
+  document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  render();
+}));
+sortSel.addEventListener("change", render);
+render();
+}
+</script>
+</body>
+</html>
