@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Dad's Christmas List</title>
-<meta name="description" content="Ma liste de Noël 2026 : briques lumineuses, un synthé FM de poche et quelques autres envies.">
+<meta name="description" content="Ma liste de Noël 2026 : briques lumineuses, un synthé FM de poche, un jeu vidéo et quelques autres envies.">
 <meta property="og:title" content="The Dad's Christmas List">
-<meta property="og:description" content="Ma liste de Noël 2026 : briques lumineuses, un synthé FM de poche et quelques autres envies.">
+<meta property="og:description" content="Ma liste de Noël 2026 : briques lumineuses, un synthé FM de poche, un jeu vidéo et quelques autres envies.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mcgivrer.github.io/csblog/noel/2026/">
 <meta property="og:image" content="https://mcgivrer.github.io/csblog/noel/2026/img/og.jpg">
@@ -47,12 +47,13 @@ h1{font:400 clamp(40px,7vw,64px)/1.02 "Lilita One",system-ui,sans-serif;margin:0
 </style>
 <header class="band">
   <h1 lang="en">The Dad's Christmas List</h1>
-  <p class="lead">Des briques à monter puis à exposer, un <b>synthé FM</b> de poche et quelques autres envies. Clique sur une image pour ouvrir la fiche du produit.</p>
+  <p class="lead">Des briques à monter puis à exposer, un <b>synthé FM</b> de poche, un jeu vidéo et quelques autres envies. Clique sur une image pour ouvrir la fiche du produit.</p>
   <div class="tools">
     <div class="chips" role="group" aria-label="Filtrer par rubrique">
       <button class="chip" data-f="all" aria-pressed="true">Tout <span id="n-all"></span></button>
       <button class="chip" data-f="bricks" aria-pressed="false">Lego like</button>
       <button class="chip" data-f="synth" aria-pressed="false">Synthé</button>
+      <button class="chip" data-f="games" aria-pressed="false">Jeux vidéo</button>
       <button class="chip" data-f="other" aria-pressed="false">Autres</button>
     </div>
     <label class="sort">Trier
@@ -88,6 +89,9 @@ main.band{padding-top:18px}
 .media.contain img{object-fit:contain;padding:10px}
 .uni.lego{background:#b8231b}
 .uni.other{background:#4b5563}
+.uni.games{background:#3b3f9e}
+.art.game{background:radial-gradient(circle at 15% 24%,#f2b85a 0 24px,rgba(242,184,90,.25) 25px 28px,transparent 29px),radial-gradient(circle at 86% 70%,#7fd0c4 0 12px,transparent 13px),radial-gradient(1.6px 1.6px at 22% 20%,#fff 50%,transparent 52%) 0 0/60px 52px,radial-gradient(1.2px 1.2px at 70% 64%,#cfd6ff 50%,transparent 52%) 0 0/44px 38px,radial-gradient(120% 100% at 30% 15%,#2c3a8f 0,#0b1030 70%);padding-bottom:44px}
+.art.game .pad{width:min(70%,260px);height:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
 .art{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
 .art.film{background:radial-gradient(120% 90% at 50% 45%,#4a3320 0,#140e0a 72%)}
 .art.film::before,.art.film::after{content:"";position:absolute;left:0;right:0;height:24px;background:repeating-linear-gradient(90deg,#efe2c9 0 12px,transparent 12px 26px) 0 50%/100% 9px no-repeat,#0b0806}
@@ -122,7 +126,7 @@ footer p{margin:0 0 6px;max-width:80ch}
 <footer class="band">
   <p><a href="../../">← Retour au blog</a></p>
   <p id="total"></p>
-  <p>Prix Lumibricks relevés le 5 décembre 2026 sur la boutique française ; ils peuvent changer d'ici l'achat. Les autres prix sont à voir sur Amazon. Photos : Lumibricks, LEGO, M-VAVE, Samsonite et Elgato ; vignettes dessinées pour le film et le livre.</p>
+  <p>Prix Lumibricks relevés le 5 décembre 2026 sur la boutique française ; ils peuvent changer d'ici l'achat. Les autres prix sont à voir sur Amazon. Photos : Lumibricks, LEGO, M-VAVE, Samsonite et Elgato ; vignettes dessinées pour le jeu, le film et le livre.</p>
 </footer>
 
 <script>
@@ -170,6 +174,10 @@ const ITEMS = [
    fit:"contain", bg:"#ff9403",
    url:"https://www.amazon.fr/dp/B0HHFCL93K",
    img:"https://www.synthtopia.com/wp-content/uploads/2026/07/m-vave-fm-1-1.jpg"},
+  {id:"galaxy", cat:"games", uni:"games", name:"Super Mario Galaxy + Super Mario Galaxy 2", sub:"Jeu vidéo · Switch", shop:"Amazon", art:"game",
+   desc:"Les deux aventures spatiales de Mario parues sur Wii, remasterisées pour la Switch : meilleure résolution, chapitres de livre d'histoires en plus et nouveau mode assistance.",
+   facts:["2 jeux en 1","Switch et Switch 2","Mode assistance","Sorti en 2025"], price:null, tone:"#1a2350",
+   url:"https://www.amazon.fr/dp/B0FR9GWLWN?th=1"},
   {id:"sac", cat:"other", uni:"other", name:"Le sac à dos Samsonite Ongoing", sub:"Sac à dos", shop:"Amazon",
    desc:"Un sac à dos pour ordinateur 14,1 pouces, en nylon recyclé, coloris vert olive.",
    facts:["PC 14,1 pouces","14,5 L","37,5 cm de haut","0,7 kg"], price:null, tone:"#5d6b4a",
@@ -202,6 +210,7 @@ let filter = "all";
 
 const FACADE = ["#c8372d","#e8b528","#2f5e9e","#4f7d4a"];
 function art(it){
+  if (it.art === "game") return `<div class="art game" aria-hidden="true"><svg class="pad" viewBox="0 0 220 120"><path d="M58 30h104c22 0 36 18 40 44 4 26-8 38-22 38-12 0-20-10-28-20H68c-8 10-16 20-28 20-14 0-26-12-22-38 4-26 18-44 40-44z" fill="#e9ecff"/><rect x="48" y="54" width="34" height="11" rx="3" fill="#2a2f5a"/><rect x="59.5" y="42.5" width="11" height="34" rx="3" fill="#2a2f5a"/><circle cx="160" cy="46" r="7" fill="#e05252"/><circle cx="176" cy="60" r="7" fill="#3f8fe0"/><circle cx="144" cy="60" r="7" fill="#f0b93a"/><circle cx="160" cy="74" r="7" fill="#4caf6a"/><rect x="98" y="50" width="10" height="5" rx="2.5" fill="#9aa0c8"/><rect x="112" y="50" width="10" height="5" rx="2.5" fill="#9aa0c8"/></svg><span class="b-t">Jeu vidéo · Nintendo Switch</span></div>`;
   if (it.art === "film") return `<div class="art film" aria-hidden="true"><div><span class="f-t">${esc(it.name)}</span><span class="f-s">${esc(it.facts[1])} · ${esc(it.facts[0])}</span></div></div>`;
   let cells = "";
   for (let r = 0; r < 5; r++) for (let c = 0; c < 8; c++) {
