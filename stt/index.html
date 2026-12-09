@@ -325,7 +325,10 @@
 /* Lanceur STT — fond animé : des étoiles à trois profondeurs qui dérivent et scintillent, deux nébuleuses (bruit fractal
    teinté aux couleurs du jeu) qui se croisent lentement, une étoile filante de temps en temps. Dessiné en 2D sur un canvas
    fixe derrière la page, sans dépendance ni ressource externe (marche hors ligne). Une seule image fixe quand l'utilisateur
-   demande moins d'animations (prefers-reduced-motion) ; arrêt quand l'onglet est caché. */
+   demande moins d'animations (prefers-reduced-motion) ; arrêt quand l'onglet est caché.
+   Pilotage : la souris dirige le vol (on file vers le pointeur, d'autant plus vite qu'il est loin du centre ; un geste vif
+   donne une poussée) et la parallaxe des couches suit le pointeur ; 2,5 s sans mouvement, un pilote automatique reprend
+   doucement la main et suit une trajectoire sinueuse dans l'univers (cap et vitesse qui varient lentement). */
 (function () {
   'use strict';
   const toile = document.getElementById('fond');
@@ -387,7 +390,28 @@
   ];
 
   let filante = null, prochaine = 4;
-  let px = 0, py = 0, cx = 0, cy = 0;         // parallaxe de la souris, lissée
+  let px = 0, py = 0, cx = 0, cy = 0;         // pointeur (−0,5…0,5) et parallaxe lissée
+  /* vol : position de la caméra (px, à la profondeur 1), vitesse lissée, poussée d'un geste vif, part de la souris (0 : pilote auto) */
+  let camX = 0, camY = 0, vX = 16, vY = 0, poX = 0, poY = 0, main = 0, bouge = -1e9, tPrec = null;
+  const REPOS = 2.5;                         // secondes sans mouvement avant que le pilote automatique reprenne la main
+  function vol(t) {
+    const dt = tPrec === null ? 1 / 30 : Math.min(0.1, Math.max(0, t - tPrec)); tPrec = t;
+    const actif = performance.now() / 1000 - bouge < REPOS;
+    main += ((actif ? 1 : 0) - main) * Math.min(1, dt * (actif ? 5 : 0.5));     // prise de main rapide, rendue lentement
+    /* pilote automatique : un cap qui serpente (deux sinus lents) et une vitesse qui respire */
+    const cap = 0.55 * Math.sin(t * 0.043) + 0.4 * Math.sin(t * 0.017 + 2) + 0.25 * Math.sin(t * 0.0071 + 4);
+    const va = 17 * (1 + 0.45 * Math.sin(t * 0.029 + 1));
+    const ax = Math.cos(cap) * va, ay = Math.sin(cap) * va * 0.75;
+    /* souris : on file vers le pointeur, jusqu'à 95 px/s au bord ; au centre, on dérive à peine */
+    const mx = px * 190, my = py * 190;
+    const cibleX = ax + (mx - ax) * main + poX, cibleY = ay + (my - ay) * main + poY;
+    vX += (cibleX - vX) * Math.min(1, dt * 3); vY += (cibleY - vY) * Math.min(1, dt * 3);
+    poX *= Math.exp(-dt * 2.2); poY *= Math.exp(-dt * 2.2);
+    camX += vX * dt; camY += vY * dt;
+    /* parallaxe : suit le pointeur ; en pilote auto, elle se penche dans les virages */
+    const qx = px * main + (1 - main) * (0.3 * Math.sin(t * 0.06) + vX / 160 - 0.1), qy = py * main + (1 - main) * (0.25 * Math.sin(t * 0.045 + 1) + vY / 160);
+    cx += (qx - cx) * Math.min(1, dt * 6); cy += (qy - cy) * Math.min(1, dt * 6);
+  }
   function dimensions() {
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     L = innerWidth; H = innerHeight;
@@ -398,25 +422,29 @@
 
   function image(t) {
     g.clearRect(0, 0, L, H); gb.clearRect(0, 0, L, H);
-    cx += (px - cx) * 0.04; cy += (py - cy) * 0.04;
+    vol(t);
     gb.globalCompositeOperation = 'screen';
     for (const n of nebuleuses) {
       const s = Math.max(L, H) * n.taille, ox = Math.sin(t * n.vx * 6.283 + n.x * 9) * L * 0.08, oy = Math.cos(t * n.vy * 6.283 + n.y * 9) * H * 0.07;
       gb.save();
-      gb.translate(n.x * L + ox + cx * 14, n.y * H + oy + cy * 14); gb.rotate(t * n.rot);
+      gb.translate(n.x * L + ox + cx * 40, n.y * H + oy + cy * 40); gb.rotate(t * n.rot);
       gb.globalAlpha = n.alpha * (0.88 + 0.12 * Math.sin(t * 0.25 + n.x * 5));
       gb.drawImage(n.img, -s / 2, -s / 2, s, s);
       gb.restore();
     }
     g.drawImage(bas, 0, 0, L, H);
+    const vit = Math.hypot(vX, vY);
     for (const c of couches) {
-      const dec = (t * c.vitesse) / L;
+      const k = c.vitesse / 13, dx = camX * k / L, dy = camY * k / H;      // les couches proches défilent plus vite
+      const tr = vit > 28 && c.prof >= 0.5 ? Math.min(0.5, (vit - 28) / 260) * k : 0;   // vol rapide : les étoiles proches filent en traits
       for (const e of c.liste) {
-        let x = (e.x - dec) % 1; if (x < 0) x += 1;
-        const X = x * L + cx * 22 * c.prof, Y = e.y * H + cy * 22 * c.prof;
+        let x = (e.x - dx) % 1; if (x < 0) x += 1;
+        let y = (e.y - dy) % 1; if (y < 0) y += 1;
+        const X = x * L - cx * 90 * c.prof, Y = y * H - cy * 90 * c.prof;
         const sc = 0.65 + 0.35 * Math.sin(t * e.f + e.p);
         g.fillStyle = 'rgba(' + e.c + ',' + (c.alpha * sc).toFixed(3) + ')';
         g.beginPath(); g.arc(X, Y, e.r, 0, 6.283); g.fill();
+        if (tr) { g.strokeStyle = g.fillStyle; g.lineWidth = e.r * 1.4; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + vX * tr, Y + vY * tr); g.stroke(); }
         if (c.halo && sc > 0.8) { g.fillStyle = 'rgba(' + e.c + ',' + (0.12 * sc).toFixed(3) + ')'; g.beginPath(); g.arc(X, Y, e.r * 4, 0, 6.283); g.fill(); }
       }
     }
@@ -471,7 +499,13 @@
   dimensions();
   addEventListener('resize', () => { dimensions(); if (reduit) image(8); });
   if (reduit) { image(8); toile.classList.add('pret'); return; }      // une image fixe
-  if (!tactile) addEventListener('pointermove', e => { px = e.clientX / L - 0.5; py = e.clientY / H - 0.5; }, { passive: true });
+  if (!tactile) addEventListener('pointermove', e => {
+    const nx = e.clientX / L - 0.5, ny = e.clientY / H - 0.5, maint = performance.now() / 1000;
+    if (maint - bouge < 0.2) { poX += (nx - px) * 900; poY += (ny - py) * 900; }      // geste vif : une poussée dans son sens
+    const lim = 120; poX = Math.max(-lim, Math.min(lim, poX)); poY = Math.max(-lim, Math.min(lim, poY));
+    px = nx; py = ny; bouge = maint;
+  }, { passive: true });
+  addEventListener('pointerout', e => { if (!e.relatedTarget) bouge = -1e9; }, { passive: true });     // la souris quitte la fenêtre : pilote auto
   let t0 = null, vu = true;
   document.addEventListener('visibilitychange', () => { vu = !document.hidden; if (vu) { t0 = null; requestAnimationFrame(boucle); } });
   let dernier = 0;
