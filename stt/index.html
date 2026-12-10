@@ -257,6 +257,9 @@
   .pied .liens a{ color:var(--cyan); }
   /* ── installer une démo : une fenêtre du jeu, sous la galerie ── */
   .tuile-installable{ margin-left:auto; color:var(--cyan); }
+  /* le jeu en alpha : bandeau rouge-ambre et avertissement dans la fenêtre de détail */
+  .tuile-alpha .tuile-installable { color: #ff7a59; font-weight: 700; }
+  .panneau-alerte { margin: .1rem 0 .55rem; padding: .4rem .6rem; border-left: 3px solid #ff7a59; background: rgba(255,122,89,.12); color: #ffd2c4; font-size: .86rem; line-height: 1.35; }
   .installer{ margin:2rem var(--marge) 0; padding:1rem 1.15rem 1.05rem; max-width:52rem; border:1px solid var(--trait);
     background:var(--coins), linear-gradient(180deg, rgba(94, 234, 212, .05), transparent 60%), var(--tuile-fond); }
   .installer h2{ margin:0 0 .5rem; font:700 1rem/1.2 var(--mono); color:var(--ambre); }
@@ -297,7 +300,7 @@
 </main>
 
 <footer class="pied">
-  <p class="liens"><span data-i18n="foot">Pages lourdes (1 à 11 Mo) : un navigateur récent avec WebGL 2 est nécessaire.</span></p>
+  <p class="liens"><span data-i18n="foot">Pages lourdes (1 à 13 Mo) : un navigateur récent avec WebGL 2 est nécessaire.</span></p>
   <p class="liens"><a href="../" data-i18n="back">retour au blog</a></p>
   <p class="credit">© 2026 Frédéric Delorme – McG Games Interactive</p>
 </footer>
@@ -313,6 +316,7 @@
     <div class="panneau">
       <p class="panneau-genre"></p>
       <h2 class="panneau-nom"></h2>
+      <p class="panneau-alerte" hidden></p>
       <p class="panneau-resume"></p>
       <ul class="panneau-infos"></ul>
       <p class="tuile-taille"></p>
@@ -538,11 +542,13 @@ const T = {
   "sombre": "Sombre",
   "systeme": "Système",
   "galerie": "Les démos",
+  "jeu": "Jeu",
+  "alpha": "Alpha",
   "demo": "Démo",
   "pres": "Présentation",
   "open": "Ouvrir",
   "size": "Taille : {s}",
-  "foot": "Pages lourdes (1 à 11 Mo) : un navigateur récent avec WebGL 2 est nécessaire.",
+  "foot": "Pages lourdes (1 à 13 Mo) : un navigateur récent avec WebGL 2 est nécessaire.",
   "back": "retour au blog",
   "openName": "Ouvrir {n}",
   "instB": "installable",
@@ -554,6 +560,7 @@ const T = {
   "inst4": "<b>Mac</b> (Safari) : menu Fichier › « Ajouter au Dock ».",
   "infosOn": "Infos sur {n}",
   "sizes": {
+   "jeu": "12,7 Mo",
    "ode": "12 Mo",
    "pres": "11,2 Mo",
    "cyber": "3,4 Mo",
@@ -561,6 +568,16 @@ const T = {
    "ue": "2,7 Mo"
   },
   "p": {
+   "jeu": {
+    "nom": "Space Travel & Transport",
+    "alerte": "Version alpha : cette version ne représente en rien la version définitive du jeu.",
+    "resume": "Le jeu en cours de développement : un cargo dans un univers à l'échelle réelle, des livraisons d'étoile en étoile, une flotte et des équipages à gérer.",
+    "infos": [
+     "Version 2.30.0 (alpha)",
+     "Partie libre ou campagne",
+     "Aide : touche H"
+    ]
+   },
    "ode": {
     "nom": "Observation des étoiles",
     "resume": "Une caméra automatique visite l'univers : systèmes, vaisseaux, trous noirs, comètes, combats, plongée vers une planète.",
@@ -619,11 +636,13 @@ const T = {
   "sombre": "Dark",
   "systeme": "System",
   "galerie": "The demos",
+  "jeu": "Game",
+  "alpha": "Alpha",
   "demo": "Demo",
   "pres": "Presentation",
   "open": "Open",
   "size": "Size: {s}",
-  "foot": "Heavy pages (1 to 11 MB): a recent browser with WebGL 2 is required.",
+  "foot": "Heavy pages (1 to 13 MB): a recent browser with WebGL 2 is required.",
   "back": "back to the blog",
   "openName": "Open {n}",
   "instB": "installable",
@@ -635,6 +654,7 @@ const T = {
   "inst4": "<b>Mac</b> (Safari): File menu › “Add to Dock”.",
   "infosOn": "About {n}",
   "sizes": {
+   "jeu": "12.7 MB",
    "ode": "12 MB",
    "pres": "11.2 MB",
    "cyber": "3.4 MB",
@@ -642,6 +662,16 @@ const T = {
    "ue": "2.7 MB"
   },
   "p": {
+   "jeu": {
+    "nom": "Space Travel & Transport",
+    "alerte": "Alpha version: this version in no way represents the final version of the game.",
+    "resume": "The game in development: a cargo ship in a real-scale universe, deliveries from star to star, a fleet and crews to manage.",
+    "infos": [
+     "Version 2.30.0 (alpha)",
+     "Free play or campaign",
+     "Help: H key"
+    ]
+   },
    "ode": {
     "nom": "Star Observation",
     "resume": "An automatic camera tours the universe: star systems, ships, black holes, comets, fights, a dive towards a planet.",
@@ -700,11 +730,13 @@ const T = {
   "sombre": "Oscuro",
   "systeme": "Sistema",
   "galerie": "Las demos",
+  "jeu": "Juego",
+  "alpha": "Alfa",
   "demo": "Demo",
   "pres": "Presentación",
   "open": "Abrir",
   "size": "Tamaño: {s}",
-  "foot": "Páginas pesadas (1 a 11 MB): hace falta un navegador reciente con WebGL 2.",
+  "foot": "Páginas pesadas (1 a 13 MB): hace falta un navegador reciente con WebGL 2.",
   "back": "volver al blog",
   "openName": "Abrir {n}",
   "instB": "instalable",
@@ -716,6 +748,7 @@ const T = {
   "inst4": "<b>Mac</b> (Safari): menú Archivo › «Añadir al Dock».",
   "infosOn": "Información sobre {n}",
   "sizes": {
+   "jeu": "12,7 MB",
    "ode": "12 MB",
    "pres": "11,2 MB",
    "cyber": "3,4 MB",
@@ -723,6 +756,16 @@ const T = {
    "ue": "2,7 MB"
   },
   "p": {
+   "jeu": {
+    "nom": "Space Travel & Transport",
+    "alerte": "Versión alfa: esta versión no representa en absoluto la versión definitiva del juego.",
+    "resume": "El juego en desarrollo: un carguero en un universo a escala real, entregas de estrella en estrella, una flota y tripulaciones que gestionar.",
+    "infos": [
+     "Versión 2.30.0 (alfa)",
+     "Partida libre o campaña",
+     "Ayuda: tecla H"
+    ]
+   },
    "ode": {
     "nom": "Observación de estrellas",
     "resume": "Una cámara automática recorre el universo: sistemas, naves, agujeros negros, cometas, combates, inmersión hacia un planeta.",
@@ -781,11 +824,13 @@ const T = {
   "sombre": "Dunkel",
   "systeme": "System",
   "galerie": "Die Demos",
+  "jeu": "Spiel",
+  "alpha": "Alpha",
   "demo": "Demo",
   "pres": "Präsentation",
   "open": "Öffnen",
   "size": "Größe: {s}",
-  "foot": "Große Seiten (1 bis 11 MB): ein aktueller Browser mit WebGL 2 ist nötig.",
+  "foot": "Große Seiten (1 bis 13 MB): ein aktueller Browser mit WebGL 2 ist nötig.",
   "back": "zurück zum Blog",
   "openName": "{n} öffnen",
   "instB": "installierbar",
@@ -797,6 +842,7 @@ const T = {
   "inst4": "<b>Mac</b> (Safari): Menü Ablage › „Zum Dock hinzufügen“.",
   "infosOn": "Infos zu {n}",
   "sizes": {
+   "jeu": "12,7 MB",
    "ode": "12 MB",
    "pres": "11,2 MB",
    "cyber": "3,4 MB",
@@ -804,6 +850,16 @@ const T = {
    "ue": "2,7 MB"
   },
   "p": {
+   "jeu": {
+    "nom": "Space Travel & Transport",
+    "alerte": "Alpha-Version: Diese Version entspricht in keiner Weise der endgültigen Version des Spiels.",
+    "resume": "Das Spiel in Entwicklung: ein Frachter in einem Universum in echtem Maßstab, Lieferungen von Stern zu Stern, eine Flotte und Crews zu verwalten.",
+    "infos": [
+     "Version 2.30.0 (Alpha)",
+     "Freies Spiel oder Kampagne",
+     "Hilfe: Taste H"
+    ]
+   },
    "ode": {
     "nom": "Sternenbeobachtung",
     "resume": "Eine automatische Kamera durchstreift das Universum: Sternsysteme, Schiffe, Schwarze Löcher, Kometen, Kämpfe, Sinkflug auf einen Planeten.",
@@ -852,7 +908,7 @@ const T = {
   }
  }
 };
-const P = [{"id": "ode", "genre": "demo", "href": "observation-des-etoiles.html", "img": "img/preview-ode.webp"}, {"id": "pres", "genre": "pres", "href": "presentation.html", "img": "img/preview-presentation.webp"}, {"id": "cyber", "genre": "demo", "href": "cyber-cars.html", "img": "img/preview-cyber.webp"}, {"id": "inc", "genre": "demo", "href": "inc-demo.html", "img": "img/preview-vol-libre.webp"}, {"id": "ue", "genre": "demo", "href": "univers-editor.html", "img": "img/preview-univers-editor.webp"}];
+const P = [{"id": "jeu", "genre": "jeu", "href": "game/", "img": "img/preview-jeu.webp", "alpha": true}, {"id": "ode", "genre": "demo", "href": "observation-des-etoiles.html", "img": "img/preview-ode.webp"}, {"id": "pres", "genre": "pres", "href": "presentation.html", "img": "img/preview-presentation.webp"}, {"id": "cyber", "genre": "demo", "href": "cyber-cars.html", "img": "img/preview-cyber.webp"}, {"id": "inc", "genre": "demo", "href": "inc-demo.html", "img": "img/preview-vol-libre.webp"}, {"id": "ue", "genre": "demo", "href": "univers-editor.html", "img": "img/preview-univers-editor.webp"}];
 const ORDER = ['fr', 'en', 'es', 'de'], KL = 'csblog.stt.langue', KT = 'csblog.stt.theme';
 const R = document.documentElement, $ = (id) => document.getElementById(id);
 let lang = 'fr';
@@ -873,6 +929,7 @@ const gal = $('galerie'), tpl = $('modele-tuile');
 const tuiles = P.map((p) => {
   const li = tpl.content.firstElementChild.cloneNode(true);
   li.querySelector('.tuile-image').src = p.img;
+  if (p.alpha) li.classList.add('tuile-alpha');      /* le jeu (stt/game/) : version alpha, non installable, avertissement */
   li.querySelector('.actions a').href = p.href;
   const b = li.querySelector('.tuile-toucher');
   b.addEventListener('click', () => { const ouvre = !li.classList.contains('ouverte'); fermer(); if (ouvre) { li.classList.add('ouverte'); b.setAttribute('aria-expanded', 'true'); } });
@@ -893,7 +950,8 @@ function applique(c, memo) {
   tuiles.forEach(({ p, li }) => {
     const t = d.p[p.id], genre = d[p.genre];
     li.querySelector('.tuile-genre').textContent = genre;
-    li.querySelector('.tuile-installable').textContent = d.instB;      /* chaque démo s'installe (section « Installer une démo ») */
+    li.querySelector('.tuile-installable').textContent = p.alpha ? d.alpha : d.instB;      /* chaque démo s'installe (section « Installer une démo ») ; le jeu est en alpha */
+    const al = li.querySelector('.panneau-alerte'); al.hidden = !t.alerte; al.textContent = t.alerte || '';
     li.querySelector('.tuile-nom').textContent = t.nom;
     li.querySelector('.panneau-genre').textContent = genre;
     li.querySelector('.panneau-nom').textContent = t.nom;
