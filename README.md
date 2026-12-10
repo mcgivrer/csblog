@@ -50,7 +50,7 @@ Cinq pages générées, copiées depuis le dépôt du jeu [mcgivrer/stt](https:/
 | Fichier | Contenu | Origine dans `mcgivrer/stt` |
 |---|---|---|
 | `stt/index.html` | Page d'accueil des cinq démos, écrite pour le blog avec le **design du lanceur du jeu** (`apps/lanceur/` de `mcgivrer/stt`, sans le jeu lui-même) : fenêtres à coins ambre, détail au survol, fond d'étoiles animé, thème clair / sombre / système, langues FR / EN / ES / DE (`?lang=`, choix gardé dans le navigateur, sinon langue du navigateur) | — |
-| `stt/observation-des-etoiles.html` | *Observation des étoiles* v8.7, caméra automatique dans l'univers du jeu : trous noirs, comètes, mode vitrine (≈ 12 Mo, autonome) | `demos/observation-des-etoiles/observation-des-etoiles-v8.7.min.html` |
+| `stt/observation-des-etoiles.html` | *Observation des étoiles* v8.7.1, caméra automatique dans l'univers du jeu : trous noirs, comètes, mode vitrine (≈ 12 Mo, autonome) | `demos/observation-des-etoiles/observation-des-etoiles-v8.7.1.min.html` |
 | `stt/presentation.html` | Présentation du jeu, 28 diapositives, fond cinématique temps réel (≈ 11,2 Mo, autonome) | `demos/presentation/dist/presentation.min.html` |
 | `stt/cyber-cars.html` | *Véhicules cyber* v1.2.1 : éditeur de véhicules et ville Infinity Network City, un seul fichier hors ligne (≈ 3,3 Mo) | `demos/cyber-cars/cyber-cars.html` |
 | `stt/inc-demo.html` | *Infinity Network City — vol libre* v1.2.0 : la caméra se pilote au clavier, à la souris, au toucher ou à la manette, la ville de nuit se génère autour d'elle (≈ 1,3 Mo, autonome) | `demos/inc-demo/releases/inc-demo-v1.2.0.autonome.html` |
