@@ -1,0 +1,335 @@
+/* Lanceur STT — galerie : un produit par fenêtre, dessinée comme les fenêtres du jeu (cadre fin, coins ambre, bandeau
+   en petites capitales, JetBrains Mono, angles vifs) ; au survol (ou au focus, ou au toucher) l'image s'avance et une
+   fenêtre de détail monte par-dessus avec la description, quelques faits et les actions.
+   Couleurs du HUD du jeu et du kit du logo (docs/logo/README.md) ; JetBrains Mono (fenêtres) et Barlow Condensed (grands
+   titres) sont celles du jeu, servies ici pour marcher hors ligne ; texte courant dans la police du système. */
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-style: normal; font-display: swap;
+  src: url("polices/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: swap;
+  src: url("polices/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; font-display: swap;
+  src: url("polices/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: normal; font-display: swap;
+  src: url("polices/barlow-condensed-latin-800-normal.woff2") format("woff2"); }
+
+:root {
+  --nuit: #0b1220;      /* fond */
+  --coque: #0f1a30;     /* tuile, panneaux */
+  --trait: #25375c;     /* filets (--line du jeu) */
+  --encre: #e8edf5;     /* texte */
+  --brume: #a9b6d0;     /* texte secondaire */
+  --brume-2: #5d6f92;   /* petites capitales des bandeaux (--muted-2 du jeu) */
+  --cyan: #5eead4;      /* état « sur cet appareil », focus */
+  --ambre: #ffb454;     /* action principale, traînée */
+  --sur-ambre: #0b1220; /* texte sur fond ambre */
+  --voile: rgba(11, 18, 32, .5);   /* fond des boutons carrés */
+  --tuile-fond: rgba(15, 26, 48, .94);   /* fond des fenêtres-vignettes */
+  --titre: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --texte: system-ui, -apple-system, "Segoe UI", Roboto, "Inter", sans-serif;
+  --marge: clamp(1rem, 3.5vw, 2.75rem);
+  --duree: .26s;
+  /* les coins ambre des fenêtres du jeu (--stt-corners de sources/src/css/main.css) : quatre équerres dessinées en fond */
+  --coin: 14px; --coin-w: 1.5px;
+  --coins: linear-gradient(var(--ambre), var(--ambre)) 0 0 / var(--coin) var(--coin-w) no-repeat border-box,
+           linear-gradient(var(--ambre), var(--ambre)) 0 0 / var(--coin-w) var(--coin) no-repeat border-box,
+           linear-gradient(var(--ambre), var(--ambre)) 100% 0 / var(--coin) var(--coin-w) no-repeat border-box,
+           linear-gradient(var(--ambre), var(--ambre)) 100% 0 / var(--coin-w) var(--coin) no-repeat border-box,
+           linear-gradient(var(--ambre), var(--ambre)) 0 100% / var(--coin) var(--coin-w) no-repeat border-box,
+           linear-gradient(var(--ambre), var(--ambre)) 0 100% / var(--coin-w) var(--coin) no-repeat border-box,
+           linear-gradient(var(--ambre), var(--ambre)) 100% 100% / var(--coin) var(--coin-w) no-repeat border-box,
+           linear-gradient(var(--ambre), var(--ambre)) 100% 100% / var(--coin-w) var(--coin) no-repeat border-box;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { color: var(--encre); font: 1rem/1.5 var(--texte); -webkit-text-size-adjust: 100%;
+  background: radial-gradient(80rem 40rem at 85% -10%, rgba(94, 234, 212, .07), transparent 60%),
+              radial-gradient(60rem 30rem at 0% 0%, rgba(255, 180, 84, .05), transparent 55%), var(--nuit); }
+body { margin: 0; min-height: 100vh; }
+/* le fond animé (fond.js) : étoiles et nébuleuses, derrière toute la page */
+.fond { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.8s ease; }
+.fond.pret { opacity: 1; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+/* ── barre du haut ── */
+.barre { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: calc(1.1rem + env(safe-area-inset-top)) var(--marge) .6rem; }
+.barre h1 { margin: 0 auto 0 0; }
+.barre h1 img { width: clamp(11rem, 22vw, 15.5rem); }
+/* le sélecteur de langue : les quatre du jeu, boutons carrés accolés comme ceux de l'écran-titre du jeu ; l'ambre marque la langue choisie */
+.langues, .themes { display: flex; align-items: center; }
+.langues button, .themes button { font: 700 .6875rem/1 var(--mono); letter-spacing: .1em; min-width: 2.7rem; min-height: 2.4rem; padding: .55rem .5rem; margin-left: -1px;
+  border: 1px solid var(--trait); border-radius: 0; background: var(--voile); color: var(--brume-2); cursor: pointer; }
+.langues button:first-child, .themes button:first-child { margin-left: 0; }
+.langues button:hover, .themes button:hover { color: var(--ambre); border-color: var(--ambre); position: relative; z-index: 1; }
+.langues button[aria-pressed="true"], .themes button[aria-pressed="true"] { color: var(--sur-ambre); background: var(--ambre); border-color: var(--ambre); position: relative; z-index: 2; }
+.reseau { margin: 0; white-space: nowrap; font: 700 .6875rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--nuit); background: var(--cyan); padding: .4rem .7rem; }
+.intro { margin: .25rem var(--marge) 1.25rem; color: var(--brume); max-width: none; }
+
+/* ── boutons : ceux des fenêtres du jeu (angles vifs, JetBrains Mono, trait fin ; l'ambre pour l'action principale) ── */
+.bouton { font: 700 .8125rem/1 var(--mono); letter-spacing: .02em; border-radius: 0; padding: .7rem 1.05rem;
+  border: 1px solid transparent; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+  justify-content: center; min-height: 2.6rem; white-space: nowrap; }
+.bouton-principal { background: var(--ambre); color: var(--sur-ambre); border-color: var(--ambre); }
+.bouton-principal:hover { background: #ffc677; border-color: #ffc677; }
+.bouton-clair { background: transparent; color: var(--encre); border-color: var(--trait); }
+.bouton-clair:hover { border-color: var(--ambre); color: var(--ambre); }
+.bouton-discret { background: none; color: var(--cyan); padding-left: .2rem; padding-right: .2rem; min-height: 2.6rem;
+  font: 500 .75rem/1.2 var(--mono); text-decoration: underline; text-underline-offset: .3em;
+  text-decoration-color: rgba(94, 234, 212, .45); }
+.bouton-discret:hover { text-decoration-color: var(--cyan); }
+.bouton[aria-disabled="true"], .bouton:disabled { opacity: .45; pointer-events: none; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; }
+
+/* ── galerie : une fenêtre du jeu par produit ──
+   Cadre fin (--trait), coins ambre dessinés en fond (--coins, comme --stt-corners du jeu), voile cyan qui s'éteint vers le
+   bas, fond bleu nuit. Bandeau en petites capitales espacées (genre en ambre, « ● sur cet appareil » en cyan, comme le
+   « ● en ligne » du HUD), vue encadrée, nom en JetBrains Mono. */
+.galerie { list-style: none; margin: 0; padding: 0 var(--marge);
+  display: grid; gap: clamp(.6rem, 1.2vw, 1rem); grid-template-columns: minmax(0, 1fr); grid-auto-flow: dense; }
+.tuile { position: relative; display: flex; flex-direction: column; overflow: hidden; isolation: isolate; container-type: inline-size;
+  border: 1px solid var(--trait); border-radius: 0;
+  background: var(--coins), linear-gradient(180deg, rgba(94, 234, 212, .05), transparent 60%), var(--tuile-fond);
+  aspect-ratio: 1 / 1.04; min-height: 17.5rem;   /* presque carrée : la fenêtre de détail a la place de tout dire */
+  transition: border-color var(--duree) ease, box-shadow var(--duree) ease; }
+.tuile-vedette { grid-column: 1 / -1; aspect-ratio: 4 / 5; min-height: 0; }   /* une colonne : la vedette est haute */
+/* deux colonnes : la vedette prend toute la largeur, avec sa propre proportion (sans elle, ses deux rangées n'ont rien
+   à contenir et elle s'écrase sous les vignettes) ; trois et quatre colonnes : elle tient deux colonnes sur deux rangées,
+   à côté des deux premières vignettes */
+@media (min-width: 42.01rem) {
+  .galerie { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tuile-vedette { aspect-ratio: 16 / 8; }
+}
+@media (min-width: 64rem) {
+  .galerie { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tuile-vedette { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+}
+@media (min-width: 84rem) { .galerie { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* grand écran (1980 × 1024) : six colonnes et deux rangées de la hauteur de la fenêtre moins l'en-tête, pour que la vedette (deux colonnes
+   sur deux rangées) et les huit autres vignettes (six colonnes × deux rangées = neuf tuiles, sans case vide) tiennent toutes sans défiler */
+@media (min-width: 100rem) and (min-height: 38rem) {
+  .galerie { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, calc((100vh - 8.6rem - clamp(.6rem, 1.2vw, 1rem)) / 2)); }
+  .tuile { aspect-ratio: auto; min-height: 0; }
+  .tuile-vedette { aspect-ratio: auto; }
+}
+
+/* le bandeau : genre à gauche, état à droite */
+.tuile-barre { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .62rem .85rem .5rem;
+  font: 500 .6875rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--brume-2); }
+.tuile-genre { color: var(--ambre); }
+.tuile-barre, .tuile-legende { transition: opacity var(--duree) ease; }
+.tuile-garde { display: none; color: var(--cyan); }
+.tuile-garde::before { content: "●"; margin-right: .4rem; }
+.tuile.gardee .tuile-garde { display: inline; }
+
+/* la vue : l'image dans un cadre fin, un léger voile pour que le panneau de détail se lise */
+.tuile-vue { position: relative; flex: 1 1 0; min-height: 0; margin: 0 .85rem; overflow: hidden; background: var(--nuit);
+  box-shadow: 0 0 0 1px rgba(37, 55, 92, .9); }
+.tuile-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0;
+  transition: transform .6s cubic-bezier(.2, .7, .2, 1), filter var(--duree) ease; filter: saturate(.9) brightness(.92); }
+.tuile-vue::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(0deg, rgba(11, 18, 32, .55) 0%, rgba(11, 18, 32, 0) 35%); }
+
+/* le nom, sous la vue */
+.tuile-legende { padding: .7rem .85rem .85rem; pointer-events: none; }
+.tuile-vedette .tuile-legende { display: flex; align-items: center; gap: clamp(.7rem, 2.4cqi, 1.2rem); }
+.tuile-nom { display: block; font: 700 clamp(.9rem, 4.7cqi, 1.1rem)/1.2 var(--mono); letter-spacing: 0; text-wrap: balance; }
+/* le nom du jeu tient sur une ligne à toutes les largeurs : sa taille suit celle de la vignette (cqi) */
+.tuile-vedette .tuile-nom { font-size: clamp(1.05rem, 3.9cqi, 2rem); font-weight: 700; white-space: nowrap; text-wrap: nowrap; }
+.tuile-logo { flex: none; width: clamp(3rem, 8.5cqi, 5rem); height: auto; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .6)); }
+.tuile-vedette .tuile-legende > div { min-width: 0; }
+
+/* la fenêtre de détail, par-dessus l'image : même fenêtre que celles du jeu (cadre fin, coins ambre, nom en ambre) */
+.panneau { position: absolute; z-index: 2; inset: .5rem; overflow: auto; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: .85rem 1rem .75rem; border: 1px solid var(--trait); border-radius: 0;
+  background: var(--coins), linear-gradient(180deg, rgba(94, 234, 212, .04), transparent 60%), rgba(11, 18, 32, .16);   /* quasi transparent : on voit l'image à travers */
+  backdrop-filter: blur(3px) brightness(.68) saturate(1.1); -webkit-backdrop-filter: blur(3px) brightness(.68) saturate(1.1);   /* un voile sombre sur ce qui est derrière, pour que le texte se lise */
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 12px rgba(0, 0, 0, .55);
+  opacity: 0; transform: translateY(1rem); visibility: hidden;
+  transition: opacity var(--duree) ease, transform var(--duree) ease, visibility 0s linear var(--duree);
+  scrollbar-width: thin; scrollbar-color: var(--trait) transparent; }
+.panneau-genre { margin: 0 0 .25rem; font: 500 .6875rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--brume-2); }
+.panneau-nom { margin: 0 0 .45rem; font: 700 1.05rem/1.2 var(--mono); color: var(--ambre); }
+.tuile-vedette .panneau { inset: auto auto 1rem 1rem; max-width: min(34rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); padding: 1.05rem 1.2rem .9rem; }
+.tuile-vedette .panneau-nom { font-size: clamp(1rem, 3.4cqi, 1.4rem); white-space: nowrap; }
+.panneau-resume { margin: 0 0 .5rem; font-size: .875rem; line-height: 1.45; }
+.panneau-infos { margin: 0 0 .5rem; padding: 0; list-style: none; font-size: .78125rem; line-height: 1.4; color: var(--brume); }
+.panneau-infos li { padding-left: .9rem; position: relative; }
+.panneau-infos li::before { content: ""; position: absolute; left: 0; top: .72em; width: .4rem; height: 1px; background: var(--ambre); }
+.panneau .actions { margin-top: .5rem; }
+.panneau .bouton { min-height: 2.4rem; padding-top: .55rem; padding-bottom: .55rem; }
+.tuile-vedette .panneau-resume { font-size: .9375rem; }
+.tuile-vedette .panneau-infos { font-size: .8125rem; }
+
+/* survol, focus clavier, toucher : le cadre passe à l'ambre, l'image s'avance, la fenêtre de détail monte */
+.tuile:hover, .tuile:focus-within, .tuile.ouverte { border-color: var(--ambre); box-shadow: 0 0 0 1px rgba(255, 180, 84, .25), 0 14px 34px rgba(0, 0, 0, .45); }
+.tuile:hover .tuile-image, .tuile:focus-within .tuile-image, .tuile.ouverte .tuile-image { transform: scale(1.05); filter: saturate(1.1) brightness(1); }
+/* le bandeau et le nom s'effacent : la fenêtre de détail, presque transparente, les redit et ils transparaîtraient en double */
+.tuile:hover .tuile-barre, .tuile:focus-within .tuile-barre, .tuile.ouverte .tuile-barre,
+.tuile:hover .tuile-legende, .tuile:focus-within .tuile-legende, .tuile.ouverte .tuile-legende { opacity: 0; }
+.tuile:hover .panneau, .tuile:focus-within .panneau, .tuile.ouverte .panneau {
+  opacity: 1; transform: none; visibility: visible; transition: opacity var(--duree) ease, transform var(--duree) ease, visibility 0s; }
+
+/* un appui (ou un clic) sur l'image ouvre ou ferme le panneau : indispensable sur écran tactile, et au clic il reste
+   ouvert quand la souris s'en va ; le survol « collant » des mobiles est neutralisé */
+.tuile-toucher { position: absolute; inset: 0; z-index: 0; width: 100%; border: 0; padding: 0; background: none; cursor: pointer; }
+.tuile-toucher:focus-visible { outline-offset: -3px; }
+@media (hover: none), (pointer: coarse) {
+  .tuile:hover:not(.ouverte):not(:focus-within) { border-color: var(--trait); box-shadow: none; }
+  .tuile:hover:not(.ouverte):not(:focus-within) .panneau { opacity: 0; visibility: hidden; transform: translateY(1rem); }
+  .tuile:hover:not(.ouverte):not(:focus-within) .tuile-image { transform: none; filter: saturate(.9) brightness(.92); }
+  .tuile:hover:not(.ouverte):not(:focus-within) .tuile-barre, .tuile:hover:not(.ouverte):not(:focus-within) .tuile-legende { opacity: 1; }
+}
+
+/* état : poids à télécharger, ou présence sur l'appareil (pastille cyan) */
+.etat { margin: 0; font: 400 .75rem/1.4 var(--mono); color: var(--brume); min-height: 1.4em; font-variant-numeric: tabular-nums; }
+.etat.garde { color: var(--cyan); }
+.etat.garde::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%;
+  background: var(--cyan); margin-right: .45rem; vertical-align: .08em; }
+.tuile-progression { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--cyan); z-index: 3;
+  transition: width .2s linear; }
+
+/* la traînée du cargo sur l'orbite du logo, par-dessus l'image du jeu : le seul mouvement non demandé de la page */
+.orbite { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.orbite-anneau { fill: none; stroke: rgba(94, 234, 212, .2); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.orbite-trainee { fill: none; stroke: url(#trainee); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1; stroke-dashoffset: 0; filter: drop-shadow(0 0 6px rgba(255, 180, 84, .7)); }
+@media (prefers-reduced-motion: no-preference) {
+  .orbite-trainee { animation: trainee 2.2s cubic-bezier(.3, .1, .2, 1) .4s both; }
+  @keyframes trainee { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tuile, .tuile-image, .panneau { transition: none; }
+  .tuile:hover .tuile-image, .tuile:focus-within .tuile-image, .tuile.ouverte .tuile-image { transform: none; }
+  .panneau { transform: none; }
+}
+
+/* ── pied ── */
+.pied { padding: 2.25rem var(--marge) calc(2.5rem + env(safe-area-inset-bottom)); max-width: 72rem; color: var(--brume); font-size: .9375rem; }
+.pied > p { margin: 0 0 1rem; }
+.pied summary { cursor: pointer; color: var(--encre); font: 600 1.125rem/1.3 var(--titre); }
+.pied dl { margin: .75rem 0 0; display: grid; grid-template-columns: max-content minmax(0, 60ch); gap: .5rem 1.5rem; }
+.pied dt { color: var(--encre); font-weight: 600; }
+.pied dd { margin: 0; }
+.pied .credit { margin: 2rem 0 0; font: 400 .75rem/1.5 var(--mono); letter-spacing: .04em; color: var(--brume-2); }
+.pied .credit a { text-decoration-color: var(--trait); text-underline-offset: .2em; }
+.pied .credit a:hover { color: var(--ambre); text-decoration-color: var(--ambre); }
+
+/* ── bulle d'aide à l'installation (Safari, Firefox : pas d'invite programmable) ── */
+.bulle { position: fixed; z-index: 10; right: var(--marge); top: calc(4.6rem + env(safe-area-inset-top)); width: min(24rem, calc(100vw - 2rem));
+  background: var(--coque); border: 1px solid var(--trait); border-radius: .5rem; padding: 1rem 1.1rem .6rem;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
+.bulle p { margin: 0 0 .6rem; }
+.bulle-titre { font: 600 1.25rem/1.2 var(--titre); }
+
+/* ── écrans étroits : une colonne, la vedette garde sa double hauteur ── */
+@media (max-width: 42rem) {
+  .tuile { aspect-ratio: 1 / .92; }
+  .tuile-vedette { aspect-ratio: 4 / 5; }
+  .pied dl { grid-template-columns: minmax(0, 1fr); }
+  .pied dd { margin-bottom: .5rem; }
+}
+
+/* ── ouverture animée (fond.js, ouverture() de lanceur.js) ──
+   Jouée seulement quand <html> porte « ouverture » (décidé dans le <head> : pas de réduction d'animations, pas de
+   ?capture, pas d'automatisation). Le logo, le titre en grand et la jaquette du jeu apparaissent sur le fond d'étoiles,
+   puis s'effacent ; « revele » lance alors l'apparition des vignettes, une à une. */
+.accueil { display: none; }
+html.ouverture .accueil { display: grid; position: fixed; inset: 0; z-index: 30; place-items: center; text-align: center; overflow: hidden;
+  padding: calc(1rem + env(safe-area-inset-top)) var(--marge) calc(3.6rem + env(safe-area-inset-bottom)); }
+html.ouverture .barre, html.ouverture main, html.ouverture .pied { visibility: hidden; }
+.accueil-corps { display: grid; justify-items: center; gap: clamp(.35rem, 1.5vh, 1rem); width: 100%; perspective: 900px; }
+.accueil-logo { width: clamp(4rem, min(16vw, 12vh), 8.5rem); height: auto; filter: drop-shadow(0 0 24px rgba(94, 234, 212, .35)); }
+.accueil-titre { margin: 0; max-width: 100%; font: 800 clamp(1.8rem, min(6.2vw, 9vh), 6rem)/1 var(--titre); text-transform: uppercase;
+  letter-spacing: .05em; white-space: nowrap; color: var(--encre); text-shadow: 0 0 34px rgba(94, 234, 212, .28), 0 4px 30px rgba(0, 0, 0, .65); }
+.accueil-sous { margin: 0; color: var(--brume); font: 600 clamp(.85rem, 2.2vh, 1.3rem)/1.2 var(--titre); letter-spacing: .26em; text-transform: uppercase; }
+.accueil-jaquette { position: relative; overflow: hidden; margin-top: clamp(.4rem, 1.8vh, 1.4rem); border-radius: .5rem;
+  height: min(55vh, calc(78vw * 1.407)); aspect-ratio: 1000 / 1407; background: var(--coque);     /* affiche portrait : la hauteur commande */
+  box-shadow: 0 0 0 1px rgba(232, 237, 245, .2), 0 26px 70px rgba(0, 0, 0, .65), 0 0 90px rgba(94, 234, 212, .18), 0 0 160px rgba(255, 180, 84, .08); }
+.accueil-jaquette img { width: 100%; height: 100%; object-fit: cover; }
+.accueil-jaquette::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .24) 50%, transparent 62%); transform: translateX(-130%); }
+.accueil-passer { position: absolute; right: var(--marge); bottom: calc(1rem + env(safe-area-inset-bottom)); }
+
+@media (max-width: 30rem) { .accueil-sous { letter-spacing: .12em; } }
+
+@keyframes accueil-logo { from { opacity: 0; transform: scale(.5) rotate(-10deg); filter: blur(10px) drop-shadow(0 0 24px rgba(94, 234, 212, .35)); } }
+@keyframes accueil-titre { from { opacity: 0; letter-spacing: .5em; transform: translateY(20px); filter: blur(8px); } }
+@keyframes accueil-sous { from { opacity: 0; transform: translateY(10px); } }
+@keyframes accueil-jaquette { from { opacity: 0; transform: translateY(70px) scale(.9) rotateX(14deg); } }
+@keyframes accueil-reflet { to { transform: translateX(130%); } }
+@keyframes accueil-sortie { to { opacity: 0; transform: scale(1.07); filter: blur(6px); } }
+html.ouverture .accueil-logo { animation: accueil-logo .95s cubic-bezier(.2, .8, .2, 1) .25s backwards; }
+html.ouverture .accueil-titre { animation: accueil-titre 1.15s cubic-bezier(.2, .8, .2, 1) .55s backwards; }
+html.ouverture .accueil-sous { animation: accueil-sous .8s ease 1.25s backwards; }
+html.ouverture .accueil-jaquette { animation: accueil-jaquette 1.15s cubic-bezier(.2, .8, .2, 1) 1s backwards; }
+html.ouverture .accueil-jaquette::after { animation: accueil-reflet 1.3s ease 2.2s both; }
+html.ouverture.sortie .accueil-corps { animation: accueil-sortie .7s ease-in both; }
+html.ouverture.sortie.vite .accueil-corps { animation-duration: .25s; }
+html.ouverture.sortie .accueil-passer { opacity: 0; transition: opacity .2s; }
+html.ouverture .orbite-trainee { animation: none; }      /* la traînée du cargo part quand la galerie apparaît */
+
+/* téléphone couché (peu de hauteur) : le logo et le titre à gauche, l'affiche portrait à droite */
+@media (max-height: 34rem) and (min-aspect-ratio: 13/9) {
+  html.ouverture .accueil-corps { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "logo jaq" "titre jaq" "sous jaq"; align-content: center; justify-items: center; column-gap: 2rem; }
+  .accueil-logo { grid-area: logo; align-self: end; width: clamp(3.5rem, 18vh, 6rem); }
+  .accueil-titre { grid-area: titre; white-space: normal; text-wrap: balance; font-size: clamp(1.8rem, 12vh, 3.6rem); }
+  .accueil-sous { grid-area: sous; align-self: start; }
+  .accueil-jaquette { grid-area: jaq; height: 78vh; width: auto; margin-top: 0; }
+}
+
+/* la galerie qui se découvre : l'en-tête, puis chaque vignette (la vedette d'abord), avec un petit décalage */
+@keyframes apparait { from { opacity: 0; transform: translateY(2.2rem) scale(.93); } }
+@keyframes descend { from { opacity: 0; transform: translateY(-.8rem); } }
+html.revele .barre, html.revele .intro { animation: descend .8s cubic-bezier(.2, .8, .2, 1) backwards; }
+html.revele .tuile { animation: apparait .85s cubic-bezier(.2, .8, .2, 1) calc(var(--i, 0) * 110ms + .1s) backwards; }
+html.revele .pied { animation: descend 1s ease .9s backwards; }
+@media (prefers-reduced-motion: reduce) { .fond { transition: none; } }
+
+/* ascenseur aux couleurs du jeu : rail sombre, curseur bleu-nuit des filets, ambre au survol */
+html { scrollbar-width: thin; scrollbar-color: var(--trait) var(--nuit); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--nuit); }
+::-webkit-scrollbar-thumb { background: var(--trait); border: 2px solid var(--nuit); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ambre); }
+::-webkit-scrollbar-corner { background: var(--nuit); }
+
+/* « Installer l'appli » : même largeur dans les quatre langues (le texte le plus long, en espagnol, fait 22 signes, plus l’espacement des lettres) */
+#installer { min-width: calc(24ch + 2.1rem + 2px); text-align: center; }
+
+/* ── sélecteur de thème : trois boutons carrés à icône (clair, sombre, système), comme ceux des langues ── */
+.themes button { display: grid; place-items: center; min-width: 2.4rem; padding: .45rem; }
+.themes svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pour-clair { display: none; }
+html[data-theme="light"] .barre .pour-clair { display: block; }
+html[data-theme="light"] .barre .pour-sombre { display: none; }
+
+/* ── thème clair : la page et les cadres des vignettes prennent le jour (gris très clair) ; la fenêtre de détail, posée sur l'image,
+   et l'écran d'ouverture gardent la palette sombre du jeu ── */
+html[data-theme="light"] {
+  --nuit: #eef2f8; --coque: #ffffff; --trait: #b4c0d6; --encre: #14203a; --brume: #3d4e6e; --brume-2: #5b6c8c;
+  --cyan: #0b7f72; --ambre: #c97400; --sur-ambre: #ffffff; --voile: rgba(255, 255, 255, .6); --tuile-fond: #f5f7fa;
+  color-scheme: light;
+}
+html[data-theme="light"] {
+  background: radial-gradient(80rem 40rem at 85% -10%, rgba(11, 127, 114, .10), transparent 60%),
+              radial-gradient(60rem 30rem at 0% 0%, rgba(201, 116, 0, .08), transparent 55%), var(--nuit);
+}
+html[data-theme="light"] .fond { display: none; }
+html[data-theme="light"] .panneau, html[data-theme="light"] .accueil {
+  --nuit: #0b1220; --coque: #0f1a30; --trait: #25375c; --encre: #e8edf5; --brume: #a9b6d0; --brume-2: #5d6f92;
+  --cyan: #5eead4; --ambre: #ffb454; --sur-ambre: #0b1220; --voile: rgba(11, 18, 32, .5);
+  color: var(--encre);
+}
+html[data-theme="light"] .tuile { box-shadow: 0 8px 24px rgba(20, 32, 58, .18); }
+html[data-theme="light"] .tuile:hover, html[data-theme="light"] .tuile:focus-within, html[data-theme="light"] .tuile.ouverte { box-shadow: 0 0 0 1px rgba(255, 180, 84, .25), 0 14px 34px rgba(20, 32, 58, .3); }
+html[data-theme="light"] .panneau { background: var(--coins), linear-gradient(180deg, rgba(94, 234, 212, .04), transparent 60%), rgba(11, 18, 32, .5); }   /* sur un cadre clair, la fenêtre de détail a besoin d'un voile plus net pour se lire */
+
+/* ── voyage (clic hors des vignettes) : la galerie s'efface pendant le saut, l'accueil reste jusqu'au clic suivant ── */
+html.voyage-fondu .barre, html.voyage-fondu main, html.voyage-fondu .pied { opacity: 0; transition: opacity .35s ease; }
+html.accueil-stable .accueil { cursor: pointer; }
+html[data-theme="light"].ouverture, html[data-theme="light"].voyage { background: #0b1220; }      /* en clair, l'accueil et le saut gardent le ciel de nuit */
+html[data-theme="light"].ouverture .fond, html[data-theme="light"].voyage .fond { display: block; }

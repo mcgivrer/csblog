@@ -1,0 +1,60 @@
+{
+  "name": "Infinity Network City — vol libre",
+  "short_name": "Vol libre",
+  "description": "Une ville futuriste infinie, de nuit : la caméra se pilote au clavier, à la souris, au toucher ou à la manette.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "demo-net-city.autonome.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "categories": [
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "../../docs/logo/stt-icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
+      "src": "../../docs/logo/png/stt-icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "../../docs/logo/png/stt-icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "../../docs/logo/pwa/stt-icon-maskable-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "../../docs/logo/pwa/stt-icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "../../apps/lanceur/img/vol-libre.webp",
+      "type": "image/webp",
+      "sizes": "640x360",
+      "form_factor": "wide",
+      "label": "Vol libre au-dessus de la ville"
+    }
+  ]
+}
