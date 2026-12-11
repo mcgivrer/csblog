@@ -11,7 +11,7 @@ self.STT_PRODUITS = [
   { id: 'jeu', genre: 'jeu', nom: 'Space Travel & Transport',
     resume: 'Pilotez un cargo de port en port, dans un univers procédural à l’échelle réelle.',
     entree: 'sources/target/space-travel.min.html', prefixe: 'sources/target/', image: 'img/jeu.webp',
-    infos: ['Version 2.31.0', 'Missions, flotte, équipages, incidents de route, trous noirs et technologies', 'Clavier, souris, manette ou écran tactile'] },
+    infos: ['Version 2.31.1', 'Missions, flotte, équipages, incidents de route, trous noirs et technologies', 'Clavier, souris, manette ou écran tactile'] },
   { id: 'ode', genre: 'demo', nom: 'Observation des étoiles',
     resume: 'Un réalisateur automatique filme l’univers du jeu, sans fin et sans intervention.',
     entree: 'demos/observation-des-etoiles/', prefixe: 'demos/observation-des-etoiles/', image: 'img/ode.webp',
