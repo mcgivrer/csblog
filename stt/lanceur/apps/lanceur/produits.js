@@ -1,0 +1,61 @@
+/* Lanceur STT — catalogue commun à la page (apps/lanceur/index.html) et au service worker (sw.js, importScripts).
+   Les chemins sont relatifs à la racine du dépôt, qui est la portée du service worker (/stt/ sur GitHub Pages).
+   - entree  : page ouverte par le lanceur (une page d'entrée courte qui redirige, comme celle de l'ODE, est suivie :
+               sa cible est gardée avec elle) ;
+   - prefixe : pages du produit que le service worker garde quand on les ouvre (la page d'entrée et la dernière autre) ;
+   - image   : vignette, relative à apps/lanceur/ (tools/pwa/images.py) ;
+   - infos   : faits courts du panneau de la galerie (version, commandes…) : à tenir à jour aux livraisons, comme le README.
+   Ajouter un produit : une entrée ici, sa vignette dans tools/pwa/images.py (VIGNETTES), un raccourci au besoin
+   dans manifest.webmanifest. Le premier produit est le jeu, mis en avant en tête du lanceur. */
+self.STT_PRODUITS = [
+  { id: 'jeu', genre: 'jeu', nom: 'Space Travel & Transport',
+    resume: 'Pilotez un cargo de port en port, dans un univers procédural à l’échelle réelle.',
+    entree: 'sources/target/space-travel.min.html', prefixe: 'sources/target/', image: 'img/jeu.webp',
+    infos: ['Version 2.31.0', 'Missions, flotte, équipages, incidents de route, trous noirs et technologies', 'Clavier, souris, manette ou écran tactile'] },
+  { id: 'ode', genre: 'demo', nom: 'Observation des étoiles',
+    resume: 'Un réalisateur automatique filme l’univers du jeu, sans fin et sans intervention.',
+    entree: 'demos/observation-des-etoiles/', prefixe: 'demos/observation-des-etoiles/', image: 'img/ode.webp',
+    infos: ['Version 8.8.0', 'Trous noirs, comètes, plongées vers les villes', 'Choix des plans : touche P'] },
+  { id: 'presentation', genre: 'demo', nom: 'Voyage spatial, la présentation',
+    resume: '29 diapositives sur un fond cinématique calculé en temps réel.',
+    entree: 'demos/presentation/', prefixe: 'demos/presentation/', image: 'img/presentation.webp',
+    infos: ['Présente le jeu v2.23', 'Descente vers une ville, vaisseaux en orbite', 'Diapositive suivante : flèche droite'] },
+  { id: 'vol-libre', genre: 'demo', nom: 'Infinity Network City, vol libre',
+    resume: 'Prenez la caméra au clavier, à la souris ou à la manette : la ville se construit autour de vous.',
+    entree: 'demos/inc-demo/demo-net-city.autonome.html', prefixe: 'demos/inc-demo/', image: 'img/vol-libre.webp',
+    infos: ['Version 1.3.0', 'Marche sans réseau : tout est dans le fichier', 'Manette de jeu et commandes tactiles'] },
+  { id: 'cyber', genre: 'demo', nom: 'Véhicules cyber',
+    resume: 'Dessinez un véhicule, puis conduisez-le dans la ville, sous la pluie ou la neige.',
+    entree: 'demos/cyber-cars/cyber-cars.html', prefixe: 'demos/cyber-cars/', image: 'img/cyber.webp',
+    infos: ['Version 1.2.1', 'Mobilier urbain qui s\u2019abîme, piétons et circulation qui s\u2019écartent', 'Mode photo : Y, vidéo : Maj + Y'] },
+  { id: 'configurateur', genre: 'demo', nom: 'gen-planet, configurateur',
+    resume: 'Réglez chaque paramètre d’une planète et visitez-la aussitôt.',
+    entree: 'demos/planete-generator-demo/planete-generator-demo.html', prefixe: 'demos/planete-generator-demo/', image: 'img/configurateur.webp',
+    infos: ['16 réglages, en français ou en anglais', 'Lien à partager pour retrouver la même planète'] },
+  { id: 'univers-editor', genre: 'demo', nom: 'Univers Editor',
+    resume: 'Composez une scène spatiale en reliant des nodes, et voyez-la aussitôt en 3D.',
+    entree: 'demos/univers-editor/', prefixe: 'demos/univers-editor/', image: 'img/univers-editor.webp',
+    infos: ['Version 1.3.0', 'Nodes reliés, ligne de temps, flottes, combats ; description par des mots (expérimentale)', 'Fichier unique hors ligne, lien à partager'] },
+  { id: 'ville', genre: 'appli', nom: 'Infinity Network City',
+    resume: 'Une ville de nuit sans limite, générée autour de la caméra, avec sa circulation et sa météo.',
+    entree: 'apps/infinity-network-city/dist/index.html', prefixe: 'apps/infinity-network-city/dist/', image: 'img/ville.webp',
+    infos: ['Version 1.0.0', 'Astroports, long-courriers du jeu et météo changeante', 'Réglages par fichier JSON'] },
+  { id: 'gen-planet', genre: 'appli', nom: 'gen-planet',
+    resume: 'Une planète vue d’orbite, la descente, puis sa surface : six types de mondes.',
+    entree: 'apps/gen-planet/dist/index.html', prefixe: 'apps/gen-planet/dist/', image: 'img/gen-planet.webp',
+    infos: ['Océan, continent, désert, glace, volcan, géante gazeuse', 'Désert complet : nuages, mirage, voile de poussière'] },
+];
+
+/* Fichiers du lanceur gardés dès l'installation du service worker (en plus des vignettes ci-dessus). */
+self.STT_COQUILLE = [
+  'apps/lanceur/', 'apps/lanceur/lanceur.css', 'apps/lanceur/lanceur.js', 'apps/lanceur/produits.js', 'apps/lanceur/fond.js',
+  'apps/lanceur/manifest.webmanifest', 'apps/lanceur/langues.js',
+  'apps/lanceur/img/jaquette-fr.webp', 'apps/lanceur/img/jaquette-en.webp', 'apps/lanceur/img/jaquette-es.webp', 'apps/lanceur/img/jaquette-de.webp',
+  'apps/lanceur/polices/barlow-condensed-latin-600-normal.woff2', 'apps/lanceur/polices/barlow-condensed-latin-800-normal.woff2',
+  'apps/lanceur/polices/jetbrains-mono-latin-400-normal.woff2', 'apps/lanceur/polices/jetbrains-mono-latin-700-normal.woff2',
+  'docs/logo/stt-logo-horizontal-dark.svg', 'docs/logo/stt-logo-horizontal-light.svg', 'docs/logo/stt-emblem-dark.svg', 'docs/logo/stt-emblem-light.svg', 'docs/logo/pwa/stt-lanceur.svg',
+  'docs/logo/pwa/stt-lanceur-32.png', 'docs/logo/pwa/stt-lanceur-180.png', 'docs/logo/pwa/stt-lanceur-192.png',
+];
+
+/* Noms des caches (la page garde un produit elle-même, le service worker le resert). */
+self.STT_CACHES = { produits: 'stt-produits', ressources: 'stt-ressources' };
