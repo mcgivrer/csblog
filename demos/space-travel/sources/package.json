@@ -13,7 +13,7 @@
     "acorn": "^8.18.0",
     "html-minifier-terser": "^7.2.0",
     "mermaid": "^12.4.0",
-    "terser": "^5.51.2",
+    "terser": "^5.51.4",
     "three": "^0.128.0"
   }
 }
