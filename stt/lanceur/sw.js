@@ -8,7 +8,7 @@
    Tout le reste (documents, éditeur, sous-ressources des produits) passe sans intervention. */
 importScripts('apps/lanceur/produits.js');
 
-const VERSION = '1.3.3';
+const VERSION = '1.3.4';
 const COQUILLE = 'stt-lanceur-' + VERSION;
 const { produits: PRODUITS, ressources: RESSOURCES } = self.STT_CACHES;
 const BASE = new URL('./', self.location).href;                                  // racine du dépôt, avec « / » final
