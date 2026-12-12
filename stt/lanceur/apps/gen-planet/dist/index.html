@@ -5314,20 +5314,52 @@ float terrain(vec3 n, float oct, out float mtn){
   float inland = smoothstep(-0.02, 0.3, c);
   return c + 0.3*mtn*inland + (oct > 6.0 ? 0.06*fbmA(n*140.0 + SO, oct - 6.0) : 0.0);
 }`;
+/* GAZ1 : mouvement des géantes gazeuses, fonctions pures et bornées de uCTime (à t = 0 : image de la v2.31).
+   Kj jets (rad/s au départ), Pj période du va-et-vient des jets (s), Vw vitesse des volutes, Fw/Yw fréquence (Yw : étirement en latitude),
+   A amplitude, Tin rampe d'entrée de séance (s), Ps période de rotation de la tempête (s). */
+const GAS_MOTION = PL.GAS_MOTION = Object.freeze({ Kj: 0.003, Pj: 1200, Vw: 0.02, Fw: 3, Yw: 4, A: 0.03, Tin: 20, Ps: 480 });
+const gf = x => Number.isInteger(x) ? x.toFixed(1) : String(x);
+const GM = {}; for(const k in GAS_MOTION) GM[k] = gf(GAS_MOTION[k]);
+const GASLOW = { value: 0 };                       // 0 = qualité normale, 1 = basse (objet partagé par tous les matériaux, comme PIX)
 const GAS = `
+uniform float uGasLow;
 vec3 gasGiant(vec3 n, float oct){
   float lat = n.y;
+  float t = uCTime;
+  float low = step(0.5, uGasLow);
+  if(low > 0.5) oct = min(oct, 5.0);
   float jet = sin(lat*23.0 + uSeed)*0.6 + sin(lat*9.0)*0.4;
-  vec3 q = rotY(n, jet*uCTime*0.003);
-  float turb = fbmA(vec3(q.x*2.2, q.y*14.0, q.z*2.2) + SO, oct);
-  float edd = oct > 3.0 ? fbmA(q*24.0 + SO + turb, oct - 3.0) : 0.0;
+  /* jets : décalage zonal borné (va-et-vient lent), même vitesse que l'ancien cisaillement à t = 0 */
+  float phi = jet*${GM.Kj}*(${GM.Pj}/6.2831853)*sin(6.2831853*fract(t/${GM.Pj}));
+  vec3 q = rotY(n, phi);
+  /* volutes : déformation de domaine évolutive (sans accumulation), périodique de 289 le long de (1,1,1) */
+  vec3 qv = q;
+  float sIn = smoothstep(0.0, ${GM.Tin}, t);
+  if(sIn > 0.0 && low < 0.5){
+    float tau = mod(t*${GM.Vw}, 289.0);
+    vec3 Qw = vec3(q.x*${GM.Fw}, q.y*${GM.Fw}*${GM.Yw}, q.z*${GM.Fw}) + SO + vec3(tau);
+    vec2 w = vec2(snoise(Qw), snoise(Qw + vec3(37.0)));
+    vec3 ee = vec3(-q.z, 0.0, q.x), nn = vec3(-q.x*q.y, 1.0 - q.y*q.y, -q.z*q.y);
+    float jp = 13.8*cos(lat*23.0 + uSeed) + 3.6*cos(lat*9.0);
+    float g = 0.35 + 0.65*abs(jp)/17.4;
+    qv = q + ${GM.A}*sIn*g*(w.x*ee + 0.35*w.y*nn);
+  }
+  float turb = fbmA(vec3(qv.x*2.2, qv.y*14.0, qv.z*2.2) + SO, oct);
+  float edd = oct > 3.0 ? fbmA(qv*24.0 + SO + turb, oct - 3.0) : 0.0;
   /* grande tempête ovale */
   vec3 sc = normalize(vec3(sin(uSeed), 0.35*sin(uSeed*1.7) - 0.25, cos(uSeed)));
   vec3 dq = q - sc; dq.y *= 2.2;
   float sd = length(dq);
   float storm = exp(-sd*sd*38.0);
   vec3 qs = rotAxis(q, sc, storm*6.0/(sd + 0.2));
-  float b = lat*11.0 + turb*1.5 + edd*0.45 + 0.5*snoise(vec3(qs.x, qs.y*5.0, qs.z)*1.6 + SO);
+  /* la tempête tourne d'un bloc (rotation rigide autour de son centre, sens donné par le cisaillement des jets) */
+  vec3 qm = qs;
+  if(t > 0.0){
+    float jps = 13.8*cos(sc.y*23.0 + uSeed) + 3.6*cos(sc.y*9.0);
+    float th = -sign(jps)*6.2831853*fract(t/${GM.Ps});
+    qm = mix(qs, rotAxis(qs, sc, th), smoothstep(0.3, 0.6, storm));
+  }
+  float b = lat*11.0 + turb*1.5 + edd*0.45 + 0.5*snoise(vec3(qm.x, qm.y*5.0, qm.z)*1.6 + SO);
   float s1 = smoothstep(-0.55, 0.55, sin(b*3.14159)), s2 = smoothstep(-0.6, 0.6, sin(b*1.37 + 1.3));
   float hs = fract(uHue*3.7);
   vec3 c1 = mix(vec3(0.86,0.76,0.60), vec3(0.62,0.78,0.86), step(0.72, hs));
@@ -5336,7 +5368,7 @@ vec3 gasGiant(vec3 n, float oct){
   vec3 c4 = mix(vec3(0.72,0.52,0.36), vec3(0.40,0.56,0.70), step(0.72, hs));
   vec3 col = mix(mix(c2, c1, s1), mix(c4, c3, s1), s2*0.7);
   col = mix(col, vec3(0.78,0.36,0.22), smoothstep(0.35, 0.9, storm)*0.8);
-  col = mix(col, vec3(0.95,0.9,0.82), smoothstep(0.6, 1.0, storm)*smoothstep(0.1, 0.4, fbmA(qs*9.0 + SO, 3.0) + 0.3)*0.6);
+  if(storm > 0.6) col = mix(col, vec3(0.95,0.9,0.82), smoothstep(0.6, 1.0, storm)*smoothstep(0.1, 0.4, fbmA(qm*9.0 + SO, 3.0) + 0.3)*0.6);
   col *= 0.9 + 0.2*edd;
   return col;
 }`;
@@ -5628,7 +5660,7 @@ PL.enhance = function(p, opts){
       uLightDir:{value:new THREE.Vector3(1,0,0)}, uLightColor:{value:new THREE.Color(1,1,1)}, uLightObj:{value:new THREE.Vector3(1,0,0)}, uAtmoCol:{value:atmoCol},
       uOceanFrac:{value:p.oceanFrac}, uSeed:{value:(p.seedNoise % 97) + 3}, uHue:{value:p.hueShift}, uTime:{value:0}, uKind:{value:KIND_ID[key]},
       uRadius:{value:R}, uPixAng:PIX, uCities:{value:(p.isHabitable || r() < .3) ? 1 : 0}, uShadowRot:{value:0}, uHasAtmo:{value:p.hasAtmosphere ? 1 : 0},
-      uGas:{value:p.kind.gas?1:0}, uIcy:{value:p.kind.icy?1:0}, uVolcanic:{value:p.kind.volcanic?1:0}
+      uGas:{value:p.kind.gas?1:0}, uIcy:{value:p.kind.icy?1:0}, uVolcanic:{value:p.kind.volcanic?1:0}, uGasLow:GASLOW
     }, shared),
     vertexShader: SURF_VERT, fragmentShader: SURF_FRAG
   });
@@ -5677,8 +5709,15 @@ PL.enhance = function(p, opts){
 /* ---------- mise à jour par image ---------- */
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3();
 const _sun = new THREE.Color(), _white = new THREE.Color(1,1,1);
+/* GAZ1 : horloge « nuages » et qualité (API pure, sans tirage) */
+let CLOUD_NOW = 0;
+PL.reduced = function(){ try{ return typeof window.matchMedia === 'function' && !!window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };   // un hôte peut le remplacer
+PL.cloudRate = function(k){ return PL.reduced() ? 0 : Math.min(2, 1 + 0.4*Math.log10(Math.max(1, k || 1))); };   // 1 en temps réel, ≤ 2
+PL.setQuality = function(low){ GASLOW.value = low ? 1 : 0; };
+PL.cloudNow = function(){ return CLOUD_NOW; };                  // dernier cT reçu par PL.update (vue principale)
 PL.update = function(p, starPos, sunColor0, T, camPos, cT){
   if(!p.fx) return;
+  CLOUD_NOW = cT;
   const sunColor = _sun.copy(sunColor0).lerp(_white, .45);
   const L = _v.copy(starPos).sub(p.position).normalize();
   const u = p.mesh.material.uniforms;
@@ -6800,7 +6839,7 @@ CO.create = function(opts){
     return out;
   };
   W.update = function(dt, camera, renderer){
-    const leg = W.leg; W.T += dt; W.cloudT += dt;
+    const leg = W.leg; W.T += dt; W.cloudT += dt*window.__PLANETS.cloudRate(1);
     camera.updateMatrixWorld();
     /* couche galactique : caméra à la position galactique du système, orientée comme la caméra du système */
     if(leg) W.galPos.copy(leg.gal).addScaledVector(camera.position, 1/UNIT_GAL);
@@ -22241,7 +22280,7 @@ const sstep = (a, b, x) => { const t = cl01((x - a)/(b - a)); return t*t*(3 - 2*
 /* planets.js:149-157 : relief, scalaires ; uSeed = (seedNoise % 97) + 3 ; la crête sort dans MTN_ */
 let MTN_ = 0;
 function terrainS(nx, ny, nz, oct, uSeed){
-  const s0 = uSeed*0.137, s1 = uSeed*0.071, s2 = uSeed*0.113;   // SO de SURF_FRAG (planets.js:184)
+  const s0 = uSeed*0.137, s1 = uSeed*0.071, s2 = uSeed*0.113;   // SO de SURF_FRAG (planets.js:219)
   const px = (nx*1.7 + s0)*0.9, py = (ny*1.7 + s1)*0.9, pz = (nz*1.7 + s2)*0.9;
   const w0 = snoise(px, py, pz), w1 = snoise(px + 31.7, py + 31.7, pz + 31.7), w2 = snoise(px + 57.1, py + 57.1, pz + 57.1);
   const c = fbmA(nx*2.1 + w0*0.5 + s0, ny*2.1 + w1*0.5 + s1, nz*2.1 + w2*0.5 + s2, mn_(oct, 6));
@@ -22257,9 +22296,9 @@ function terrain(n, oct, uSeed, out){
   if(out) out.mtn = MTN_;
   return h;
 }
-/* Champs du sol en un point (SURF_FRAG, planets.js:204-262) : out.{e, mtn, canyon, crevasse, coulee, temp, ice}.
+/* Champs du sol en un point (SURF_FRAG, planets.js:236-294) : out.{e, mtn, canyon, crevasse, coulee, temp, ice}.
    kindId = uKind (0 océanique, 1 continental, 2 désert, 3 glacé, 4 volcanique) : seul le champ du type est calculé (les autres : 0).
-   ice = temp + 0.05·snoise(n·12 + SO), seulement pour 0 et 1 (planets.js:214). */
+   ice = temp + 0.05·snoise(n·12 + SO), seulement pour 0 et 1 (planets.js:246). */
 function fields(nx, ny, nz, kindId, uSeed, oceanFrac, oct, out){
   const s0 = uSeed*0.137, s1 = uSeed*0.071, s2 = uSeed*0.113;
   const h = terrainS(nx, ny, nz, oct, uSeed);
@@ -22349,7 +22388,7 @@ function siteRule(kind, habitable){
 /* Note d'un candidat (plus grand = meilleur), SPEC-016 § 5.2 point 3. n unitaire. */
 const SC_ = {};
 function scoreSite(key, n, uSeed, oceanFrac){
-  if(key === 'gas'){   // bande calme : près de l'équateur, hors de la grande tempête ovale (planets.js:165-168, uCTime = 0)
+  if(key === 'gas'){   // bande calme : près de l'équateur, hors de la grande tempête ovale (planets.js:192-195, uCTime = 0 ; GAZ1 : sc et storm restent fixes, seul le bruit lu dans la tempête tourne)
     const sc = [Math.sin(uSeed), 0.35*Math.sin(uSeed*1.7) - 0.25, Math.cos(uSeed)], L = Math.hypot(sc[0], sc[1], sc[2]);
     const dx = n[0] - sc[0]/L, dy = (n[1] - sc[1]/L)*2.2, dz = n[2] - sc[2]/L;
     return -abs(n[1]) - (Math.exp(-(dx*dx + dy*dy + dz*dz)*38) > 0.1 ? 1 : 0);
@@ -22632,7 +22671,7 @@ SP.dataMaterial = function(params){
    Deux chemins de même résultat : GPU (cibles propres FloatType, SP.dataMaterial, bandes en scissor, une relecture synchrone par grille)
    et repli JS (bakeRows par tranches de budgetMs, centre d'abord). */
 const BK = { FINE: 512, FINE_STEP: 125, HOR: 256, HOR_STEP: 2000, HOR0: 128, HOR0_STEP: 4000, CORE: 10000, BAND: { fine: 16, hor: 32, shadow: 16 } };
-const octFor = (freq, fp) => mn_(mx_(Math.log2(0.4/(freq*fp)), 1), 11);   // planets.js:85
+const octFor = (freq, fp) => mn_(mx_(Math.log2(0.4/(freq*fp)), 1), 11);   // planets.js:85 (inchangé)
 /* marche d'ombre : pas (m) du k-ième échantillon, k = 1..SH_N : 250 m jusqu'à 12 km, 1 km jusqu'à 36 km, 3 km jusqu'à 228 km */
 const SH_N = 136;   // = 48 + 24 + 64 (uShN côté GLSL)
 const shD = k => k <= 48 ? 250*k : k <= 72 ? 12000 + 1000*(k - 48) : 36000 + 3000*(k - 72);
@@ -25713,6 +25752,7 @@ GP.hud = (function () {
   // construit univers (ou U déjà bâti), orbite, séquence et HUD ; une erreur de planète s'affiche au HUD (GP.error)
   GP.boot = function (cfg, U) {
     GP.error = null;
+    if (window.__PLANETS && window.__PLANETS.setQuality) window.__PLANETS.setQuality((cfg && cfg.qualite) === 'basse');   // GAZ1 : géantes sans volutes en qualité basse
     try {
       GP.U = U || GP.univers(cfg);
       GP.esp = GP.espace(renderer, GP.U, cfg);
