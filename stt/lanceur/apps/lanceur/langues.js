@@ -202,11 +202,11 @@ self.STT_LANGUES = {
   produits: {
     jeu: {
       en: { resume: 'Fly a freighter from port to port in a procedural universe at real scale.',
-            infos: ['Version 2.31.1', 'Missions, fleet, crews, route incidents, black holes and technologies', 'Keyboard, mouse, gamepad or touch screen'] },
+            infos: ['Version 2.32.0', 'Missions, fleet, crews, route incidents, black holes and technologies', 'Keyboard, mouse, gamepad or touch screen'] },
       es: { resume: 'Pilota un carguero de puerto en puerto, en un universo procedural a escala real.',
-            infos: ['Versión 2.31.1', 'Misiones, flota, tripulaciones, incidentes en ruta, agujeros negros y tecnologías', 'Teclado, ratón, mando o pantalla táctil'] },
+            infos: ['Versión 2.32.0', 'Misiones, flota, tripulaciones, incidentes en ruta, agujeros negros y tecnologías', 'Teclado, ratón, mando o pantalla táctil'] },
       de: { resume: 'Steuere einen Frachter von Hafen zu Hafen, in einem prozeduralen Universum in echtem Maßstab.',
-            infos: ['Version 2.31.1', 'Missionen, Flotte, Besatzungen, Zwischenfälle unterwegs, Schwarze Löcher und Technologien', 'Tastatur, Maus, Gamepad oder Touchscreen'] },
+            infos: ['Version 2.32.0', 'Missionen, Flotte, Besatzungen, Zwischenfälle unterwegs, Schwarze Löcher und Technologien', 'Tastatur, Maus, Gamepad oder Touchscreen'] },
     },
     ode: {
       en: { nom: 'Observing the Stars', resume: 'An automatic director films the game’s universe, endlessly and with no input.',
