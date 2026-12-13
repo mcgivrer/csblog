@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CyberDeck 80' — rétro 7″ v5</title>
+<title>CyberDeck 80' — rétro 7″ v5.1</title>
 <meta name="description" content="CyberDeck 80&#39;, writerdeck rétro-futur 1980 imprimé en 3D : vue 3D interactive et guide de montage complet (écran 7″, Orange Pi Zero 3W, batterie, hub USB-C).">
 <link rel="preload" href="lib/fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -180,7 +180,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 </head>
 <body id="top">
 <header class="band" style="padding-bottom:18px"><div class="wrap">
-  <h1><span class="led" aria-hidden="true"></span>CyberDeck 80' <span style="color:var(--soft);font-weight:500">v5</span></h1>
+  <h1><span class="led" aria-hidden="true"></span>CyberDeck 80' <span style="color:var(--soft);font-weight:500">v5.1</span></h1>
   <p class="lede">Boîtier rétro-futur 1980 pour écran tactile 7″ HDMI et Orange Pi Zero 3W. Le socle loge la batterie <span class="nw">10&#8239;000 mAh</span> et un hub USB-C 12-en-1 dont la face SD, USB et jack sort à l'arrière, l'Ethernet sur le flanc gauche. Depuis la v4, les câbles passent de la tête au socle <b>dans le pied droit</b> : la tête tourne autour d'un tube creux, aucun câble n'est visible.</p>
   <p class="lede" style="margin-top:10px"><a href="#guide">Guide de montage complet ↓</a> · <a href="CyberDeck80_guide_de_montage.pdf" download>PDF</a></p>
 </div></header>
@@ -217,7 +217,13 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 
 <section class="band" style="padding-top:8px"><div class="wrap grid">
   <div class="box">
-    <h2>Nouveau en v5</h2>
+    <h2>Nouveau en v5.1</h2>
+    <ul>
+      <li><b>Écran 7inch LCD Display-D</b> (1024 × 600, IPS, tactile capacitif USB) : même vitre de 164,9 × 100 mm, la fenêtre de la façade ne change pas. Sa carte pilote couvre tout le dos, avec les prises <b>HDMI, USB-C</b> (tactile + 5 V) et <b>casque</b> au bord d’une découpe, à gauche vu de face. Les 4 pattes P03 appuient sur le dos de la carte, à 9,7 mm de la vitre.</li>
+      <li><b>Son dans le menton</b> : deux grilles de haut-parleur dans le prolongement des rainures « speed lines », un haut-parleur 2030 collé derrière chacune (E17). Le son vient de la prise casque de l’écran (HDMI) par un câble jack coudé (E18) vers un petit ampli PAM8403 5 V (E16) collé derrière le badge, alimenté par la 2e prise intérieure du hub E12 (E19).</li>
+      <li><b>Menton réorganisé</b> : grille · LED · badge · 2 USB-A · grille. La LED passe à gauche du badge, le badge rétrécit (5,5 mm), le hub cablecc E12 et son berceau se rapprochent du centre de 6 mm.</li>
+    </ul>
+    <h2 style="margin-top:18px">Déjà en v5</h2>
     <ul>
       <li><b>Hub UGREEN Revodok Pro 312</b> (12-en-1, 161,9 × 57,6 × 16,1 mm) à la place du Pro 109 : posé <b>retourné</b> contre le dos du socle, sa face SD, microSD, USB-C 10 Gb/s, USB-A et jack sort par la plaque I/O ; son port hôte et son RJ45 regardent l’intérieur. L’Ethernet passe par une rallonge de panneau (E15) dans le flanc gauche. La <b>prise PD du hub reste cachée</b> : elle renverrait le courant vers l’hôte, que l’Orange Pi ne sait pas recevoir ; le CyberDeck se charge toujours par la seule prise USB-C de l’arrière (E07), la batterie alimentant tout en se rechargeant. E07 et le bouton E08 se décalent vers la droite, une vis du fond aussi : <b>réimprimez le socle P04, son fond P05 et la plaque P06</b>.</li>
       <li><b>Ventirad de l’Orange Pi</b> (E14) : radiateur 65 × 32 et ventilateur 20 × 20 côté mini-HDMI, posés sur la carte. Ses 4 trous reçoivent des <b>entretoises laiton M2,5 × 5</b> qui serrent le ventirad ; la coque P02 n’a plus d’entretoises imprimées mais 4 empreintes hexagonales, et l’ensemble se visse <b>par l’arrière</b> (4 vis M2,5 × 5 dans des lamages). Place prévue : jusqu’à 14 mm de haut, 5 mm d’air devant le ventilateur, sortie d’air libre côté USB-C. Câble du ventilateur sur le connecteur FAN de la carte.</li>
@@ -234,7 +240,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <li><b>Plus de lumière</b> sous la tête ni de trou dans le dessus du socle ; la molette de friction reste à gauche, le pied droit porte un cercle gravé.</li>
       <li><b>Hub cablecc dans le menton</b> (E12), branché sur le port USB-C 2.0 de l’Orange Pi : <b>2 prises USB-A en façade</b>, sous l’écran, à côté du badge ; les 2 prises intérieures servent au tactile et à un dongle caché. Les 3 USB-A du socle restent libres.</li>
       <li>L’Orange Pi est alimenté par les broches 5 V du connecteur 40 broches ; la <b>LED témoin du menton</b> (E11) est câblée sur les broches 1 (3,3 V) et 9 (masse).</li>
-      <li><b>Prises réelles dans la vue 3D</b> : USB-C, mini-HDMI et micro-USB des cartes, USB-A du hub cablecc, les deux tranches du hub UGREEN Revodok Pro 312 (SD, microSD, USB-C, USB-A, jack ; hôte, PD, HDMI, DP, RJ45, USB-A) et USB-C de charge à visser. Les fiches des câbles ont leur surmoulage arrondi.</li>
+      <li><b>Prises réelles dans la vue 3D</b> : USB-C, mini-HDMI et HDMI des cartes, prise casque de l’écran, USB-A du hub cablecc, les deux tranches du hub UGREEN Revodok Pro 312 (SD, microSD, USB-C, USB-A, jack ; hôte, PD, HDMI, DP, RJ45, USB-A) et USB-C de charge à visser. Les fiches des câbles ont leur surmoulage arrondi.</li>
       <li><b>Orange Pi Zero 3W modélisé</b> : carte bleue 65 × 32, module Wi-Fi blindé, A733, LPDDR5, PMIC, 40 broches aux couleurs usuelles (5 V rouge, 3,3 V jaune, masse noire), microSD et connecteurs FPC dessous.</li>
       <li><b>Repliable pour le transport, tête et socle alignés</b> : la tête bascule à 90° vers l’arrière, écran vers le haut, et se pose à plat sur le socle (2 patins feutre). Le socle passe à <b>152 mm</b> de profondeur, la hauteur de la tête : repliés, ils affleurent devant, derrière et sur les côtés, en un bloc de <span class="nw">224 × 152 × 92 mm</span> (la molette dépasse de 10 mm à gauche).</li>
       <li><b>Axe abaissé et avancé</b> : pivot à 28 mm du dessous de la tête et à mi-profondeur, pieds plus bas de 4 mm. Le bas du dos de la tête est arrondi en quart de cylindre autour de l’axe : il frôle le socle à 1 mm pendant tout le repliage. En usage, la tête flotte à 3 mm au-dessus du socle.</li>
@@ -243,6 +249,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <div class="box">
     <h2>À vérifier avant d’imprimer</h2>
     <ul>
+      <li>Écran 7inch LCD Display-D : épaisseur entre la face avant de la vitre et le dos de la carte, au bord près d’un coin (<code>scr_back</code>, 9,7 mm d’après les 16 mm mesurés à la prise HDMI) ; c’est la hauteur d’appui des pattes P03. Position des prises HDMI, USB-C et casque relevée sur photo.</li>
+      <li>Haut-parleurs 2030 (20 × 30 × 4,5 mm, <code>spk_sz</code>) et carte ampli PAM8403 (≈ 21 × 18 mm) : le hub E12 alimente l’écran, l’ampli et 2 prises de façade par le USB-C de l’Orange Pi ; gardez un volume raisonnable ou alimentez l’ampli sur les broches 5 V si le son sature.</li>
       <li>Le port USB-C 2.0 de l’Orange Pi fonctionne en hôte quand la carte est alimentée par les broches 2/4/6 (test au clavier, <code>lsusb</code>).</li>
       <li>Les cotes de la carte cablecc : 36 × 44 mm, 2 prises de chaque côté, entrée USB-C sur le côté (<code>hubA_pcb</code>, <code>hubA_pitch</code>, <code>hubA_over</code>). Le berceau se réimprime seul si besoin.</li>
       <li>Coque arrière P02 modifiée en v5 (ventirad) : <b>réimprimez-la</b> si vous l’aviez déjà sortie. Mesurez la hauteur de votre ventirad au-dessus de la carte (<code>cool_h</code>, 11 mm supposés, 14 au plus) et vérifiez que ses 4 trous sont taraudés M2,5 (vis fournies vissées par-dessous la carte).</li>
@@ -289,6 +297,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <h2>Électronique à prévoir</h2>
       <ul>
         <li>Hub USB-C UGREEN Revodok Pro 312 (12-en-1, réf. CM886) : SD, microSD, USB-C et USB-A 10 Gb/s, jack, Ethernet Gigabit ; prise PD laissée libre</li>
+        <li>Écran 7″ HDMI tactile « 7inch LCD Display-D » (1024 × 600, USB-C tactile + 5 V, prise casque)</li>
+        <li>Son : ampli PAM8403 5 V (2 × 3 W) et 2 haut-parleurs 2030 8 Ω 1 W, voir « Câbles à acheter »</li>
         <li>Ventirad officiel de l'Orange Pi Zero 3W (radiateur + ventilateur 20 × 20, câble 75 mm), vendu avec la carte ou à part</li>
         <li>Câbles, prise de charge et bouton : voir « Câbles à acheter » ci-dessus</li>
         <li>Batterie externe <span class="nw">10&#8239;000 mAh</span>, sortie <span class="nw">5 V / 3 A</span>, maximum <span class="nw">106 × 68 × 25 mm</span></li>
@@ -297,20 +307,20 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     <div class="box">
       <h2>À mesurer avant d'imprimer</h2>
       <ul>
-        <li>La vitre de l'écran : 164,9 × 100 × 6 mm par défaut (<code>scr_w</code>, <code>scr_h</code>, <code>scr_t</code>)</li>
+        <li>L'écran : vitre 164,9 × 100 mm (<code>scr_w</code>, <code>scr_h</code>) et épaisseur jusqu’au dos de la carte au bord (<code>scr_back</code>, 9,7 mm)</li>
         <li>L'entraxe des trous de l'Orange Pi : 58 × 23 mm (gabarit Pi Zero, <code>opi_dx</code>, <code>opi_dy</code>) et la hauteur du ventirad (<code>cool_h</code>)</li>
         <li>Votre batterie (<code>bat</code>), votre hub (<code>hub</code>, <code>hub_win_x</code>) et l’entraxe des vis de la prise RJ45 de E15 (<code>rj45_scr</code>)</li>
       </ul>
     </div>
   </div>
 </div>
-<div class="wrap"><p class="foot">Les fichiers STL orientés pour l'impression et la source OpenSCAD paramétrique sont dans la conversation. Modèle 3D simplifié : dalle, cartes, hub et batterie sont des volumes indicatifs ; câbles routés pour une inclinaison de 12°, position des connecteurs de l’écran à vérifier sur votre dalle.</p></div>
+<div class="wrap"><p class="foot">Les fichiers STL orientés pour l'impression et la source OpenSCAD paramétrique sont dans la conversation. Modèle 3D simplifié : dalle, cartes, hub et batterie sont des volumes indicatifs ; câbles routés pour une inclinaison de 12°, position des prises de l’écran relevée sur photo.</p></div>
 </section>
 <section class="band" id="guide"><div class="wrap">
   <p class="eyebrow" style="margin-top:8px">Guide de montage</p>
   <h2 class="gtitle">Monter le CyberDeck 80', pas à pas</h2>
   <p>Machine à écrire numérique imprimée en 3D : écran tactile 7″, Orange Pi Zero 3W, batterie 10&#8239;000 mAh et hub USB-C 12-en-1 dans le socle. Les câbles passent dans le pied droit, 2 prises USB-A sortent sous l'écran, la tête se replie à plat pour le transport.</p>
-  <p><a class="gpdf" data-pdf href="CyberDeck80_guide_de_montage.pdf" download>Télécharger le guide en PDF <span style="color:var(--soft)">(20 pages A4, 3,2 Mo)</span></a> <span id="pdfmsg" class="hint" role="status" style="margin-left:8px"></span></p>
+  <p><a class="gpdf" data-pdf href="CyberDeck80_guide_de_montage.pdf" download>Télécharger le guide en PDF <span style="color:var(--soft)">(20 pages A4, 3,3 Mo)</span></a> <span id="pdfmsg" class="hint" role="status" style="margin-left:8px"></span></p>
   <div class="gintro">
     <div class="panel">
       <p class="panel-label">Fiche technique</p>
@@ -342,18 +352,18 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <p class="hint">P = pièce imprimée · V = visserie · E = électronique · S = vissage, dans l'ordre du montage.</p>
 <section class="gpage">
   <div class="section-head" id="g01"><span class="section-num">01</span><h2 class="section-title">Vue d'ensemble</h2><span class="section-rule"></span></div>
-  <p>Le CyberDeck 80' se compose de deux sous-ensembles reliés par une charnière. La <strong>tête</strong> porte l'écran, l'Orange Pi, un petit hub USB et la LED témoin. Le <strong>socle</strong> porte la batterie, le hub USB-C et la connectique arrière. Les câbles passent de l'un à l'autre <strong>dans le pied droit</strong> : la tête tourne autour d'un tube creux, aucun câble n'est visible.</p>
+  <p>Le CyberDeck 80' se compose de deux sous-ensembles reliés par une charnière. La <strong>tête</strong> porte l'écran, l'Orange Pi, un petit hub USB, deux haut-parleurs et la LED témoin. Le <strong>socle</strong> porte la batterie, le hub USB-C et la connectique arrière. Les câbles passent de l'un à l'autre <strong>dans le pied droit</strong> : la tête tourne autour d'un tube creux, aucun câble n'est visible.</p>
   <div class="two">
-    <figure class="gfig"><img src="guide/front.jpg" loading="lazy" decoding="async" style="height:70mm" alt=""><figcaption>Face avant · E01 écran 7″ · P01 cadre avant et badge · E12 2 USB-A · E11 LED · P02 coque arrière · P08 oreille gauche · P09 molette · E15 prise RJ45 · P04 socle</figcaption></figure>
+    <figure class="gfig"><img src="guide/front.jpg" loading="lazy" decoding="async" style="height:70mm" alt=""><figcaption>Face avant · E01 écran 7″ · P01 cadre avant et badge · E12 2 USB-A · E11 LED · E17 grilles des haut-parleurs · P02 coque arrière · P08 oreille gauche · P09 molette · E15 prise RJ45 · P04 socle</figcaption></figure>
     <figure class="gfig"><img src="guide/back.jpg" loading="lazy" decoding="async" style="height:70mm" alt=""><figcaption>Arrière · P02 coque arrière · P06 plaque I/O · E03 face SD, USB et jack du hub · E07 prise de charge · E08 bouton · V12 patins de repliage · P07b pied droit · P09 molette · P04 socle</figcaption></figure>
   </div>
   <h3>Où se trouve quoi</h3>
   <div class="gscroll"><table class="stack">
     <thead><tr><th>Zone</th><th>Contenu</th><th>Accès</th></tr></thead>
     <tbody>
-      <tr><td><b>Tête : avant</b></td><td>Dalle 7″ tenue par 4 pattes (P03). Hub cablecc (E12) dans son berceau (P11) sous l'écran, LED E11</td><td>Démonter les 4 vis M3 × 10 du dos</td></tr>
+      <tr><td><b>Tête : avant</b></td><td>Dalle 7″ tenue par 4 pattes (P03). Hub cablecc (E12) dans son berceau (P11) sous l'écran, ampli E16, 2 haut-parleurs E17 derrière les grilles, LED E11</td><td>Démonter les 4 vis M3 × 10 du dos</td></tr>
       <tr><td><b>Tête : arrière</b></td><td>Orange Pi et son ventirad sur entretoises laiton, écrou M5 de la molette, palier du tube à droite</td><td>Idem</td></tr>
-      <tr><td><b>Façade de la tête</b></td><td>2 prises USB-A (clavier, souris, clé) à droite du badge, LED témoin</td><td>En façade</td></tr>
+      <tr><td><b>Façade de la tête</b></td><td>2 grilles de haut-parleur aux bouts du menton, LED témoin à gauche du badge, 2 prises USB-A (clavier, souris, clé) à sa droite</td><td>En façade</td></tr>
       <tr><td><b>Pied droit</b></td><td>Flasque P07a avec tube Ø 24 et conduit, couvercle P07b : passage de E06 et E09</td><td>2 vis fraisées du couvercle</td></tr>
       <tr><td><b>Socle : avant</b></td><td>Batterie 10&#8239;000 mAh calée par 4 nervures</td><td>Retirer le fond (4 vis fraisées)</td></tr>
       <tr><td><b>Socle : arrière</b></td><td>Hub USB-C retourné : SD, microSD, USB-C, USB-A et jack dans la plaque I/O (P06) ; Ethernet sur le flanc gauche</td><td>Idem, la plaque glisse vers le bas</td></tr>
@@ -408,7 +418,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <div class="gscroll"><table class="stack">
     <thead><tr><th>Repère</th><th>Désignation</th><th style="text-align:right">Qté</th><th>Encombrement (mm)</th><th style="text-align:right">Filament</th></tr></thead>
     <tbody>
-      <tr><td class="id">P01</td><td><b>Cadre avant</b> : écran encastré, 2 prises USB-A, LED, badge</td><td class="n">1</td><td>194 × 152 × 14</td><td class="n">≈ 89 g</td></tr>
+      <tr><td class="id">P01</td><td><b>Cadre avant</b> : écran encastré, 2 grilles de haut-parleur, 2 prises USB-A, LED, badge</td><td class="n">1</td><td>194 × 152 × 14</td><td class="n">≈ 89 g</td></tr>
       <tr><td class="id">P02</td><td><b>Coque arrière</b> : palier du tube, fût de molette, bas du dos arrondi autour de l'axe</td><td class="n">1</td><td>194 × 152 × 49</td><td class="n">≈ 156 g</td></tr>
       <tr><td class="id">P03</td><td><b>Pattes de maintien de l'écran</b></td><td class="n">4</td><td>22 × 8 × 2,5</td><td class="n">≈ 2 g</td></tr>
       <tr><td class="id">P04</td><td><b>Socle</b> : logements batterie et hub, sortie du conduit</td><td class="n">1</td><td>224 × 152 × 31</td><td class="n">≈ 181 g</td></tr>
@@ -433,7 +443,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <tr><td class="id">V06</td><td><b>Vis M5 × 35</b> tête hexagonale</td><td class="n">1</td><td>Axe gauche, tête logée dans la molette P09</td></tr>
       <tr><td class="id">V07</td><td><b>Écrou M5</b> + <b>rondelle nylon M5</b></td><td class="n">1 + 2</td><td>Écrou dans P02 · rondelles de part et d'autre de P08</td></tr>
       <tr><td class="id">V08</td><td><b>Patin silicone Ø 12 mm</b></td><td class="n">4</td><td>Dessous de P05</td></tr>
-      <tr><td class="id">V09</td><td><b>Mousse adhésive 1 mm</b> · colliers fins · gaine thermo · colle chaude</td><td class="n">—</td><td>Calage du hub et de la batterie, câbles, LED</td></tr>
+      <tr><td class="id">V09</td><td><b>Mousse adhésive 1 mm</b> · colliers fins · gaine thermo · colle chaude</td><td class="n">—</td><td>Calage du hub et de la batterie, câbles, LED, haut-parleurs (colle chaude), ampli (mousse)</td></tr>
       <tr><td class="id">V10</td><td><b>Joint torique NBR 20 × 2</b> (DIN 3771) + graisse silicone</td><td class="n">1</td><td>Gorge du tube de P07a : friction du pied droit</td></tr>
       <tr><td class="id">V11</td><td><b>Vis 3 × 10</b> auto-taraudeuse · <b>pion</b> : filament 1,75 × 6 mm</td><td class="n">2 + 1</td><td>Socle → flasque P07a · centrage du couvercle</td></tr>
       <tr><td class="id">V12</td><td><b>Patin feutre adhésif Ø 11 × 1 mm</b></td><td class="n">2</td><td>Dessus du socle, sur les 2 repères gravés</td></tr>
@@ -448,21 +458,25 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <div class="gscroll"><table class="stack">
     <thead><tr><th>Repère</th><th>Désignation</th><th style="text-align:right">Qté</th><th>Spécification</th></tr></thead>
     <tbody>
-      <tr><td class="id">E01</td><td><b>Écran 7″ HDMI tactile</b> (Waveshare 7inch HDMI LCD (C))</td><td class="n">1</td><td>1024 × 600 · vitre 164,9 × 100 mm</td></tr>
+      <tr><td class="id">E01</td><td><b>Écran 7″ HDMI tactile</b> « 7inch LCD Display-D »</td><td class="n">1</td><td>1024 × 600 IPS · vitre 164,9 × 100 · 16 mm d'épaisseur</td></tr>
       <tr><td class="id">E02</td><td><b>Orange Pi Zero 3W</b> + carte microSD</td><td class="n">1</td><td>65 × 32 mm · USB-C 2.0 + USB-C OTG/DP</td></tr>
       <tr><td class="id">E03</td><td><b>Hub UGREEN Revodok Pro 312</b> 12-en-1 (réf. CM886)</td><td class="n">1</td><td>161,9 × 57,6 × 16,1 · SD/TF · USB-C · USB-A · jack · RJ45</td></tr>
       <tr><td class="id">E04</td><td><b>Batterie externe 10&#8239;000 mAh</b></td><td class="n">1</td><td>≤ 106 × 68 × 25 · 5 V / 3 A · charge traversante</td></tr>
-      <tr><td class="id">E05</td><td><span class="sw" style="background:#d39b3a"></span><b>Nappe HDMI FPC</b> mini-HDMI → HDMI A</td><td class="n">1</td><td>10 à 15 cm</td></tr>
+      <tr><td class="id">E05</td><td><span class="sw" style="background:#d39b3a"></span><b>Nappe HDMI FPC</b> mini-HDMI → HDMI A</td><td class="n">1</td><td>15 cm</td></tr>
       <tr><td class="id">E06</td><td><span class="sw" style="background:#1f8f86"></span><b>Câble hôte USB-C</b> du hub + <b>adaptateur coudé</b> M/F</td><td class="n">1</td><td>40 cm fourni · adaptateur 10 Gb/s</td></tr>
       <tr><td class="id">E07</td><td><span class="sw" style="background:#7a4fb3"></span><b>USB-C femelle à visser → USB-C mâle</b></td><td class="n">1</td><td>20 cm · entraxe des vis 17 à 30 mm</td></tr>
       <tr><td class="id">E08</td><td><span class="sw" style="background:#c9ccd1"></span><b>Bouton métal Ø 16 mm</b> à verrouillage</td><td class="n">1</td><td>≥ 3 A · LED 5 V ou LED non câblée</td></tr>
       <tr><td class="id">E09</td><td><span class="sw" style="background:#c0392b"></span><b>Câble USB-A 3 A</b>, fiche USB-C coupée</td><td class="n">1</td><td>50 cm · fin sur Dupont 3 broches (5 V, 5 V, masse)</td></tr>
-      <tr><td class="id">E10</td><td><span class="sw" style="background:#2f6bd8"></span><b>Câble USB-A coudé → micro-USB coudé</b></td><td class="n">1</td><td>20 cm · tactile et alimentation de l'écran</td></tr>
+      <tr><td class="id">E10</td><td><span class="sw" style="background:#2f6bd8"></span><b>Câble USB-A coudé → USB-C coudé</b></td><td class="n">1</td><td>20 à 25 cm · tactile et alimentation de l'écran</td></tr>
       <tr><td class="id">E11</td><td><span class="sw" style="background:#5fae3a"></span><b>LED rouge Ø 3 mm</b> + résistance 150 Ω + 2 fils Dupont F</td><td class="n">1</td><td>Témoin de marche sur le menton · broches 1 et 9</td></tr>
       <tr><td class="id">E12</td><td><span class="sw" style="background:#1d3f8f"></span><b>Hub cablecc USB 2.0</b>, 1 USB-C → 4 USB-A, carte nue</td><td class="n">1</td><td>36 × 44 mm supposés · 2 prises en façade</td></tr>
       <tr><td class="id">E13</td><td><span class="sw" style="background:#d63384"></span><b>Câble USB-C ↔ USB-C</b> court</td><td class="n">1</td><td>10 cm · USB 2.0 suffit</td></tr>
       <tr><td class="id">E15</td><td><span class="sw" style="background:#d9a400"></span><b>Rallonge RJ45</b> M → F de panneau</td><td class="n">1</td><td>30 cm · Cat 6 · 2 vis M3, entraxe 27</td></tr>
       <tr><td class="id">E14</td><td><span class="sw" style="background:#2b2d33"></span><b>Ventirad officiel</b> de l'Orange Pi Zero 3W</td><td class="n">1</td><td>radiateur 65 × 32 · ventilateur 20 × 20 · câble 75 mm</td></tr>
+      <tr><td class="id">E16</td><td><span class="sw" style="background:#1f6b3a"></span><b>Ampli PAM8403</b> 5 V, 2 × 3 W, carte nue</td><td class="n">1</td><td>≈ 21 × 18 mm · collé derrière le badge</td></tr>
+      <tr><td class="id">E17</td><td><span class="sw" style="background:#ff7f50"></span><b>Haut-parleurs 2030</b> 8 Ω 1 W + fils</td><td class="n">2</td><td>20 × 30 × 4,5 mm · collés derrière les grilles</td></tr>
+      <tr><td class="id">E18</td><td><span class="sw" style="background:#5d6d7e"></span><b>Câble jack 3,5 mm mâle coudé → fils</b></td><td class="n">1</td><td>15 à 20 cm · prise casque de l'écran → ampli</td></tr>
+      <tr><td class="id">E19</td><td><span class="sw" style="background:#00b8d4"></span><b>Câble USB-A coudé → 2 fils</b> (5 V, masse)</td><td class="n">1</td><td>20 cm · hub E12 → ampli</td></tr>
     </tbody>
   </table></div>
   <div class="note">Les couleurs des câbles sont celles de la visionneuse 3D et des figures de ce guide. Le câble hôte de E03 (40 cm) est fourni avec lui : avec l'adaptateur coudé, il forme E06.</div>
@@ -471,7 +485,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     <thead><tr><th>Poste</th><th>Contenu</th><th style="text-align:right">Ordre de grandeur</th></tr></thead>
     <tbody>
       <tr><td><b>Cartes et écran</b></td><td>E01, E02, E03, E04</td><td class="n">selon vos fournisseurs</td></tr>
-      <tr><td><b>Câbles et petits composants</b></td><td>E05 à E15, V10, V12</td><td class="n">≈ 60 à 80 €</td></tr>
+      <tr><td><b>Câbles et petits composants</b></td><td>E05 à E19, V10, V12</td><td class="n">≈ 70 à 95 €</td></tr>
       <tr><td><b>Visserie</b></td><td>V01 à V09, V11</td><td class="n">≈ 10 €</td></tr>
       <tr><td><b>Filament</b></td><td>≈ 0,59 kg de PLA ou PETG</td><td class="n">≈ 13 €</td></tr>
     </tbody>
@@ -506,7 +520,9 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <rect x="192" y="352" width="100" height="56" fill="#fff" stroke="#121826"/><text x="200" y="368" font-weight="700">ETHERNET</text><text x="200" y="383" fill="#46536B" font-size="8">flanc gauche</text><text x="200" y="397" fill="#46536B" font-size="8">rallonge E15</text>
     </g>
     <g font-size="9" fill="#121826">
-      <rect x="392" y="40" width="272" height="46" fill="#fff" stroke="#121826"/><text x="400" y="57" font-weight="700">E01 · ÉCRAN 7″ HDMI TACTILE</text><text x="400" y="73" fill="#46536B" font-size="8">entrée HDMI · micro-USB (alim + tactile)</text>
+      <rect x="392" y="40" width="168" height="46" fill="#fff" stroke="#121826"/><text x="400" y="57" font-weight="700">E01 · ÉCRAN 7″ TACTILE</text><text x="400" y="73" fill="#46536B" font-size="8">HDMI · USB-C · prise casque</text>
+      <rect x="576" y="40" width="88" height="30" fill="#fff" stroke="#121826"/><text x="583" y="53" font-weight="700">E16 · AMPLI</text><text x="583" y="64" fill="#46536B" font-size="7.5">PAM8403 5 V</text>
+      <rect x="576" y="80" width="88" height="30" fill="#fff" stroke="#121826"/><text x="583" y="93" font-weight="700">E17 · HP × 2</text><text x="583" y="104" fill="#46536B" font-size="7.5">grilles du menton</text>
       <rect x="392" y="150" width="170" height="110" fill="#fff" stroke="#121826"/><text x="400" y="167" font-weight="700">E02 · ORANGE PI</text><text x="400" y="181" fill="#46536B" font-size="8">Zero 3W</text>
       <text x="556" y="161" fill="#0F766E" font-size="7.5" text-anchor="end">mini-HDMI ▴</text>
       <text x="556" y="177" fill="#0F766E" font-size="7.5" text-anchor="end">USB-C 2.0 ▸</text>
@@ -522,27 +538,31 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <polyline points="152,134 190,134" marker-end="url(#ap)"/>
       <polyline points="292,134 342,134 342,200 390,200" marker-end="url(#ap)"/>
     </g>
-    <g stroke="#92400E" stroke-width="1.6" fill="none"><polyline points="562,250 570,250 570,318 578,318" marker-end="url(#ap)"/></g>
+    <g stroke="#92400E" stroke-width="1.6" fill="none"><polyline points="562,250 570,250 570,318 578,318" marker-end="url(#ap)"/><polyline points="664,140 669,140 669,48 666,48" marker-end="url(#ap)"/></g>
     <g font-size="8" fill="#92400E">
       <text x="94" y="99">① charge</text>
       <text x="156" y="127">② 5 V</text>
       <text x="300" y="127">③ E09</text>
       <text x="548" y="300">⑪</text>
+      <text x="661" y="158" text-anchor="end">⑬</text>
     </g>
     <g stroke="#0F766E" stroke-width="1.6" fill="none">
       <polyline points="390,236 342,236 342,264 294,264" marker-end="url(#ad)"/>
       <polyline points="192,264 176,264" marker-end="url(#ad)"/>
       <polyline points="530,150 530,88" marker-end="url(#ad)"/>
       <polyline points="562,174 578,174" marker-end="url(#ad)"/>
-      <polyline points="622,118 622,88" marker-end="url(#ad)"/>
+      <polyline points="580,128 546,128 546,88" marker-end="url(#ad)"/>
+      <polyline points="560,55 574,55" marker-end="url(#ad)"/>
+      <polyline points="620,70 620,78" marker-end="url(#ad)"/>
       <polyline points="622,216 622,234" marker-end="url(#ad)"/>
       <polyline points="100,306 100,350" marker-end="url(#ad)"/>
       <polyline points="164,306 164,328 242,328 242,350" marker-end="url(#ad)"/>
     </g>
     <g font-size="8" fill="#0F766E">
       <text x="380" y="228" text-anchor="end">④ E06</text>
-      <text x="536" y="112">⑤ E05</text>
-      <text x="628" y="106">⑥ E10</text>
+      <text x="526" y="112" text-anchor="end">⑤ E05</text>
+      <text x="549" y="123">⑥ E10</text>
+      <text x="563" y="67">⑫</text>
       <text x="566" y="190">⑨</text>
       <text x="628" y="230">⑩</text>
       <text x="106" y="338">⑦ ports</text>
@@ -554,9 +574,10 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <text x="392" y="443">Entrée PD du hub E03 : libre, à l'intérieur (voir 10)</text>
       <text x="392" y="370">⑨ E13 : USB-C 2.0 → entrée du hub</text>
       <text x="392" y="384">⑪ E11 : broche 1 (3,3 V) et 9 (masse)</text>
+      <text x="392" y="398">⑫ E18 : prise casque → ampli · ⑬ E19 : 5 V du hub → ampli</text>
     </g>
   </svg></div>
-  <figcaption>Schéma de câblage : ① à ⑪ repris ci-dessous · E09 et E11 fil à fil aux deux pages suivantes</figcaption>
+  <figcaption>Schéma de câblage : ① à ⑬ repris ci-dessous · E09 et E11 fil à fil aux deux pages suivantes</figcaption>
   </figure>
   <div class="gscroll"><table class="stack" style="margin-top:9px">
     <thead><tr><th>N°</th><th>De</th><th>Vers</th><th>Câble</th><th>Remarque</th></tr></thead>
@@ -566,11 +587,13 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <tr><td class="n">③</td><td>E08 bouton</td><td>E02 broches 2, 4, 6</td><td><span class="sw" style="background:#c0392b"></span>E09, côté Dupont</td><td>Traverse le pied droit ; 5 V sur 2 et 4, masse sur 6</td></tr>
       <tr><td class="n">④</td><td>E02 USB-C OTG</td><td>E03 hub (port hôte)</td><td><span class="sw" style="background:#1f8f86"></span>E06</td><td>Traverse le pied droit ; adaptateur coudé côté hub</td></tr>
       <tr><td class="n">⑤</td><td>E02 mini-HDMI</td><td>E01 entrée HDMI</td><td><span class="sw" style="background:#d39b3a"></span>E05</td><td>Reste dans la tête</td></tr>
-      <tr><td class="n">⑥</td><td>E12 prise USB-A arrière</td><td>E01 micro-USB</td><td><span class="sw" style="background:#2f6bd8"></span>E10</td><td>Tactile + alimentation de l'écran</td></tr>
+      <tr><td class="n">⑥</td><td>E12 prise USB-A arrière</td><td>E01 USB-C (Touch&amp;Power)</td><td><span class="sw" style="background:#2f6bd8"></span>E10</td><td>Tactile + alimentation de l'écran</td></tr>
       <tr><td class="n">⑦ ⑧</td><td>E03 face avant · RJ45</td><td>P06 · flanc gauche</td><td>— · <span class="sw" style="background:#d9a400"></span>E15</td><td>SD, microSD, USB-C, USB-A, jack dans la fenêtre · Ethernet par E15</td></tr>
       <tr><td class="n">⑨</td><td>E02 USB-C 2.0</td><td>E12 entrée USB-C</td><td><span class="sw" style="background:#d63384"></span>E13</td><td>Le port doit fonctionner en hôte (voir 10)</td></tr>
       <tr><td class="n">⑩</td><td>E12 prises avant</td><td>Façade de la tête</td><td>—</td><td>2 USB-A : clavier, souris, clé</td></tr>
       <tr><td class="n">⑪</td><td>E02 broches 1 et 9</td><td>E11 LED</td><td><span class="sw" style="background:#5fae3a"></span>E11</td><td>Résistance de 150 Ω sur l'anode (patte longue)</td></tr>
+      <tr><td class="n">⑫</td><td>E01 prise casque</td><td>E16 entrée G, masse, D</td><td><span class="sw" style="background:#5d6d7e"></span>E18</td><td>Haut-parleurs E17 sur les sorties de l'ampli</td></tr>
+      <tr><td class="n">⑬</td><td>E12 2e prise arrière</td><td>E16 5 V et masse</td><td><span class="sw" style="background:#00b8d4"></span>E19</td><td>Son par le HDMI : choisir la sortie HDMI dans le système</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -610,35 +633,37 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 
 <section class="gpage">
   <div class="section-head" id="g05"><span class="section-num">05</span><h2 class="section-title">Câbles : implantation</h2><span class="section-rule"></span></div>
-  <p>Huit câbles relient les cartes, numérotés E05 à E13 (E08 est le bouton, E12 le hub du menton). Longueurs mesurées sur le modèle, tête inclinée à 12°.</p>
-  <figure class="gfig"><img src="guide/cables.jpg" loading="lazy" decoding="async" style="height:104mm" alt=""><figcaption>Implantation : coques en transparence, fond du socle retiré. Positions des connecteurs de l'écran à vérifier sur votre dalle.</figcaption></figure>
+  <p>Onze câbles relient les cartes, numérotés E05 à E19 (E08 est le bouton, E12 le hub du menton, E14 le ventirad, E16 l'ampli, E17 les haut-parleurs). Longueurs mesurées sur le modèle, tête inclinée à 12°.</p>
+  <figure class="gfig"><img src="guide/cables.jpg" loading="lazy" decoding="async" style="height:104mm" alt=""><figcaption>Implantation : coques en transparence, fond du socle retiré. Prises de l'écran relevées sur photo.</figcaption></figure>
   <div class="two" style="margin-top:12px">
-    <figure class="gfig"><img src="guide/led.jpg" loading="lazy" decoding="async" style="height:56mm" alt=""><figcaption>Menton : hub E12 dans son berceau, LED E11 et son câble</figcaption></figure>
+    <figure class="gfig"><img src="guide/led.jpg" loading="lazy" decoding="async" style="height:56mm" alt=""><figcaption>Menton : hub E12 dans son berceau, ampli E16, haut-parleurs E17, LED E11</figcaption></figure>
     <div class="alerts tight" style="grid-template-columns:1fr">
       <div class="alert"><span class="lvl crit">CRITIQUE</span><h4>E06 : 10 Gb/s, pas « charge seule »</h4><p>Un câble ou un adaptateur « charge seule » coupe tout le hub. Garder le câble hôte fourni, prendre un adaptateur coudé 10 Gb/s, et tester hub + câble sur l'Orange Pi avant le montage.</p></div>
       <div class="alert"><span class="lvl imp">IMPORTANT</span><h4>Fiches dans le tube</h4><p>Le tube fait Ø 18 : la fiche USB-C droite de E06 passe, pas l'adaptateur coudé ni la fiche USB-A de E09. E09 est coupé : seuls ses fils traversent le pied.</p></div>
-      <div class="alert"><span class="lvl info">CONSEIL</span><h4>E10 trop long</h4><p>Le câble de 20 cm se love dans le menton ; un collier sur la cale du berceau l'empêche de frotter sur la carte.</p></div>
+      <div class="alert"><span class="lvl info">CONSEIL</span><h4>E10 et E18 : fiches coudées</h4><p>Les prises USB-C et casque de l'écran sont au bord de sa découpe : des fiches coudées gardent les câbles à plat sur le dos de la dalle. Un collier sur la cale du berceau tient E10.</p></div>
     </div>
   </div>
 </section>
 
 <section class="gpage">
   <div class="section-head"><span class="section-num">05</span><h2 class="section-title">Câbles : où acheter</h2><span class="section-rule"></span></div>
-  <p>Une référence conseillée par câble, pour le meilleur rendu à coût modéré, et des alternatives. Vérifier sur la fiche du vendeur la longueur, l'orientation des fiches coudées et, pour l'adaptateur de E06, la mention 10 Gb/s. Liens relevés le 28.11.2026.</p>
+  <p>Une référence conseillée par câble et des alternatives. Vérifier la longueur, l'orientation des fiches coudées et, pour E06, la mention 10 Gb/s. Liens relevés le 13.12.2026.</p>
   <div class="gscroll"><table class="buy stack">
     <colgroup><col style="width:8%"><col style="width:20%"><col style="width:11%"><col style="width:31%"><col style="width:30%"></colgroup>
     <thead><tr><th>Repère</th><th>Câble</th><th>Mesuré → achat</th><th>Conseillé</th><th>Alternatives</th></tr></thead>
     <tbody>
-      <tr><td class="id"><span class="sw" style="background:#d39b3a"></span>E05</td><td><b>Nappe HDMI FPC</b> mini-HDMI → HDMI A</td><td class="len">≈ 10 cm<br>→ 10–15 cm</td><td>AliExpress : kit à composer (tête mini-HDMI droite, tête HDMI A coudée, nappe 15 cm)<a href="https://www.aliexpress.com/item/4000581297506.html">aliexpress.com/item/4000581297506</a></td><td>Amazon : CYFPV mini-HDMI → HDMI coudé<a href="https://www.amazon.fr/CYFPV-Degree-Angled-Cable-Compatible/dp/B0F5PQF31H">amazon.fr/dp/B0F5PQF31H</a></td></tr>
-      <tr><td class="id"><span class="sw" style="background:#1f8f86"></span>E06</td><td><b>Câble hôte du hub</b> + adaptateur USB-C coudé M/F</td><td class="len">≈ 30 cm<br>→ 40 cm fourni</td><td>Adaptateur : USB-C coudé 90° mâle → femelle, 10 Gb/s<a href="https://www.amazon.fr/s?k=adaptateur+usb+c+coud%C3%A9+90+10gbps">amazon.fr · recherche adaptateur coudé</a> Câble trop court ou intégré : UGREEN 3.2 Gen 2, 0,5 m<a href="https://www.amazon.fr/UGREEN-Rallonge-Extension-Thunderbolt-Compatible/dp/B08BBXMPWZ">amazon.fr/dp/B08BBXMPWZ</a></td><td>Toute rallonge USB-C M/F « full-featured » de 50 cm (10 Gb/s, DP Alt) ; lover l'excédent dans le socle</td></tr>
+      <tr><td class="id"><span class="sw" style="background:#d39b3a"></span>E05</td><td><b>Nappe HDMI FPC</b> mini-HDMI → HDMI A</td><td class="len">≈ 14 cm<br>→ 15 cm</td><td>AliExpress : kit à composer (têtes mini-HDMI et HDMI A droites, nappe 15 cm)<a href="https://www.aliexpress.com/item/4000581297506.html">aliexpress.com/item/4000581297506</a></td><td>Amazon : CYFPV mini-HDMI → HDMI coudé<a href="https://www.amazon.fr/CYFPV-Degree-Angled-Cable-Compatible/dp/B0F5PQF31H">amazon.fr/dp/B0F5PQF31H</a></td></tr>
+      <tr><td class="id"><span class="sw" style="background:#1f8f86"></span>E06</td><td><b>Câble hôte du hub</b> + adaptateur USB-C coudé M/F</td><td class="len">≈ 30 cm<br>→ 40 cm fourni</td><td>Adaptateur : USB-C coudé 90° mâle → femelle, 10 Gb/s<a href="https://www.amazon.fr/s?k=adaptateur+usb+c+coud%C3%A9+90+10gbps">amazon.fr · recherche adaptateur coudé</a></td><td>Câble du hub non détachable : rallonge USB-C M/F 10 Gb/s, 50 cm (UGREEN 3.2 Gen 2)</td></tr>
       <tr><td class="id"><span class="sw" style="background:#7a4fb3"></span>E07</td><td><b>USB-C femelle à visser</b> → USB-C mâle</td><td class="len">≈ 16 cm<br>→ 20 cm</td><td>Amazon : CY USB-C 3.1 panneau, 20 cm<a href="https://www.amazon.fr/3-1-type-femelle-donn%C3%A9es-dextension-montage/dp/B075R7QBQD">amazon.fr/dp/B075R7QBQD</a></td><td>Amazon : Cablecc 20 cm<a href="https://www.amazon.fr/Cablecc-3-1-type-femelle-donn%C3%A9es-dextension/dp/B075P2FF7L">amazon.fr/dp/B075P2FF7L</a></td></tr>
       <tr><td class="id"><span class="sw" style="background:#c9ccd1"></span>E08</td><td><b>Bouton métal Ø 16 mm</b> à verrouillage</td><td class="len">—</td><td>Amazon : 16 mm verrouillable IP66, LED blanche, fils pré-câblés<a href="https://www.amazon.fr/Interrupteur-Poussoir-Etanche-Verrouillables-%C3%89tanche/dp/B0GXV3MGVJ">amazon.fr/dp/B0GXV3MGVJ</a></td><td>Amazon : Gebildet inox, lot de 2 (LED 12–24 V : ne s'allume pas en 5 V)<a href="https://amazon.fr/Gebildet-Inoxydable-Verrouillage-Interrupteur-dalimentation/dp/B07QM53HK6">amazon.fr/dp/B07QM53HK6</a></td></tr>
       <tr><td class="id"><span class="sw" style="background:#c0392b"></span>E09</td><td><b>Câble USB-A 3 A</b> à couper, fin sur Dupont</td><td class="len">≈ 46 cm<br>→ 50 cm</td><td>Amazon : UGREEN USB-A → USB-C 3 A, 0,5 m<a href="https://www.amazon.fr/UGREEN-Degr%C3%A9s-Charge-Compatible-Manette/dp/B08XB2F5GQ">amazon.fr/dp/B08XB2F5GQ</a></td><td>Tout câble USB-A 3 A de 0,5 m + boîtier Dupont 1 × 3 et 3 contacts femelles</td></tr>
-      <tr><td class="id"><span class="sw" style="background:#2f6bd8"></span>E10</td><td><b>USB-A coudé → micro-USB coudé</b></td><td class="len">≈ 8 cm<br>→ 20 cm</td><td>Amazon : System-S 20 cm, deux fiches coudées<a href="https://www.amazon.fr/System-S-C%C3%A2ble-Micro-coud%C3%A9-Droite/dp/B08J3TM65C">amazon.fr/dp/B08J3TM65C</a></td><td>Tout câble USB-A → micro-USB de 15 à 25 cm à fiches coudées</td></tr>
+      <tr><td class="id"><span class="sw" style="background:#2f6bd8"></span>E10</td><td><b>USB-A coudé → USB-C coudé</b></td><td class="len">≈ 16 cm<br>→ 20–25 cm</td><td>Amazon : USB-A coudé → USB-C coudé, 25 cm (recherche)<a href="https://www.amazon.fr/s?k=c%C3%A2ble+usb+a+coud%C3%A9+usb+c+coud%C3%A9+25cm">amazon.fr · recherche</a></td><td>Tout câble USB-A → USB-C de 20 à 25 cm à fiches coudées (USB 2.0 suffit)</td></tr>
       <tr><td class="id"><span class="sw" style="background:#5fae3a"></span>E11</td><td><b>LED Ø 3 + 150 Ω</b>, 2 fils Dupont F</td><td class="len">≈ 18 cm<br>→ 20 cm</td><td>Amazon : assortiment LED 3 mm et résistances<a href="https://www.amazon.fr/s?k=AZDelivery+LED+3mm+r%C3%A9sistances">amazon.fr/s?k=LED 3mm résistances</a></td><td>Amazon : fils Dupont femelle-femelle 20 cm<a href="https://www.amazon.fr/s?k=cable+dupont+femelle+femelle+20cm">amazon.fr/s?k=dupont femelle 20cm</a></td></tr>
       <tr><td class="id"><span class="sw" style="background:#1d3f8f"></span>E12</td><td><b>Hub cablecc USB 2.0</b>, carte nue</td><td class="len">36 × 44 mm<br>supposés</td><td>Amazon : cablecc U2-035-HUB01, 1 USB-C → 4 USB-A<a href="https://www.amazon.fr/gp/product/B0F2MT2J1C">amazon.fr/gp/product/B0F2MT2J1C</a></td><td>Mesurer la carte reçue avant d'imprimer P01 et P11</td></tr>
       <tr><td class="id"><span class="sw" style="background:#d63384"></span>E13</td><td><b>USB-C ↔ USB-C</b> court</td><td class="len">≈ 8 cm<br>→ 10 cm</td><td>Amazon : plat double coudé 10 cm, 480 Mb/s<a href="https://www.amazon.fr/C%C3%A2ble-USB-C-M%C3%A2le-Double-Coud%C3%A9/dp/B0H7X884FK">amazon.fr/dp/B0H7X884FK</a></td><td>Amazon : Wowfast 10 cm coudé<a href="https://www.amazon.fr/charge-rapide-tress%C3%A9-Marker-MacBook/dp/B0F5BHZ6CR">amazon.fr/dp/B0F5BHZ6CR</a></td></tr>
       <tr><td class="id"><span class="sw" style="background:#d9a400"></span>E15</td><td><b>Rallonge RJ45</b> M → F de panneau, Cat 6</td><td class="len">≈ 18 cm<br>→ 30 cm</td><td>Prise femelle à 2 vis M3, entraxe ≈ 27 mm<a href="https://www.amazon.fr/s?k=rallonge+rj45+montage+panneau+30cm">amazon.fr · recherche rallonge RJ45 de panneau</a></td><td>Toute rallonge RJ45 de panneau courte ; ajuster <code>rj45_scr</code> à l'entraxe de ses vis</td></tr>
+      <tr><td class="id"><span class="sw" style="background:#1f6b3a"></span>E16 E17</td><td><b>Ampli PAM8403</b> 5 V + 2 <b>haut-parleurs 2030</b> 8 Ω 1 W</td><td class="len">21 × 18<br>20 × 30 × 4,5</td><td>Amazon : PAM8403 5 V<a href="https://www.amazon.fr/s?k=PAM8403+module+5V">amazon.fr · recherche</a> et 2030 8 Ω 1 W<a href="https://www.amazon.fr/s?k=haut-parleur+2030+8+ohm+1w">amazon.fr · recherche</a></td><td>Autre taille de haut-parleur : <code>spk_sz</code> (≤ 22 × 32)</td></tr>
+      <tr><td class="id"><span class="sw" style="background:#5d6d7e"></span>E18 E19</td><td><b>Jack 3,5 mm coudé → fils</b> · <b>USB-A coudé → 2 fils</b></td><td class="len">≈ 7 et 10 cm<br>→ 20 cm</td><td>Amazon : jack coudé à souder<a href="https://www.amazon.fr/s?k=jack+3.5mm+coud%C3%A9+m%C3%A2le+fils">amazon.fr · recherche</a> et USB-A vers 2 fils<a href="https://www.amazon.fr/s?k=c%C3%A2ble+usb+a+m%C3%A2le+2+fils+5v">amazon.fr · recherche</a></td><td>Ou des câbles jack et USB-A coupés</td></tr>
       <tr><td class="id">V10</td><td><b>Joint torique NBR 20 × 2</b></td><td class="len">—</td><td>Amazon : Parts and Parts 20 × 2 NBR 70<a href="https://www.amazon.fr/Parts-Joint-torique-20/dp/B0BGFMTKXH">amazon.fr/dp/B0BGFMTKXH</a></td><td>Tout joint DIN 3771 de 20 × 2 (ou 20 × 2,5 pour plus de friction)</td></tr>
     </tbody>
   </table></div>
@@ -647,12 +672,9 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     <li>E05 : tête <b>mini</b>-HDMI côté Orange Pi</li>
     <li>E06 : adaptateur coudé 10 Gb/s, pas « charge seule »</li>
     <li>E15 : prise RJ45 de panneau, entraxe des vis 27 mm (sinon <code>rj45_scr</code>)</li>
-    <li>E07 : entraxe des vis entre 17 et 30 mm</li>
-    <li>E08 : à verrouillage, ≥ 3 A</li>
     <li>E09 : 3 A, 50 cm, fils accessibles</li>
-    <li>E10 : deux fiches coudées, 20 cm</li>
-    <li>E12 : 2 prises de chaque côté de la carte</li>
-    <li>E13 : fiches assez fines pour le menton</li>
+    <li>E10 : USB-A coudé → USB-C coudé, 20 à 25 cm</li>
+    <li>E16 · E17 : ampli 5 V, haut-parleurs ≤ 22 × 32 × 5 mm</li>
   </ul>
 </section>
 
@@ -672,7 +694,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     </div>
     <div class="panel">
       <p class="panel-label">Avant d'imprimer : mesurer</p>
-      <div class="kv"><span class="k">vitre de l'écran</span><span class="v">scr_w × scr_h × scr_t</span></div>
+      <div class="kv"><span class="k">vitre de l'écran</span><span class="v">scr_w × scr_h · scr_back (dos de la carte)</span></div>
       <div class="kv"><span class="k">trous de l'Orange Pi</span><span class="v">opi_dx × opi_dy</span></div>
       <div class="kv"><span class="k">hauteur du ventirad</span><span class="v">cool_h ≤ 14 mm</span></div>
       <div class="kv"><span class="k">batterie, hub du socle</span><span class="v">bat, hub, hub_win_x</span></div>
@@ -833,13 +855,14 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <section class="gpage">
   <div class="section-head" id="g08"><span class="section-num">08</span><h2 class="section-title">Montage pas à pas</h2><span class="section-rule"></span></div>
 
-  <div class="step"><div class="step-h"><span class="no">01</span><h3>Écran, hub et LED dans le cadre</h3><span class="parts"><span class="tag amb">P01</span><span class="tag amb">P03 ×4</span><span class="tag amb">P11</span><span class="tag">E01</span><span class="tag">E10</span><span class="tag">E11</span><span class="tag">E12</span><span class="tag">S1 · S2 · V14 ×6</span></span></div>
+  <div class="step"><div class="step-h"><span class="no">01</span><h3>Écran, hub, son et LED dans le cadre</h3><span class="parts"><span class="tag amb">P01</span><span class="tag amb">P03 ×4</span><span class="tag amb">P11</span><span class="tag">E01</span><span class="tag">E10</span><span class="tag">E11</span><span class="tag">E12</span><span class="tag">E16 · E17</span><span class="tag">E18 · E19</span><span class="tag">S1 · S2 · V14 ×6</span></span></div>
     <div class="step-b"><div class="img"><img src="guide/s1n.jpg" loading="lazy" decoding="async" alt=""></div><div class="txt">
       <ol class="act">
-        <li>Poser P01 face avant sur un chiffon. Engager la dalle E01 dans les nervures, carte pilote vers le menton, puis visser les 4 pattes P03 (S1 : 4 V14 M3 × 6, au contact).</li>
-        <li>Préparer E11 : souder la résistance de 150 Ω sur la patte longue de la LED, gainer, souder 2 fils Dupont. Pousser la LED par l'arrière dans le trou Ø 3,1 et la bloquer à la colle chaude.</li>
-        <li>Glisser la carte E12 dans le berceau P11, prises avant vers la façade. Présenter le berceau, les 2 prises dans leurs ouvertures, et le visser (S2 : 2 V14 M3 × 6 dans les inserts courts).</li>
-        <li>Brancher E10 entre une prise arrière de E12 et le micro-USB de l'écran.</li>
+        <li>P01 face avant sur un chiffon : coller les haut-parleurs E17 dans leurs cadres, membrane côté grille, et l'ampli E16 derrière le badge (mousse).</li>
+        <li>Engager la dalle E01, prises du côté de la LED, puis visser les 4 pattes P03 sur le dos de la carte (S1 : 4 V14 M3 × 6, au contact).</li>
+        <li>E11 : 150 Ω sur la patte longue de la LED, gaine, 2 fils Dupont. Pousser la LED dans son trou par l'arrière, colle chaude.</li>
+        <li>Glisser E12 dans le berceau P11, prises avant vers la façade, et visser le berceau (S2 : 2 V14 M3 × 6, inserts courts).</li>
+        <li>Brancher E10 (hub → USB-C de l'écran), E19 (hub → ampli), E18 (prise casque). Souder E18 sur l'entrée de E16 (G, masse, D), E19 sur 5 V et masse, E17 sur les sorties.</li>
       </ol>
       <div class="warn">Serrer les pattes P03 juste au contact : un serrage fort fêle la dalle.</div>
     </div></div></div>
@@ -847,9 +870,9 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <div class="step"><div class="step-h"><span class="no">02</span><h3>Orange Pi, écrou et câbles dans la coque</h3><span class="parts"><span class="tag amb">P02</span><span class="tag">E02</span><span class="tag">E05</span><span class="tag">E06</span><span class="tag">E09</span><span class="tag">E13</span><span class="tag">E14</span><span class="tag">S3 · V05 ×4</span><span class="tag">S4 · V07</span></span></div>
     <div class="step-b"><div class="img"><img src="guide/s2n.jpg" loading="lazy" decoding="async" alt=""></div><div class="txt">
       <ol class="act">
-        <li>MicroSD en place, monter le ventirad E14 (pads thermiques, câble sur le connecteur FAN) avec les 4 entretoises V05 à la place de ses vis. Poser l'ensemble dans les empreintes de la coque, connecteurs vers le bas, et visser par l'arrière (S3 : 4 vis M2,5 × 5, en croix).</li>
+        <li>MicroSD en place, monter le ventirad E14 (pads thermiques, câble sur FAN) avec les 4 entretoises V05. Poser l'ensemble dans les empreintes, connecteurs vers le bas, et visser par l'arrière (S3 : 4 M2,5 × 5, en croix).</li>
         <li>Enfoncer l'écrou M5 dans le logement hexagonal du fût gauche (S4).</li>
-        <li>Brancher E05 sur le mini-HDMI, une fiche de E06 sur l'USB-C OTG, E13 sur l'USB-C 2.0. Enficher le Dupont de E09 sur les broches 2, 4 (+5 V) et 6 (masse), puis les fils de E11 sur 1 (côté résistance) et 9 (brochage : section 04).</li>
+        <li>Brancher E05 (mini-HDMI), E06 (USB-C OTG), E13 (USB-C 2.0). Dupont de E09 sur 2, 4 (+5 V) et 6 (masse), fils de E11 sur 1 (côté résistance) et 9 (section 04).</li>
         <li>Faire sortir E06 et l'extrémité libre de E09 par l'alésage Ø 24,6 du flanc droit.</li>
       </ol>
       <div class="warn">Vérifier au multimètre, avant toute mise sous tension, que le fil +5 V de E09 arrive bien sur 2 et 4 et la masse sur 6. Une inversion détruit l'Orange Pi.</div>
@@ -979,7 +1002,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <script type="module">
 {
 const PARTS = [
-  {k:'head_bezel', n:'Cadre avant', q:1, d:'194 × 152 × 14', o:'Face avant', g:89, s:'Écran encastré à double biseau'},
+  {k:'head_bezel', n:'Cadre avant', q:1, d:'194 × 152 × 14', o:'Face avant', g:89, s:'Écran encastré à double biseau, 2 grilles de haut-parleur'},
   {k:'head_shell', n:'Coque arrière', q:1, d:'194 × 152 × 49', o:'Dos', g:155, s:'Bas du dos arrondi autour de l’axe (R 30)'},
   {k:'head_clips', n:'Pattes de maintien de l’écran', q:4, d:'22 × 8 × 2,5', o:'À plat', g:2},
   {k:'base_body', n:'Socle', q:1, d:'224 × 152 × 31', o:'Dessus', g:177, s:'Plateau d’au moins 225 × 155 mm'},
@@ -991,7 +1014,8 @@ const PARTS = [
   {k:'knob', n:'Molette M5 (gauche)', q:1, d:'Ø 34 × 12', o:'Face intérieure', g:14},
   {k:'cap', n:'Capuchon de molette', q:1, d:'Ø 20 × 1,6', o:'À plat', g:1},
 ];
-const EXTRA = {head_glass:['Dalle 7″ 1024 × 600','Non imprimée · 164,9 × 100 mm'], head_pcb:['Carte pilote de l’écran','Non imprimée · prises HDMI A et micro-USB (tactile + 5 V) · volume indicatif'],
+const EXTRA = {head_glass:['E01 · Écran 7inch LCD Display-D','Non imprimé · 1024 × 600 IPS, vitre 164,9 × 100 mm, 16 mm au plus épais'], head_pcb:['E01 · Carte pilote de l’écran','Collée au dos de la dalle · HDMI A, USB-C (tactile + 5 V), prise casque au bord de la découpe · 5 boutons OSD · entretoises laiton M2,5'],
+  head_spk:['E17 · Haut-parleurs 2030 × 2','20 × 30 × 4,5 mm, 8 Ω 1 W · collés dans les cadres derrière les grilles du menton'], head_amp:['E16 · Ampli PAM8403 5 V','≈ 21 × 18 mm · collé (adhésif mousse) à l’intérieur du menton, derrière le badge'],
   head_cool:['Ventirad Orange Pi (E14)','Non imprimé · radiateur alu 65 × 32, ventilateur 20 × 20 au bout du mini-HDMI · 4 entretoises laiton M2,5 × 5 vissées par l’arrière de la coque'],
   head_opi:['Orange Pi Zero 3W','Non imprimée · 65 × 32 mm · 2 USB-C, mini-HDMI, 40 broches · implantation d’après les cotes publiées'], hub:['E03 · Hub USB-C UGREEN Revodok Pro 312','Non imprimé · retourné : SD, microSD, USB-C, USB-A, jack vers la plaque I/O ; hôte, PD (libre), HDMI, DP, RJ45, USB-A vers l’intérieur · disposition supposée'], battery:['Batterie 10\u202f000 mAh','Non imprimée · logement 106 × 68 × 25 mm'],
   head_hub:['E12 · Hub cablecc 4 × USB-A','Menton de la tête · 2 prises en façade, 2 à l’intérieur · relié au USB-C 2.0 de l’Orange Pi par E13'],
@@ -1000,9 +1024,9 @@ const EXTRA = {head_glass:['Dalle 7″ 1024 × 600','Non imprimée · 164,9 × 1
   deco_kbd_case:['Clavier mécanique 60 %','Illustration · 61 touches ANSI, 293 × 103 mm'], deco_kbd_alpha:['Clavier mécanique 60 %','Illustration · 61 touches ANSI, 293 × 103 mm'],
   deco_kbd_mod:['Clavier mécanique 60 %','Illustration · 61 touches ANSI, 293 × 103 mm'], deco_kbd_accent:['Clavier mécanique 60 %','Illustration · 61 touches ANSI, 293 × 103 mm'],
   deco_mouse:['Souris','Illustration · se branche sur une prise USB-A de la façade ou du socle'], deco_mouse_wheel:['Souris','Illustration'],
-  head_led:['E11 · LED témoin Ø 3 mm','Menton, côté droit vu de face · s’allume quand l’Orange Pi est sous tension']};
+  head_led:['E11 · LED témoin Ø 3 mm','Menton, à gauche du badge vu de face · s’allume quand l’Orange Pi est sous tension']};
 const CAB = [
-  {c:'e05', col:'#d39b3a', id:'E05', n:'Nappe HDMI FPC mini-HDMI → HDMI', l:'⑤ Orange Pi → écran, dans la tête', m:'≈ 10 cm', b:'nappe de 10 à 15 cm',
+  {c:'e05', col:'#d39b3a', id:'E05', n:'Nappe HDMI FPC mini-HDMI → HDMI', l:'⑤ Orange Pi → écran, dans la tête', m:'≈ 14 cm', b:'nappe de 15 cm, têtes droites',
    s:[['AliExpress · kit à composer (≈ 6,40 $)','https://www.aliexpress.com/item/4000581297506.html'],['Amazon · coudé 50 cm (10,34 €)','https://www.amazon.fr/CYFPV-Degree-Angled-Cable-Compatible/dp/B0F5PQF31H']]},
   {c:'e06', col:'#1f8f86', id:'E06', n:'Câble hôte USB-C du hub + adaptateur coudé M/F 10 Gb/s', l:'④ USB-C OTG → pied droit → port hôte du hub (face intérieure)', m:'≈ 30 cm', b:'câble de 40 cm fourni avec le hub ; acheter l’adaptateur coudé',
    s:[['Amazon · adaptateur USB-C coudé 90° 10 Gb/s (recherche)','https://www.amazon.fr/s?k=adaptateur+usb+c+coud%C3%A9+90+10gbps'],['Câble trop court : UGREEN 3.2 Gen 2, 0,5 m','https://www.amazon.fr/UGREEN-Rallonge-Extension-Thunderbolt-Compatible/dp/B08BBXMPWZ']]},
@@ -1014,12 +1038,18 @@ const CAB = [
    s:[['Amazon · IP66 LED blanche, fils (7,49 €)','https://www.amazon.fr/Interrupteur-Poussoir-Etanche-Verrouillables-%C3%89tanche/dp/B0GXV3MGVJ']]},
   {c:'e09', col:'#c0392b', id:'E09', n:'Câble USB-A → fils, fin sur Dupont 3 broches', l:'②③ batterie → bouton → pied droit → broches 2/4/6', m:'≈ 46 cm', b:'50 cm (couper la fiche USB-C)',
    s:[['Amazon · UGREEN USB-A → USB-C 3 A, 0,5 m','https://www.amazon.fr/UGREEN-Degr%C3%A9s-Charge-Compatible-Manette/dp/B08XB2F5GQ']]},
-  {c:'e10', col:'#2f6bd8', id:'E10', n:'Câble USB-A coudé → micro-USB coudé', l:'⑥ prise arrière du hub → écran (tactile + 5 V)', m:'≈ 8 cm', b:'20 cm, deux fiches coudées',
-   s:[['Amazon · System-S 20 cm, 2 fiches coudées','https://www.amazon.fr/System-S-C%C3%A2ble-Micro-coud%C3%A9-Droite/dp/B08J3TM65C']]},
+  {c:'e10', col:'#2f6bd8', id:'E10', n:'Câble USB-A coudé → USB-C coudé', l:'⑥ prise arrière du hub → USB-C de l’écran (tactile + 5 V)', m:'≈ 16 cm', b:'20 à 25 cm, deux fiches coudées',
+   s:[['Amazon · USB-A coudé → USB-C coudé 25 cm (recherche)','https://www.amazon.fr/s?k=c%C3%A2ble+usb+a+coud%C3%A9+usb+c+coud%C3%A9+25cm']]},
   {c:'e13', col:'#d63384', id:'E13', n:'Câble USB-C ↔ USB-C court', l:'USB-C 2.0 de l’Orange Pi → entrée du hub E12', m:'≈ 8 cm', b:'10 à 15 cm, USB 2.0 suffit',
    s:[['Amazon · plat double coudé 10 cm, 480 Mb/s','https://www.amazon.fr/C%C3%A2ble-USB-C-M%C3%A2le-Double-Coud%C3%A9/dp/B0H7X884FK'],['Amazon · Wowfast 10 cm coudé','https://www.amazon.fr/charge-rapide-tress%C3%A9-Marker-MacBook/dp/B0F5BHZ6CR']]},
   {c:'e11', col:'#5fae3a', id:'E11', n:'LED rouge Ø 3 mm + résistance 150 Ω, 2 fils Dupont femelle', l:'témoin du menton → broches 1 (3,3 V) et 9 (masse)', m:'≈ 18 cm', b:'LED Ø 3 + 150 Ω + 2 fils Dupont 20 cm',
    s:[['Amazon · AZDelivery kit LED 3 mm + résistances','https://www.amazon.fr/s?k=AZDelivery+LED+3mm+r%C3%A9sistances'],['Amazon · câbles Dupont femelle-femelle 20 cm','https://www.amazon.fr/s?k=cable+dupont+femelle+femelle+20cm']]},
+  {c:'e18', col:'#5d6d7e', id:'E18', n:'Câble jack 3,5 mm mâle coudé → fils', l:'prise casque de l’écran → entrée de l’ampli E16 (G, masse, D)', m:'≈ 7 cm', b:'15 à 20 cm, fiche coudée',
+   s:[['Amazon · câble jack 3,5 mm coudé à souder (recherche)','https://www.amazon.fr/s?k=jack+3.5mm+coud%C3%A9+m%C3%A2le+fils']]},
+  {c:'e19', col:'#00b8d4', id:'E19', n:'Câble USB-A coudé → 2 fils (5 V, masse)', l:'2e prise arrière du hub E12 → alimentation de l’ampli E16', m:'≈ 10 cm', b:'20 cm',
+   s:[['Amazon · câble USB-A vers 2 fils (recherche)','https://www.amazon.fr/s?k=c%C3%A2ble+usb+a+m%C3%A2le+2+fils+5v']]},
+  {c:'spk', col:'#ff7f50', id:'E16 · E17', n:'Ampli PAM8403 5 V + 2 haut-parleurs 2030 (8 Ω 1 W)', l:'ampli collé derrière le badge, haut-parleurs derrière les grilles du menton', m:'≈ 9 cm de fils', b:'1 ampli + 2 haut-parleurs',
+   s:[['Amazon · module ampli PAM8403 5 V (recherche)','https://www.amazon.fr/s?k=PAM8403+module+5V'],['Amazon · haut-parleur 2030 8 ohms 1 W (recherche)','https://www.amazon.fr/s?k=haut-parleur+2030+8+ohm+1w']]},
   {c:'hubh', col:'#1d3f8f', id:'E12', n:'Hub cablecc USB 2.0 1 → 4 USB-A, carte nue', l:'menton de la tête : 2 USB-A en façade, 2 à l’intérieur', m:'36 × 44 mm supposés', b:'1',
    s:[['Amazon · cablecc U2-035-HUB01','https://www.amazon.fr/gp/product/B0F2MT2J1C']]},
   {c:'oring', col:'#262624', id:'V10', n:'Joint torique NBR 20 × 2 (DIN 3771)', l:'friction du pied droit, dans la gorge du tube', m:'—', b:'1 (lot de 2)',
@@ -1077,13 +1107,14 @@ const COL = {head_bezel:mat(0xe6dcc3), head_shell:mat(0xe6dcc3), base_body:mat(0
   io_shield:mat(0x3a3936,0.5), hub:mat(0x55565c,0.35,0.6), head_clips:mat(0x8b8778,0.5), knob_r:mat(0x262624,0.42), knob_l:mat(0x262624,0.42), cap_r:mat(0x3a3936,0.3), cap_l:mat(0x3a3936,0.3),
   head_conn:mat(0x9aa0a8,0.35,0.8), sw_e08:mat(0xc9ccd1,0.25,0.9), cab_hub:mat(0x3a3a3e,0.5), cab_e15:mat(0xd9a400,0.5),
   head_cab_e05:mat(0xd39b3a,0.45), head_cab_e06:mat(0x1f8f86,0.5), cab_e06:mat(0x1f8f86,0.5), cab_e07:mat(0x7a4fb3,0.5),
-  head_cab_e13:mat(0xd63384,0.5), head_cab_e11:mat(0x5fae3a,0.5),
+  head_cab_e13:mat(0xd63384,0.5), head_cab_e11:mat(0x5fae3a,0.5), head_cab_e18:mat(0x5d6d7e,0.5), head_cab_e19:mat(0x00b8d4,0.5), head_cab_spk:mat(0xff7f50,0.5),
+  head_spk:mat(0x1c1c1c,0.6), head_amp:mat(0x1f6b3a,0.55),
   head_led:new THREE.MeshStandardMaterial({color:0x7a0d08, emissive:0xff2a12, emissiveIntensity:1.6, roughness:0.25}), head_hub:mat(0x1d3f8f,0.5), head_hdr:mat(0x262624,0.5), head_cradle:mat(0xd9cfb4),
   head_cab_e09:mat(0xc0392b,0.5), cab_e09:mat(0xc0392b,0.5), head_cab_e10:mat(0x2f6bd8,0.5), cab_e10:mat(0x2f6bd8,0.5),
   sw_e08ring:new THREE.MeshStandardMaterial({color:0x3a2a10, emissive:0xffab3d, emissiveIntensity:1.4, roughness:0.3}),
   felt_pads:mat(0x8b8778,0.95), deco_kbd_case:mat(0xd9cfb4,0.55), deco_kbd_alpha:mat(0xeee6d2,0.5), deco_kbd_mod:mat(0x8b8778,0.5), deco_kbd_accent:mat(0xd9572b,0.45),
   deco_mouse:mat(0xe6dcc3,0.45), deco_mouse_wheel:mat(0x262624,0.5),
-  head_glass:mat(0x0a0b0d,0.12,0.2), head_pcb:mat(0x1f5a35,0.5), head_opi:mat(0x0c4f9a,0.55), battery:mat(0x1c1c1c,0.7)};
+  head_glass:mat(0x0a0b0d,0.12,0.2), head_pcb:mat(0x1d2430,0.55), head_opi:mat(0x0c4f9a,0.55), battery:mat(0x1c1c1c,0.7)};
 // matériaux des détails (nœuds « propriétaire__matériau ») : [couleur, rugosité, métal]
 const SUF = {anod:[0x2b2d33,0.42,0.55], metal:[0xc9cdd3,0.3,0.85], gold:[0xd9a62b,0.3,0.85], black:[0x1a1a1a,0.5,0], white:[0xece9e0,0.55,0], blue:[0x2a63c9,0.45,0],
   chip:[0x141517,0.32,0.15], pcb_black:[0x1d2024,0.55,0], pcb_green:[0x1f6b3a,0.55,0], cream:[0xeee8d8,0.6,0],
@@ -1092,10 +1123,10 @@ const SUF = {anod:[0x2b2d33,0.42,0.55], metal:[0xc9cdd3,0.3,0.85], gold:[0xd9a62
 const sufMat = k => { const [c, r, m] = SUF[k] || [0xcccccc, 0.6, 0], x = mat(c, r, m);
   if (/^led_/.test(k)) { x.emissive.setHex(c); x.emissiveIntensity = 0.9; x.userData.glow = c; } return x; };
 const own = m => m.userData.owner || m.name;
-const EXP = {head_bezel:[0,-70,0], head_led:[0,-70,0], head_glass:[0,-45,0], head_pcb:[0,-45,0], head_clips:[0,-45,0], head_cradle:[0,-58,0], head_hub:[0,-58,0], head_opi:[0,0,0], head_shell:[0,0,0],
+const EXP = {head_bezel:[0,-70,0], head_led:[0,-70,0], head_spk:[0,-70,0], head_amp:[0,-70,0], head_glass:[0,-45,0], head_pcb:[0,-45,0], head_clips:[0,-45,0], head_cradle:[0,-58,0], head_hub:[0,-58,0], head_opi:[0,0,0], head_shell:[0,0,0],
   base_lid:[0,0,-50], battery:[0,0,-28], hub:[0,0,-28], io_shield:[0,45,0], sw_e08:[0,45,0], sw_e08ring:[0,45,0], ear_ra:[45,0,0], ear_rb:[90,0,0], ear_l:[-45,0,0], knob_r:[85,0,0], knob_l:[-85,0,0], cap_r:[105,0,0], cap_l:[-105,0,0], felt_pads:[0,0,12], base_body:[0,0,0]};
 const meshes = {}, pickable = [];
-const cabOf = k => (k.match(/cab_(e\d+|hub)$/) || [])[1] || (k === 'head_conn' ? 'conn' : null);
+const cabOf = k => (k.match(/cab_(e\d+|hub|spk)$/) || [])[1] || (k === 'head_conn' ? 'conn' : null);
 let cabOn = true;
 
 // écran allumé : bureau animé (Ubuntu 26.10 / GNOME 51, thème cyberpunk), dessiné sur un canevas
@@ -1514,7 +1545,7 @@ const TAGS = [
   ['base_body','P04','Socle',[0,0,.6]], ['base_lid','P05','Fond du socle',[.75,.2,.5]], ['io_shield','P06','Plaque I/O',[.5,.5,.5]],
   ['ear_ra','P07a','Flasque du pied droit',[.5,.5,.5]], ['ear_rb','P07b','Couvercle du pied droit',[.5,.5,.5]], ['ear_l','P08','Oreille gauche',[.5,.5,.5]],
   ['knob_l','P09','Molette M5',[.5,.5,.5]], ['cap_l','P10','Capuchon',[.5,.5,.5]], ['head_cradle','P11','Berceau du hub',[.5,.5,.5]],
-  ['head_glass','E01','Écran 7″',[.75,0,.7]], ['head_opi','E02','Orange Pi Zero 3W',[.5,.5,.5]], ['hub','E03','Hub USB-C 12-en-1',[.5,.5,.5]],
+  ['head_glass','E01','Écran 7″',[.75,0,.7]], ['head_spk','E17','Haut-parleurs',[.9,0,.5]], ['head_opi','E02','Orange Pi Zero 3W',[.5,.5,.5]], ['hub','E03','Hub USB-C 12-en-1',[.5,.5,.5]],
   ['battery','E04','Batterie 10 000 mAh',[.35,0,.3]], ['sw_e08','E08','Bouton marche',[.5,.5,.5]], ['head_hub','E12','Hub USB de la tête',[.5,.5,.5]],
   ['head_cool','E14','Ventirad',[.5,.5,1]]];
 const tagsEl = document.createElement('div'); tagsEl.className = 'ptags';
@@ -1646,7 +1677,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   pickKey(own(hit.object));
 });
 function pickKey(k0) {
-  const c = k0 === 'sw_e08' ? 'e08' : k0 === 'head_hub' ? 'hubh' : k0 === 'head_led' ? 'e11' : cabOf(k0);
+  const c = k0 === 'sw_e08' ? 'e08' : k0 === 'head_hub' ? 'hubh' : k0 === 'head_led' ? 'e11' : (k0 === 'head_amp' || k0 === 'head_spk') ? 'spk' : cabOf(k0);
   if (c && c !== 'conn') { selectCab(c); return; }
   const k = k0 === 'head_cradle' ? 'cradle' : k0 === 'felt_pads' ? 'felt_pads' : /^ear_r[ab]$/.test(k0) ? 'earr' : k0.replace(/^(ear|knob|cap)_[rl]$/, '$1'), p = PARTS.find(q => q.k === k);
   const [t, s] = p ? [p.n, `${p.d} mm · ${p.q} à imprimer`] : (EXTRA[k] || [k, '']);
@@ -1662,7 +1693,7 @@ function select(ms, t, s, row) {
   const r = row && document.querySelector(row); if (r) r.classList.add('sel');
 }
 function selectCab(c) {
-  const ms = Object.values(meshes).filter(m => c === 'e08' ? own(m) === 'sw_e08' : cabOf(own(m)) === c || (c === 'e11' && own(m) === 'head_led'));
+  const ms = Object.values(meshes).filter(m => c === 'e08' ? own(m) === 'sw_e08' : cabOf(own(m)) === c || (c === 'e11' && own(m) === 'head_led') || (c === 'spk' && /^head_(amp|spk)$/.test(own(m))));
   if (c !== 'e08' && !cabOn) { cabOn = true; document.getElementById('bCab').setAttribute('aria-pressed', true); setCab(); }
   if (c === 'hub') return select(ms, 'Câble intégré du hub', 'Fourni avec le hub · se branche dans la rallonge E06', null);
   if (c === 'hubh') { return select(Object.values(meshes).filter(m => own(m) === 'head_hub'), 'E12 · Hub cablecc 4 × USB-A', 'Menton de la tête · 2 prises en façade', '#cables tr[data-c="hubh"]'); }
