@@ -7471,8 +7471,11 @@ PHO.create = function(renderer, opts){
     const hdr = (w, h, o) => RO.target(renderer, w, h, o);                   /* HalfFloat linéaire (repli RGBA8) */
     const h2 = [w >> 1, h >> 1], h4 = [w >> 2, h >> 2], h8 = [w >> 3, h >> 3], h16 = [w >> 4, h >> 4], h32 = [w >> 5, h >> 5];
     msaaOn = !!(gl2 && PH.quality.msaa);
-    /* profondeur et gabarit (DEPTH24_STENCIL8 : un astre au fond d'une tranche ne se bat pas avec sa couronne) ; MSAA × 4 */
-    T.scene = hdr(w, h, msaaOn ? { depthBuffer: true, stencilBuffer: true, samples: 4 } : { depthBuffer: true, stencilBuffer: true });
+    /* profondeur et gabarit (DEPTH24_STENCIL8 : un astre au fond d'une tranche ne se bat pas avec sa couronne) ; MSAA × 4.
+       Ils ne servent que pendant le tracé, aucune passe ne les lit : seule la couleur est recopiée du MSAA (sur D3D12, la
+       recopie du gabarit coûtait à elle seule environ 4 ms par image) */
+    const depth = { depthBuffer: true, stencilBuffer: true, resolveDepthBuffer: false, resolveStencilBuffer: false };
+    T.scene = hdr(w, h, msaaOn ? Object.assign({ samples: 4 }, depth) : depth);
     T.disp = mk(w, h);                                                       /* image d'affichage : l'entrée des passes */
     T.coc = mk(...h2); T.prep = mk(...h2); T.dofA = mk(...h2); T.tmp2 = mk(...h2);
     T.dofB = mk(...h4); T.tmp4 = mk(...h4); T.cf = mk(...h4);
