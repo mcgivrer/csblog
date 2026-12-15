@@ -7425,8 +7425,11 @@ PHO.create = function(renderer, opts){
     const hdr = (w, h, o) => RO.target(renderer, w, h, o);                   /* HalfFloat linéaire (repli RGBA8) */
     const h2 = [w >> 1, h >> 1], h4 = [w >> 2, h >> 2], h8 = [w >> 3, h >> 3], h16 = [w >> 4, h >> 4], h32 = [w >> 5, h >> 5];
     msaaOn = !!(gl2 && PH.quality.msaa);
-    /* profondeur et gabarit (DEPTH24_STENCIL8 : un astre au fond d'une tranche ne se bat pas avec sa couronne) ; MSAA × 4 */
-    T.scene = hdr(w, h, msaaOn ? { depthBuffer: true, stencilBuffer: true, samples: 4 } : { depthBuffer: true, stencilBuffer: true });
+    /* profondeur et gabarit (DEPTH24_STENCIL8 : un astre au fond d'une tranche ne se bat pas avec sa couronne) ; MSAA × 4.
+       Ils ne servent que pendant le tracé, aucune passe ne les lit : seule la couleur est recopiée du MSAA (sur D3D12, la
+       recopie du gabarit coûtait à elle seule environ 4 ms par image) */
+    const depth = { depthBuffer: true, stencilBuffer: true, resolveDepthBuffer: false, resolveStencilBuffer: false };
+    T.scene = hdr(w, h, msaaOn ? Object.assign({ samples: 4 }, depth) : depth);
     T.disp = mk(w, h);                                                       /* image d'affichage : l'entrée des passes */
     T.coc = mk(...h2); T.prep = mk(...h2); T.dofA = mk(...h2); T.tmp2 = mk(...h2);
     T.dofB = mk(...h4); T.tmp4 = mk(...h4); T.cf = mk(...h4);
@@ -7671,9 +7674,9 @@ PHO.create = function(renderer, opts){
 })();
 
 /* ==== shared/inc-core.js ==== */
-/* Infinity Network City — le cœur de la ville (src/city.mjs) et le territoire (src/territoire.mjs) en script classique.
+/* Infinity Network City — le cœur de la ville (src/city.mjs), le territoire (src/territoire.mjs) et les eaux (src/eau.mjs) en script classique.
    FICHIER GÉNÉRÉ par apps/infinity-network-city/tools/build-core.mjs (npm run core) : ne pas le modifier, modifier les sources.
-   Empreinte des sources : 6ef0a026c871a9e9. SPEC-023, lot L0 : window.__INC_CORE = { createCity(host), createCitySync(host), territoire, hash }.
+   Empreinte des sources : 9365a45f4ef0e492. SPEC-023, lot L0 : window.__INC_CORE = { createCity(host), createCitySync(host), territoire, eau, hash }.
    Demande un THREE global (r186) avec THREE.FullScreenQuad et THREE.mergeGeometries. */
 window.__INC_CORE = (function () {
 'use strict';
@@ -7710,7 +7713,7 @@ const FullScreenQuad = THREE.FullScreenQuad, mergeGeometries = THREE.mergeGeomet
    - Syntaxe d'import restreinte (tools/assemble.mjs les fusionne avec ceux de la page) : import * as X from 'm'; et
      import { a, b } from 'm'; une par ligne, en tête de fichier. */
 /* ═════════ src/territoire.mjs (assemblé par tools/assemble.mjs) ═════════ */
-const { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, createRelief, treeFade } = (() => {
+const { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade } = (() => {
 /* Territoire de la ville (SPEC-022) — cœur pur : ni THREE, ni DOM, ni Math.random.
    Lot TE-1a : la ville bornée (§ 4). La ville est un disque au bord irrégulier,
    Rc(θ) = R0 · (1 + 0,22 · fbm(θ, 3 octaves)), dont le bruit est pris sur un cercle de rayon R0 / 5 200 dans le plan du bruit :
@@ -8017,13 +8020,18 @@ float crownFacet(vec2 d, float cr){ float a = atan(d.y, d.x + 1e-6) * 1.11408460
  *   h01 : le hasard par lieu de la ville ; terr : son territoire (le bord, `dist`) ; sites : les replats des grands ports ;
  *   amp : amplitude du relief (`terrain.relief`, 0 à 1,5 ; 0 : une plaine) ; water : false, ni rivières ni lacs (`terrain.water`).
  */
+/* La côte d'une ville (lot EAU1, § 9, env.coast = « auto » ou { az, dist }) : un plateau continental au-delà du bord, dans la direction az
+   (cap en degrés : 0 au nord, −z ; 90 à l'est, +x), à dist km (1,5 à 6). La mer (niveau SEA) est à NEAR m du bord au moins ; à terre,
+   les creux sont relevés au-dessus d'elle (moins de FLOOR m sous la ville) ; les abords des grands ports restent à terre. */
+const COAST = { DROP: 120, W: 600, SEA: -2, FLOOR: .8, DIST: 2.5, NEAR: RELIEF.SEAM + RELIEF.RAMP + 300 };
 function createRelief(env) {
   const { h01 } = env;
   // surface de planète (SPEC-023, L3) : env.city = false (pas de ville), env.macro(x, z) (le relief de la planète, en mètres),
   // env.sea (niveau de la mer), env.profile (profil du type de planète : TERRAIN_PROFILES)
   const terr = env.city === false ? openTerritory() : env.terr;
   const PRO = Object.assign({}, TERRAIN_PROFILES.continental, typeof env.profile === 'string' ? TERRAIN_PROFILES[env.profile] : env.profile && env.profile.kind ? TERRAIN_PROFILES[env.profile.kind] : null, typeof env.profile === 'object' ? env.profile : null);
-  const SEA = typeof env.sea === 'number' ? env.sea : null;
+  const CO = env.coast && env.coast !== 'off' && env.city !== false && !terr.infinite ? env.coast : null;
+  const SEA = CO ? COAST.SEA : typeof env.sea === 'number' ? env.sea : null;
   const { NODE, TILE, TN, SEAM, RAMP } = RELIEF;
   const flat = terr.infinite;                       // ville infinie (city.extent 0) : pas de paysage
   const AMP = Math.max(0, Math.min(1.5, env.amp ?? 1));
@@ -8104,6 +8112,35 @@ function createRelief(env) {
     return out;
   }
   const ramp = d => AMP * smooth(SEAM, SEAM + RAMP, d);
+  // la côte : az tiré de la graine s'il manque, à plus de 90° des deux grands ports
+  let coast = null;
+  if (CO) {
+    let az = CO.az;
+    if (!Number.isFinite(az)) {
+      const [P0, P1] = env.sites || [], r = h01(17, 5, 4340);
+      if (P1) {
+        const turn = 2 * Math.PI, gap = ((P1.a - P0.a) % turn + turn) % turn, big = Math.max(gap, turn - gap);
+        const a = P0.a + gap / 2 + (gap <= Math.PI ? Math.PI : 0) + (r - .5) * Math.min(1.4, Math.max(0, big - 1.06 * Math.PI));
+        az = (Math.atan2(Math.cos(a), -Math.sin(a)) * 180 / Math.PI + 360) % 360;
+      } else az = r * 360;
+    }
+    const ux = Math.sin(az * Math.PI / 180), uz = -Math.cos(az * Math.PI / 180);
+    coast = { az, dist: 1000 * Math.min(6, Math.max(1.5, CO.dist ?? COAST.DIST)), ux, uz, edge: terr.edgeR(ux * 100, uz * 100) };
+  }
+  // la hauteur du relief à la distance d du bord, avant les eaux et les replats
+  function raise(x, z, d, U) {
+    const h = ramp(d) * U;
+    if (!coast) return h;
+    const lo = h < 0 ? -COAST.FLOOR * (1 - Math.exp(h / COAST.FLOOR)) : h;
+    const s = x * coast.ux + z * coast.uz - coast.edge - coast.dist;
+    if (s <= -COAST.W || d <= COAST.NEAR) return lo;
+    let m = smooth(-COAST.W, COAST.W, s) * smooth(COAST.NEAR, COAST.NEAR + 600, d);
+    for (const P of env.sites || []) {
+      const rx = x - P.x, rz = z - P.z, u = Math.abs(rx * P.tx + rz * P.tz) - P.hu, v = Math.abs(rx * P.dx + rz * P.dz) - P.hv;
+      m *= smooth(200, 1200, Math.hypot(Math.max(u, 0), Math.max(v, 0)));
+    }
+    return lo + (h - lo) * smooth(0, .2, m) - COAST.DROP * m;                      // les creux du relief découpent la côte
+  }
   // détail fin, ajouté dans le carré (§ 3.2) : 1 m en steppe, 6 m en prairie, 12 m en montagne
   const detail = (x, z, m) => fbm(x / 210 + 3.3, z / 210 - 1.7, 4, 4280) * (6 + 6 * m.mtn) * (1 - .83 * m.stp);
 
@@ -8123,7 +8160,7 @@ function createRelief(env) {
   }
 
   const M = { U: 0, stp: 0, mtn: 0, hum: 0, rid: 0 };
-  const rawMacro = (x, z) => { const d = outD(x, z); return d < SEAM ? 0 : ramp(d) * macro(x, z, node, M).U; };
+  const rawMacro = (x, z) => { const d = outD(x, z); return d < SEAM ? 0 : raise(x, z, d, macro(x, z, node, M).U); };
 
   // replats des grands ports : niveau = moyenne de la hauteur macro sur le replat ; talus à 3 pour 1 autour. sites : tous les ports
   // (après la recherche du lac et de la falaise, plus bas) ; dry : ceux qui aplanissent le relief (pas le lac). Chacun a son
@@ -8185,8 +8222,8 @@ function createRelief(env) {
     let n = WN.get(key);
     if (n) return n;
     const x = (i + .2 + .6 * h01(i, j, 6101)) * RV, z = (j + .2 + .6 * h01(i, j, 6102)) * RV, f = flat ? null : fields(x, z);
-    const out = flat || f.d < 1000 || (dry.length > 0 && siteAt(x, z).e < 600) || (SEA !== null && ramp(f.d) * f.U < SEA + .5);   // la ville est une terrasse que les eaux contournent (Q5) ; la mer
-    n = { i, j, x, z, h: out ? 0 : ramp(f.d) * f.U, out, down: undefined, acc: undefined, lake: undefined, seg: undefined };
+    const out = flat || f.d < 1000 || (dry.length > 0 && siteAt(x, z).e < 600) || (SEA !== null && raise(x, z, f.d, f.U) < SEA + .5);   // la ville est une terrasse que les eaux contournent (Q5) ; la mer
+    n = { i, j, x, z, h: out ? 0 : raise(x, z, f.d, f.U), out, down: undefined, acc: undefined, lake: undefined, seg: undefined };
     if (WN.size > 120000) WN.clear();
     WN.set(key, n);
     return n;
@@ -8213,7 +8250,7 @@ function createRelief(env) {
     n.acc = a;
     return a;
   }
-  const rawH = (x, z) => { const f = fields(x, z); return f.d < SEAM ? 0 : ramp(f.d) * f.U; };
+  const rawH = (x, z) => { const f = fields(x, z); return f.d < SEAM ? 0 : raise(x, z, f.d, f.U); };
   // le lac d'un nœud cuvette : niveau, rayon (null sinon)
   function wlake(n) {
     if (n.lake !== undefined) return n.lake;
@@ -8352,7 +8389,8 @@ function createRelief(env) {
   }
   /** les eaux autour d'un point, pour les dessiner : rivières en polylignes [x, z, niveau, …] avec leur largeur (un tronçon chacune) ;
    *  chains : les mêmes, enchaînées de nœud en nœud (le bras principal continue à un confluent, l'affluent s'y arrête) en
-   *  [x, z, niveau, largeur, vitesse, …], pour un ruban d'un seul tenant ; lacs */
+   *  [x, z, niveau, largeur, vitesse, …], pour un ruban d'un seul tenant, et aux : [courbure signée (1/m, > 0 vers la gauche du
+   *  courant), pente, poids de confluent 0 à 1, …] au même pas (eaux vives, lot EAU1) ; lacs */
   function waters(x, z, R) {
     const W = waterNear(x - R, z - R, 2 * R), speed = sg => Math.min(1.5, .4 + sg.acc / 40);
     const rivers = W.segs.map(sg => {
@@ -8364,20 +8402,27 @@ function createRelief(env) {
     const key = (a, b) => a.toFixed(3) + ',' + b.toFixed(3), from = new Map(W.segs.map(sg => [key(sg.ax, sg.az), sg])), main = new Map();
     for (const sg of W.segs) { const nx = from.get(key(sg.bx, sg.bz)); if (nx && (!main.has(nx) || main.get(nx).acc < sg.acc)) main.set(nx, sg); }
     const cont = new Set(main.values()), chains = [];
+    const into = new Map(); for (const sg of W.segs) { const k = key(sg.bx, sg.bz); into.set(k, (into.get(k) || 0) + 1); }   // les confluents
     for (const sg0 of W.segs) {
       if (main.has(sg0)) continue;                                     // ce tronçon prolonge une chaîne
-      const pts = []; let sg = sg0, prevW = null, joins = false;
+      const pts = [], aux = []; let sg = sg0, prevW = null, prevS = 0, joins = false;
       for (let guard = 0; sg && guard < 400; guard++) {
         const { P, n } = segLine(sg), sp = speed(sg);
-        for (let i = pts.length ? 1 : 0; i <= n; i++) {
-          const t = P[i * 4 + 2], w = prevW === null ? sg.w : prevW + (sg.w - prevW) * Math.min(1, t / .3);
+        let len = 0; for (let i = 1; i <= n; i++) len += Math.hypot(P[i * 4] - P[i * 4 - 4], P[i * 4 + 1] - P[i * 4 - 3]);
+        const slope = Math.max(0, sg.la - sg.lb) / len, R = Math.max(40, 4 * sg.w);   // R : portée du remous d'un confluent
+        const c0 = into.get(key(sg.ax, sg.az)) > 1, c1 = into.get(key(sg.bx, sg.bz)) > 1;
+        for (let i = 0, s = 0; i <= n; i++) {
+          if (i) s += Math.hypot(P[i * 4] - P[i * 4 - 4], P[i * 4 + 1] - P[i * 4 - 3]);
+          if (!i && pts.length) continue;
+          const t = P[i * 4 + 2], m = prevW === null ? 1 : Math.min(1, t / .3), w = prevW === null ? sg.w : prevW + (sg.w - prevW) * m;
           pts.push(P[i * 4], P[i * 4 + 1], sg.la + (sg.lb - sg.la) * t, w, sp);
+          aux.push(P[i * 4 + 3], prevS + (slope - prevS) * m, Math.max(0, c0 ? 1 - s / R : 0, c1 ? 1 - (len - s) / R : 0));
         }
         const nx = from.get(key(sg.bx, sg.bz));
         if (!cont.has(sg)) { joins = !!nx; break; }                  // un affluent : il s'arrête dans le bras principal
-        prevW = sg.w; sg = nx;
+        prevW = sg.w; prevS = slope; sg = nx;
       }
-      chains.push({ pts, joins });
+      chains.push({ pts, aux, joins });
     }
     return { rivers, chains, lakes: W.lakes.slice(), sea: SEA };
   }
@@ -8458,13 +8503,13 @@ function createRelief(env) {
     const d = outD(x, z);
     if (d < SEAM) return 0;
     macro(x, z, node, M);
-    return Math.fround(flatten(x, z, carve(x, z, ramp(d) * (M.U + detail(x, z, M)), waterNear(x, z, 0), d)));
+    return Math.fround(flatten(x, z, carve(x, z, raise(x, z, d, M.U + detail(x, z, M)), waterNear(x, z, 0), d)));
   }
   /** hauteur macro calculée exactement, sans le cache des nœuds (grilles étendues : ombres cuites) */
   function heightExact(x, z) {
     if (flat) return 0;
     const f = fields(x, z);
-    return f.d < SEAM ? 0 : flatten(x, z, carve(x, z, ramp(f.d) * f.U, waterNear(x, z, 0), f.d));
+    return f.d < SEAM ? 0 : flatten(x, z, carve(x, z, raise(x, z, f.d, f.U), waterNear(x, z, 0), f.d));
   }
   /** hauteur macro (sans le détail) : pour les carrés moyens et lointains */
   function heightMacro(x, z) {
@@ -8502,8 +8547,7 @@ function createRelief(env) {
       const d = near ? outD(x, z) : 1e9, m = macro(x, z, get, { U: 0, stp: 0, mtn: 0, hum: 0, rid: 0 });
       D[k] = d; MS[k] = m;
       if (d < SEAM) { HM[k] = 0; FH[k] = 0; continue; }
-      const r = ramp(d);
-      const hf = carve(x, z, r * (m.U + detail(x, z, m)), WT, d, r * m.U); WF[k] = WC.water || WC.bank; WL[k] = WC.water ? WC.level : NaN;   // la fine, et la macro (WC.h2) ; le niveau de l'eau
+      const hf = carve(x, z, raise(x, z, d, m.U + detail(x, z, m)), WT, d, raise(x, z, d, m.U)); WF[k] = WC.water || WC.bank; WL[k] = WC.water ? WC.level : NaN;   // la fine, et la macro (WC.h2) ; le niveau de l'eau
       HM[k] = flatten(x, z, WC.h2, SL); FH[k] = Math.fround(flatten(x, z, hf, SL));
     }
     const h = new Float32Array(TN * TN), nrm = new Float32Array(TN * TN * 2), cls = new Uint8Array(TN * TN), land = new Uint8Array(TN * TN);
@@ -8618,7 +8662,7 @@ function createRelief(env) {
       let d, m;
       if (exact) { const f = fields(x, z); d = f.d; m = f; } else { d = near ? outD(x, z) : 1e9; m = macro(x, z, node, { U: 0, stp: 0, mtn: 0, hum: 0, rid: 0 }); }
       D[k] = d; MS[k] = m;
-      H[k] = flat || d < SEAM ? 0 : flatten(x, z, carve(x, z, ramp(d) * m.U, WT, d), SL); WF[k] = WC.water || WC.bank;
+      H[k] = flat || d < SEAM ? 0 : flatten(x, z, carve(x, z, raise(x, z, d, m.U), WT, d), SL); WF[k] = WC.water || WC.bank;
     }
     const h = new Float32Array(n * n), nrm = new Float32Array(n * n * 2), cls = new Uint8Array(n * n), land = new Uint8Array(n * n);
     let hMin = Infinity, hMax = -Infinity;
@@ -8638,14 +8682,14 @@ function createRelief(env) {
   function mapSample(x, z) {
     if (flat) return CLS.VILLE;
     const f = fields(x, z); if (f.d < 0) return CLS.VILLE;
-    const W = waterNear(x, z, 0), SL = sitesNear(x, z, 0), r = ramp(f.d);
-    const h = f.d < SEAM ? 0 : flatten(x, z, carve(x, z, r * f.U, W, f.d), SL); if (WC.water) return CLS.EAU;
+    const W = waterNear(x, z, 0), SL = sitesNear(x, z, 0);
+    const h = f.d < SEAM ? 0 : flatten(x, z, carve(x, z, raise(x, z, f.d, f.U), W, f.d), SL); if (WC.water) return CLS.EAU;
     const hx = heightExact(x + 60, z), hz = heightExact(x, z + 60);
     return classOf(x, z, f.d, h, Math.hypot(hx - h, hz - h) / 60, f, SL);
   }
 
   return {
-    flat, open: !!terr.open, sea: SEA, profile: PRO, sites, fields, cliffAt: (x, z) => { for (const P of dry) if (P.cl) { const [a, b] = cliffAB(P.cl, x, z); return { a, b, alcove: inAlcove(P.cl, a, b) }; } return null; }, heightAt, heightMacro, heightExact, tile, coarseTile, waters, WATER, mapSample,
+    flat, open: !!terr.open, sea: SEA, coast, profile: PRO, sites, fields, cliffAt: (x, z) => { for (const P of dry) if (P.cl) { const [a, b] = cliffAB(P.cl, x, z); return { a, b, alcove: inAlcove(P.cl, a, b) }; } return null; }, heightAt, heightMacro, heightExact, tile, coarseTile, waters, WATER, mapSample,
     nodeCount: () => nodes.size,
     reset() { nodes.clear(); WN.clear(); },                     // à appeler quand la graine change
   };
@@ -8671,7 +8715,416 @@ function treeFade(d, kind, forest, TQ) {
 }
 treeFade.SINK = .9 * 10.5;   // le sommet d'un arbre de forêt enfoncé : sous la canopée, qui monte de 10,5 m à sa pleine hauteur
 treeFade.BAND = .2;          // rochers et touffes : la bande de fondu, en part de leur rayon
-return { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, createRelief, treeFade };
+return { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade };
+})();
+/* ═════════ src/eau.mjs (assemblé par tools/assemble.mjs) ═════════ */
+const { EAU_K, waveSpeed, rippleTexels, riverSpeed, fetchAt, fetchAmp, swirlAt, runup, sprayHeight, classifyCoast, createShoreBaker, LAYOUT, createPhases, toUniforms, uvAt, flowAt, GLSL } = (() => {
+/* Les eaux vivantes (lot EAU1) : module pur (ni THREE, ni DOM, ni import), placé par tools/assemble.mjs et build-core.mjs.
+   Règle (contrat § 0) : aucun produit k(t)·x ni rotation R(t)·x dans un shader d'eau. Les directions (tous les 30°) et les
+   longueurs d'onde sont fixes, le vent ne choisit que des poids ; tout ce qui avance dans le temps est un décalage calculé ici,
+   en double, et réduit modulo la période. Le motif est exprimé relativement à une ancre (caméra calée sur 64 m). */
+const EAU_K = Object.freeze({
+  DIRS: 12, RIP: Object.freeze([3, 9, 27]), CRESTS: 4, SEA_L: Object.freeze([8, 16, 32, 64, 128]),
+  ANCHOR: 64, GUST: 400, FLOW_P: 2, SMOOTH: 2, REDUCED: .2, TEX: 256, G: 9.81, SIGMA: 7.4e-5,
+  // rivière : plancher du profil, vitesse du remous (× u0, à contre-courant), seuils de |κ·hw| et de pente des rapides (⚑, planche E8),
+  // bandes en travers (|o| / hw) du remous de méandre et du remous de confluent
+  PROFILE_MIN: .15, BACK: .2, KAPPA: Object.freeze([.15, .22]), RAPID: Object.freeze([.02, .03]), EDDY: Object.freeze([.35, .7]), JOIN: Object.freeze([.45, .75]),
+  // lac : distance de demi-fetch (m), rive moyenne en fraction du rayon du lac (territoire.mjs lakeR : 0,82 à 0,94), circulation
+  // (fraction du vent, atteinte au rayon du lac), amortissement des rides dans une nappe, moutons (m/s), leur dérive (fraction du
+  // vent), la maille où ils naissent (m, diviseur de GUST) et la part des mailles occupées (⚑, planche E8)
+  FETCH: 150, LAKE_SHORE: .88, SWIRL: .03, SLICK: .75, CAPS: Object.freeze([12, 16]), CAP_DRIFT: .3, CAP_CELL: 10, CAP_PART: .3,
+  // mer (⚑, planche E8) : Hs = HS·U²/g, raideur totale, longueur du déferlant parallèle à la côte (m), jet de rive (× Hs sur une plage),
+  // pentes des plages et des rochers (degrés), hauteur gagnée en 40 m qui fait la falaise (m)
+  HS: .21, STEEP: .6, SHORE_L: 24, RUNUP: .9, BEACH: Object.freeze([6, 10]), CLIFF: Object.freeze([11, 15]),
+});
+
+/** vitesse de phase capillaire-gravité (m/s) d'une onde de longueur l (m) */
+function waveSpeed(l) { return Math.sqrt(EAU_K.G * l / (2 * Math.PI) + 2 * Math.PI * EAU_K.SIGMA / l); }
+
+/** RGBA tuilable et déterministe : RG pente de rides (crêtes selon z, onde vers +x), B traînées d'écume, A bruit basse fréquence */
+function rippleTexels(n = 256) {
+  const hash = (x, y, s) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const noise = (x, y, px, py, s) => {
+    const X = x * px, Y = y * py, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+    const h = (di, dj) => hash((i + di) % px, (j + dj) % py, s);
+    return (h(0, 0) * (1 - a) + h(1, 0) * a) * (1 - b) + (h(0, 1) * (1 - a) + h(1, 1) * a) * b;
+  };
+  const W = [[4, 0, 1], [4, 1, .55], [3, -1, .45], [5, 2, .3], [4, -2, .3], [7, 1, .16], [9, -3, .1]];   // (crêtes en x, en z, amplitude)
+  const h = new Float64Array(n * n), gx = new Float64Array(n * n), gz = new Float64Array(n * n), foam = new Float64Array(n * n), low = new Float64Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = i / n, y = j / n, k = j * n + i, warp = 2.6 * noise(x, y, 5, 5, 1) + 1.3 * noise(x, y, 11, 11, 2);
+    let v = 0; for (let w = 0; w < W.length; w++) v += W[w][2] * Math.sin(2 * Math.PI * (W[w][0] * x + W[w][1] * y) + 6.28 * hash(w, 7, 3) + warp);
+    h[k] = v * (.6 + .8 * noise(x, y, 7, 7, 4));
+    foam[k] = .6 * noise(x, y, 6, 24, 5) + .4 * noise(x, y, 16, 48, 6);
+    low[k] = .65 * noise(x, y, 6, 6, 8) + .35 * noise(x, y, 14, 14, 9);
+  }
+  let sum = 0;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const k = j * n + i;
+    gx[k] = h[j * n + (i + 1) % n] - h[j * n + (i + n - 1) % n];
+    gz[k] = h[((j + 1) % n) * n + i] - h[((j + n - 1) % n) * n + i];
+    sum += gx[k] * gx[k];
+  }
+  const s = .35 / Math.sqrt(sum / (n * n)), out = new Uint8Array(n * n * 4), enc = v => Math.max(0, Math.min(255, Math.round(128 + 127 * v)));
+  const range = a => { let lo = 1e9, hi = -1e9; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, 255 / (hi - lo)]; };
+  const [f0, fk] = range(foam), [l0, lk] = range(low);
+  for (let k = 0; k < n * n; k++) {
+    out[k * 4] = enc(gx[k] * s); out[k * 4 + 1] = enc(gz[k] * s);
+    out[k * 4 + 2] = Math.round((foam[k] - f0) * fk); out[k * 4 + 3] = Math.round((low[k] - l0) * lk);
+  }
+  return out;
+}
+
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** vitesse de surface (m/s, > 0 vers l'aval) à o mètres de l'axe (o > 0 à gauche du courant) d'une rivière de demi-largeur hw et de
+    vitesse u0 au fil ; kappa = κ·hw signé (> 0 : le méandre tourne à gauche), join = poids de confluent (0 à 1). Profil
+    √(1 − (o/hw)²), remous lent à contre-courant du côté intérieur d'un méandre serré et le long des berges d'un confluent */
+function riverSpeed(o, hw, u0, kappa = 0, join = 0) {
+  const r = Math.min(1, Math.abs(o) / hw), p = Math.max(EAU_K.PROFILE_MIN, Math.sqrt(1 - r * r));
+  const bend = o * kappa >= 0 ? smooth(EAU_K.KAPPA[0], EAU_K.KAPPA[1], Math.abs(kappa)) * smooth(EAU_K.EDDY[0], EAU_K.EDDY[1], r) : 0;
+  const e = Math.max(bend, join * smooth(EAU_K.JOIN[0], EAU_K.JOIN[1], r));
+  return u0 * (p * (1 - e) - EAU_K.BACK * e);
+}
+
+/** fetch (m) au point (px, pz) d'un lac de centre (cx, cz) et de rayon R : la distance à la rive au vent, sur le cercle de la rive
+    moyenne, pour un vent (wx, wz) qui souffle vers là (seule sa direction compte) */
+function fetchAt(px, pz, cx, cz, R, wx, wz) {
+  const v = Math.hypot(wx, wz) || 1, x = px - cx, z = pz - cz, Re = R * EAU_K.LAKE_SHORE;
+  const b = (x * wx + z * wz) / v, d = b * b - x * x - z * z + Re * Re;
+  return d > 0 ? Math.max(0, b + Math.sqrt(d)) : 0;
+}
+/** amplitude des rides d'un lac selon le fetch F (m) : 0 à la rive au vent, vers 1 au large */
+function fetchAmp(F) { return Math.sqrt(F / (F + EAU_K.FETCH)); }
+
+/** circulation lente d'un lac (m/s) au point (px, pz) : rotation d'un bloc autour du centre, nulle au centre, 3 % du vent U au
+    rayon R ; h ∈ [0, 1) : le tirage du lac, h < 0,5 sens horaire vu du dessus */
+function swirlAt(px, pz, cx, cz, R, U, h) {
+  const x = px - cx, z = pz - cz, k = (h < .5 ? 1 : -1) * EAU_K.SWIRL * U / R;
+  return [-z * k, x * k];
+}
+
+/** montée du jet de rive (m) selon le type de côte k (0 plage, 0,5 rochers, 1 falaise) et la hauteur de houle H */
+function runup(k, H) { return EAU_K.RUNUP * H * (k < .5 ? 1 - k * 4 / 3 : (1 - k) * 2 / 3); }
+/** hauteur des embruns (m) : rien sur une plage */
+function sprayHeight(k, H) { return (1.2 * H + 2) * smooth(.1, .4, k); }
+/** type continu de la côte : pente (degrés), sol (0 terre, 1 sable, 2 roche), rochers 0..1, hauteur gagnée en 40 m (m) */
+function classifyCoast(slope, cls, rocks, gain) {
+  const r = cls === 2 ? 1 : Math.max(smooth(EAU_K.BEACH[0], EAU_K.BEACH[1], slope), rocks, cls === 1 ? 0 : .5);
+  return r / 2 + (1 - r / 2) * smooth(EAU_K.CLIFF[0], EAU_K.CLIFF[1], gain);
+}
+
+/** La carte de rivage (contrat § 5), cuite par tranches. o : { size, step (m/texel), cx, cz, sea, height(x, z), cls?, rocks? }.
+    data RGBA8, ligne 0 au nord (z0) : R distance signée à la côte (mer > 0), G hauteur du sol sur la mer (−40..10 m), B type de la côte
+    la plus proche, A rochers. step(budgetMs, unités) → vrai quand la carte est finie ; reset(cx, cz, sea) la refait. */
+function createShoreBaker(o) {
+  const N = o.size || 512, st = o.step || 8, H = new Float32Array(N * N), D = new Float32Array(N * N), K = new Float32Array(N * N);
+  const data = new Uint8Array(N * N * 4), box = [0, 0, N * st, st];
+  const enc = (v, R) => Math.round(127.5 + 127.5 * Math.sign(v) * Math.sqrt(Math.min(1, Math.abs(v) / R)));
+  let sea = 0, row = 0, found = [];
+  const B = {
+    data, box, emitters: new Float32Array(0), wet: false,
+    reset(cx, cz, level) { box[0] = Math.round(cx / st) * st - N * st / 2; box[1] = Math.round(cz / st) * st - N * st / 2; sea = level; row = 0; found = []; B.wet = false; },
+    step(budgetMs = Infinity, rows = Infinity) {
+      const t0 = performance.now();
+      for (let n = 0; row < 12 * N && n < rows && (!n || performance.now() - t0 < budgetMs); n++, row++) {   // les hauteurs par huitièmes de ligne
+        if (row < 8 * N) heights(row >> 3, (row & 7) * N / 8); else pass[row / N - 8 | 0](row % N);
+      }
+      if (row < 12 * N) return false;
+      found.sort((a, b) => a[0] - b[0]);
+      const m = Math.min(256, found.length), e = B.emitters = new Float32Array(4 * m);
+      for (let i = 0; i < m; i++) e.set(found[i].slice(1), 4 * i);
+      return true;
+    },
+  };
+  const X = i => box[0] + (i + .5) * st, Z = j => box[1] + (j + .5) * st, at = (i, j) => H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
+  const relax = (k, i, j, di, dj, len) => {
+    if (i + di < 0 || i + di >= N || j + dj < 0 || j + dj >= N) return;
+    const q = k + dj * N + di;
+    if (D[q] + len < D[k]) { D[k] = D[q] + len; K[k] = K[q]; }
+  };
+  const sweep = (j, s) => { for (let n = 0; n < N; n++) { const i = s < 0 ? n : N - 1 - n, k = j * N + i; relax(k, i, j, s, 0, st); relax(k, i, j, 0, s, st); relax(k, i, j, s, s, st * 1.414); relax(k, i, j, -s, s, st * 1.414); } };
+  const heights = (j, a) => { for (let i = a; i < a + N / 8; i++) { const h = o.height(X(i), Z(j)); H[j * N + i] = h; if (h < sea) B.wet = true; } };
+  const pass = [
+    j => {   // les germes : les cellules sèches au bord de l'eau, avec le type de leur côte
+      for (let i = 0; i < N; i++) {
+        const k = j * N + i, h = H[k];
+        D[k] = 1e9; K[k] = 0;
+        if (h < sea || !(at(i - 1, j) < sea || at(i + 1, j) < sea || at(i, j - 1) < sea || at(i, j + 1) < sea)) continue;
+        const x = X(i), z = Z(j), slope = Math.atan(Math.hypot(at(i + 1, j) - at(i - 1, j), at(i, j + 1) - at(i, j - 1)) / (2 * st)) * 180 / Math.PI;
+        const n = Math.ceil(40 / st), gain = Math.max(at(i - n, j), at(i + n, j), at(i, j - n), at(i, j + n)) - sea;
+        D[k] = 0; K[k] = classifyCoast(slope, o.cls ? o.cls(x, z) : 1, o.rocks ? o.rocks(x, z) : 0, gain);
+      }
+    },
+    j => sweep(j, -1),
+    j => sweep(N - 1 - j, 1),
+    j => {
+      for (let i = 0; i < N; i++) {
+        const k = j * N + i, h = H[k], x = X(i), z = Z(j), r = o.rocks ? o.rocks(x, z) : 0;
+        const d = h < sea ? Math.max(st / 2, D[k] - st / 2) : -(D[k] + st / 2);
+        data[4 * k] = enc(d, 200); data[4 * k + 1] = enc(Math.max(-40, Math.min(10, h - sea)), 40);
+        data[4 * k + 2] = Math.round(255 * K[k]); data[4 * k + 3] = Math.round(255 * r);
+        if (D[k] === 0 && (K[k] > .2 || r > 0)) {   // émetteurs d'embruns : tirés par la position (déterministe)
+          const p = (Math.imul(Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263), 1274126177) >>> 0);
+          const gx = (at(i + 1, j) - at(i - 1, j)) / (2 * st), gz = (at(i, j + 1) - at(i, j - 1)) / (2 * st), g = Math.hypot(gx, gz) || 1;
+          const off = Math.min(2 * st, (h - sea) / g + 1.5) / g;      // la cellule sèche glisse au trait d'eau, un peu au large
+          found.push([p, x - gx * off, sea, z - gz * off, K[k]]);
+        }
+      }
+    },
+  ];
+  B.reset(o.cx || 0, o.cz || 0, o.sea || 0);
+  return B;
+}
+
+/** décalage de chaque uniforme d'eau dans phases.out (même nom que l'uniforme ; uWOff est un tableau de 3 vec4) */
+const LAYOUT = Object.freeze({ uWA: 0, uWDir: 2, uWWt: 6, uWOff: 10, uWGust: 22, uWFlow: 26, uWShore: 30, uWMode: 34, uWSwirl: 38, uWSea: 40, uWCap: 64, size: 66 });
+
+/** L'intégrateur de phases (CPU, double précision). o : { reduced, quality (0 haute, 1 moyenne, 2 basse) }.
+    step(dt, wx, wz, camX, camZ, abs) : dt temps simulé (s), (wx, wz) vent instantané (m/s, vers où il souffle).
+    abs = { t, dx, dz } | null : horloge de l'hôte et vent du site ; l'état devient alors une pure fonction des entrées
+    (déterminisme : il ne dépend plus de la suite des dt). */
+function createPhases(o = {}) {
+  const rate = o.reduced ? EAU_K.REDUCED : 1, out = new Float32Array(LAYOUT.size);
+  const fract = v => v - Math.floor(v), TAU = 2 * Math.PI, arc = TAU / EAU_K.DIRS;
+  const speeds = EAU_K.RIP.map(L => waveSpeed(L / EAU_K.CRESTS));
+  const jump = n => { let h = Math.imul(n | 0, 374761393) ^ 0x2545f491; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  let T = 0, Dx = 0, Dz = 0, W = 0, Ux = 0, Uz = 0, windy = false, phi = 0, lap = 0;
+  out[LAYOUT.uWMode] = o.quality || 0; out[LAYOUT.uWMode + 2] = o.reduced ? 1 : 0;
+  return {
+    out,
+    get T() { return T; },
+    get G() { return [Dx, Dz]; },
+    step(dt, wx, wz, camX, camZ, abs) {
+      const v = Math.hypot(wx, wz);
+      if (abs) {
+        T = abs.t * rate; Dx = T * abs.dx; Dz = T * abs.dz; W = T * Math.hypot(abs.dx, abs.dz); Ux = wx; Uz = wz; lap = (T * (1.1 + .2 * Math.min(1, Math.hypot(abs.dx, abs.dz) / 14))) % TAU;
+      } else {
+        const k = windy ? 1 - Math.exp(-dt / EAU_K.SMOOTH) : 1;
+        if (v > 0) windy = true;
+        Ux += (wx - Ux) * k; Uz += (wz - Uz) * k;
+        const d = dt * rate;
+        T += d; Dx += Ux * d; Dz += Uz * d; W += Math.hypot(Ux, Uz) * d;
+        lap = (lap + d * (1.1 + .2 * Math.min(1, Math.hypot(Ux, Uz) / 14))) % TAU;
+      }
+      const U = Math.hypot(Ux, Uz);
+      if (U > .05) phi = Math.atan2(Uz, Ux);
+      const f = fract(phi / TAU) * EAU_K.DIRS, i = Math.floor(f), fb = f - i;
+      const ax = Math.round(camX / EAU_K.ANCHOR) * EAU_K.ANCHOR, az = Math.round(camZ / EAU_K.ANCHOR) * EAU_K.ANCHOR;
+      out[LAYOUT.uWA] = ax; out[LAYOUT.uWA + 1] = az;
+      for (let s = 0; s < 2; s++) {
+        const th = ((i + s) % EAU_K.DIRS) * arc, c = Math.cos(th), n = Math.sin(th);
+        out[LAYOUT.uWDir + 2 * s] = c; out[LAYOUT.uWDir + 2 * s + 1] = n;
+        for (let k = 0; k < 3; k++) {
+          const L = EAU_K.RIP[k], p = LAYOUT.uWOff + 4 * k + 2 * s;
+          out[p] = fract((ax * c + az * n) / L - speeds[k] * T / L); out[p + 1] = fract((az * c - ax * n) / L);
+        }
+      }
+      out[LAYOUT.uWWt] = Math.sqrt(1 - fb); out[LAYOUT.uWWt + 1] = Math.sqrt(fb); out[LAYOUT.uWWt + 2] = U;
+      out[LAYOUT.uWWt + 3] = U > .5 ? Math.max(.6, Math.min(1.4, v / U)) : 1;
+      out[LAYOUT.uWGust] = fract((ax - Dx) / EAU_K.GUST); out[LAYOUT.uWGust + 1] = fract((az - Dz) / EAU_K.GUST);
+      out[LAYOUT.uWGust + 2] = Math.cos(phi); out[LAYOUT.uWGust + 3] = Math.sin(phi);
+      const u = T / EAU_K.FLOW_P, na = Math.floor(u), nb = Math.floor(u + .5);
+      out[LAYOUT.uWFlow] = (u - na) * EAU_K.FLOW_P; out[LAYOUT.uWFlow + 1] = (u + .5 - nb) * EAU_K.FLOW_P;
+      out[LAYOUT.uWFlow + 2] = jump(2 * na); out[LAYOUT.uWFlow + 3] = jump(2 * nb + 1);
+      // la houle : trois directions fixes autour du vent (poids en B-spline) × deux longueurs voisines du pic (PM), phases à part
+      const Hs = EAU_K.HS * U * U / EAU_K.G, x = Math.max(0, Math.min(3.999, Math.log2(Math.max(1, .83 * U * U / EAU_K.SEA_L[0])))), li = Math.floor(x), lb = x - li;
+      const f2 = phi / arc, j = Math.round(f2), v2 = f2 - j, wd = [.5 * (.5 - v2) ** 2, .75 - v2 * v2, .5 * (.5 + v2) ** 2];
+      let steep = 0;
+      for (let t = 0; t < 6; t++) {
+        const th = (j + (t >> 1) - 1) * arc, L = EAU_K.SEA_L[li + (t & 1)], k = TAU / L, kx = k * Math.cos(th), kz = k * Math.sin(th), p = LAYOUT.uWSea + 4 * t;
+        const a = Hs / 2 * Math.sqrt(wd[t >> 1] * (t & 1 ? lb : 1 - lb));
+        out[p] = kx; out[p + 1] = kz; out[p + 2] = (kx * ax + kz * az - Math.sqrt(EAU_K.G * k) * T) % TAU; out[p + 3] = a;
+        steep += k * a;
+      }
+      if (steep > EAU_K.STEEP) for (let t = 0; t < 6; t++) out[LAYOUT.uWSea + 4 * t + 3] *= EAU_K.STEEP / steep;
+      out[LAYOUT.uWShore] = lap; out[LAYOUT.uWShore + 1] = Hs; out[LAYOUT.uWShore + 2] = EAU_K.RUNUP;
+      out[LAYOUT.uWShore + 3] = (T * Math.sqrt(EAU_K.G * TAU / EAU_K.SHORE_L)) % TAU;
+      out[LAYOUT.uWSwirl] = W;                                       // chemin du vent (m) : l'angle des nappes, sans repli (R varie d'un lac à l'autre : pas de période commune)
+      out[LAYOUT.uWCap] = fract((ax - EAU_K.CAP_DRIFT * Dx) / EAU_K.GUST); out[LAYOUT.uWCap + 1] = fract((az - EAU_K.CAP_DRIFT * Dz) / EAU_K.GUST);
+    },
+  };
+}
+
+/** recopie phases.out dans les uniformes partagés (typage canard : value.fromArray ; un tableau de vecteurs : élément par élément) */
+function toUniforms(out, U) {
+  for (const name in LAYOUT) {
+    const u = U[name]; if (!u) continue;
+    const off = LAYOUT[name];
+    if (Array.isArray(u.value)) for (let k = 0; k < u.value.length; k++) u.value[k].fromArray(out, off + 4 * k);
+    else if (typeof u.value === 'number') u.value = out[off];
+    else u.value.fromArray(out, off);
+  }
+}
+
+/** jumeau JS du placement GLSL d'une couche au point (x, z) du monde. layer : 0..5 = échelle (layer >> 1) et direction a ou b
+    (layer & 1) ; 'gust' : les risées */
+function uvAt(out, layer, x, z) {
+  const rx = x - out[LAYOUT.uWA], rz = z - out[LAYOUT.uWA + 1];
+  if (layer === 'gust') return [rx / EAU_K.GUST + out[LAYOUT.uWGust], rz / EAU_K.GUST + out[LAYOUT.uWGust + 1]];
+  const k = layer >> 1, s = layer & 1, L = EAU_K.RIP[k], c = out[LAYOUT.uWDir + 2 * s], n = out[LAYOUT.uWDir + 2 * s + 1], p = LAYOUT.uWOff + 4 * k + 2 * s;
+  return [(rx * c + rz * n) / L + out[p], (rz * c - rx * n) / L + out[p + 1]];
+}
+
+/** jumeau JS de la carte de flux : phase 0 ou 1, (s, o) le long et en travers de la rivière, u0 (m/s), tuile L : [u, v, poids] */
+function flowAt(out, phase, s, o, u0, L) {
+  const tau = out[LAYOUT.uWFlow + phase], j = out[LAYOUT.uWFlow + 2 + phase];
+  return [(s - u0 * tau) / L + j, o / L + j * .618, 1 - Math.abs(2 * tau / EAU_K.FLOW_P - 1)];
+}
+
+const SEA_WAVES = `
+    vec4 eauShore(vec2 p){
+      vec2 uv = (p - uShoreBox.xy) * uShoreBox.z;
+      vec4 t = texture2D(uShore, uv);
+      if (uShoreBox.w < .5 || abs(uv.x - .5) > .5 || abs(uv.y - .5) > .5) return vec4(200.0, -40.0, 0.0, 0.0);
+      vec2 s = t.rg * 2.0 - 1.0;
+      return vec4(s.x * abs(s.x) * 200.0, s.y * abs(s.y) * 40.0, t.b, t.a);
+    }
+    float eauAtt(vec4 s){ return clamp(.78 * -s.y / max(uWShore.y, .05), 0.0, 1.0) * smoothstep(10.0, 80.0, s.x); }
+    vec3 eauSwell(vec2 r, float att, float dist, out vec2 slope){
+      vec3 p = vec3(0.0); slope = vec2(0.0);
+      for (int i = 0; i < 6; i++) {
+        vec4 w = uWSea[i];
+        float k = length(w.xy), a = w.w * att * (1.0 - smoothstep(25.0, 60.0, dist * k)), th = dot(w.xy, r) + w.z, s = sin(th);
+        p.y += a * cos(th); p.xz -= w.xy / k * a * s; slope -= w.xy * a * s;
+      }
+      return p;
+    }`;
+
+/** textes GLSL, sans #define ni commentaire : les fonctions rendent des pentes ; l'éclairage reste à l'hôte */
+const GLSL = Object.freeze({
+  uniforms: `uniform sampler2D uWRip; uniform vec2 uWA; uniform vec4 uWDir; uniform vec4 uWWt; uniform vec4 uWOff[3]; uniform vec4 uWGust; uniform vec4 uWFlow; uniform vec4 uWShore; uniform vec4 uWMode; uniform float uWSwirl; uniform vec2 uWCap; uniform float uWDebug; uniform sampler2D uShore; uniform vec4 uShoreBox; uniform float uSeaY; uniform vec4 uWSea[6];`,
+  ripples: `
+    vec2 eauDir(vec2 r, float L, vec2 d, vec2 o){
+      vec2 g = (texture2D(uWRip, vec2(dot(r, d), dot(r, vec2(-d.y, d.x))) / L + o).xy - .501961) * 2.0;
+      return d * g.x + vec2(-d.y, d.x) * g.y;
+    }
+    vec2 eauRip(vec2 r, float L, vec4 o){ return eauDir(r, L, uWDir.xy, o.xy) * uWWt.x + eauDir(r, L, uWDir.zw, o.zw) * uWWt.y; }
+    float eauGust(vec2 r){ return texture2D(uWRip, r / ${EAU_K.GUST}.0 + uWGust.xy).a; }
+    vec3 eauPhase(vec2 so, float u0, float L, float tau, float j){
+      vec3 t = texture2D(uWRip, vec2(so.x - u0 * tau, so.y) / L + vec2(j, j * .618)).xyz;
+      return vec3((t.xy - .501961) * 2.0, t.z) * (1.0 - abs(2.0 * tau / ${EAU_K.FLOW_P}.0 - 1.0));
+    }
+    vec3 eauFlow(vec2 so, float u0, float L){ return eauPhase(so, u0, L, uWFlow.x, uWFlow.z) + eauPhase(so, u0, L, uWFlow.y, uWFlow.w); }`,
+  river: `
+    float eauRiverSpeed(float o, float u0, float kappa, float join){
+      float r = min(1.0, abs(o));
+      float p = max(${EAU_K.PROFILE_MIN}, sqrt(1.0 - r * r));
+      float bend = step(0.0, o * kappa) * smoothstep(${EAU_K.KAPPA[0]}, ${EAU_K.KAPPA[1]}, abs(kappa)) * smoothstep(${EAU_K.EDDY[0]}, ${EAU_K.EDDY[1]}, r);
+      float e = max(bend, join * smoothstep(${EAU_K.JOIN[0]}, ${EAU_K.JOIN[1]}, r));
+      return u0 * (p * (1.0 - e) - ${EAU_K.BACK} * e);
+    }
+    vec3 eauRiver(vec2 so, vec2 fd, float o, float u0, vec4 w, float lod, float Q){
+      float u = eauRiverSpeed(o, u0, w.x, w.y);
+      float rapid = smoothstep(${EAU_K.RAPID[0]}, ${EAU_K.RAPID[1]}, w.w) * (1.0 - smoothstep(.7, 1.0, abs(o)));
+      vec3 gc = eauFlow(so, u, ${EAU_K.RIP[1]}.0);
+      vec2 gf = gc.xy;
+      if (Q < .5) gf = gf * .7 + eauFlow(so + 5.0, u, ${EAU_K.RIP[0]}.0).xy * .4 * (1.0 - lod);
+      vec2 n = (fd * gf.x + vec2(-fd.y, fd.x) * gf.y) * (.12 + .1 * abs(u)) * (1.0 + 1.5 * rapid);
+      float foam = smoothstep(.66, .85, gc.z) * .3 * u0 * (1.0 - lod) + rapid * smoothstep(.4, .7, gc.z) * (1.0 - .6 * lod);
+      return vec3(n, foam);
+    }`,
+  lake: `
+    float eauFetch(vec2 p, float R, vec2 w){
+      float Re = R * ${EAU_K.LAKE_SHORE};
+      float b = dot(p, w);
+      float d = b * b - dot(p, p) + Re * Re;
+      float F = d > 0.0 ? max(0.0, b + sqrt(d)) : 0.0;
+      return sqrt(F / (F + ${EAU_K.FETCH}.0));
+    }
+    vec2 eauTurn(vec2 p, float R, float w, float h){
+      float a = (h < .5 ? 1.0 : -1.0) * ${EAU_K.SWIRL} * w / R, c = cos(a), s = sin(a);
+      return vec2(c * p.x + s * p.y, c * p.y - s * p.x);
+    }
+    float eauPatch(vec2 p){
+      vec2 q = p * .021;
+      q += 2.1 * sin(q.yx * vec2(.53, .47) + q * vec2(.29, -.31) + vec2(1.0, 4.0));
+      q += 1.1 * sin(q.yx * vec2(1.27, 1.09) + q * vec2(-.71, .93) + vec2(2.0, 5.0));
+      return sin(q.x + .37 * q.y) + sin(-.61 * q.x + 1.43 * q.y + 1.7) * .8 + sin(1.93 * q.x + 1.21 * q.y + 3.1) * .5;
+    }
+    float eauSlick(vec2 p, float R, float h){ return smoothstep(.45, .95, eauPatch(eauTurn(p, R, uWSwirl, h) + vec2(977.0, 571.0) * h)); }`,
+  caps: `
+    float eauCaps(vec2 r, float dist){
+      float on = smoothstep(${EAU_K.CAPS[0]}.0, ${EAU_K.CAPS[1]}.0, uWWt.z);
+      if (on <= 0.0) return 0.0;
+      vec2 g = (r / ${EAU_K.GUST}.0 + uWCap) * ${EAU_K.GUST / EAU_K.CAP_CELL}.0;
+      float h = fract(sin(dot(mod(floor(g), ${EAU_K.GUST / EAU_K.CAP_CELL}.0), vec2(12.9898, 78.233))) * 43758.5453);
+      float h2 = fract(h * 91.7), h3 = fract(h * 317.3);
+      float ph = fract(uWShore.w * .1591549 + h2);
+      vec2 d = (fract(g) - .5 - (vec2(h3, h2) - .5) * .4) * ${EAU_K.CAP_CELL}.0;
+      float x = dot(d, uWGust.zw), y = dot(d, vec2(-uWGust.w, uWGust.z));
+      x += .25 * sin(y * 1.1 + h * 40.0) + .07 * sin(y * 4.3 + h2 * 30.0) + .08 * y * y * (h2 - .5);
+      float grow = 1.0 + .6 * smoothstep(150.0, 900.0, dist);
+      float e = length(vec2(x / (.35 + .7 * ph), y / (1.3 + 1.7 * h3))) / grow;
+      float torn = .65 + .35 * sin(x * 5.1 + 2.0 * sin(y * 2.9)) * sin(y * 3.7 + h3 * 20.0);
+      torn = mix(torn, .65, smoothstep(60.0, 200.0, dist));
+      return on * torn * step(h, ${EAU_K.CAP_PART}) * (1.0 - smoothstep(.5, 1.1, e)) * smoothstep(0.0, .15, ph) * (1.0 - smoothstep(.45, 1.0, ph)) * (1.0 - smoothstep(1500.0, 3000.0, dist));
+    }`,
+  seaVS: SEA_WAVES + `
+    float eauBreaker(vec4 s, out float slope){
+      float a = min(.5 * uWShore.y, .39 * max(-s.y, 0.0)) * (1.0 - smoothstep(60.0, 200.0, s.x)) * (1.0 - s.z);
+      float ph = s.x * ${(2 * Math.PI / EAU_K.SHORE_L).toFixed(5)} + uWShore.w, c = .5 + .5 * cos(ph);
+      slope = -3.0 * a * c * c * sin(ph) * ${(2 * Math.PI / EAU_K.SHORE_L).toFixed(5)};
+      return a * (2.0 * c * c * c - .6);
+    }`,
+  seaFS: SEA_WAVES + `
+    vec3 eauSea(vec2 r, float dist){
+      float lod = clamp(dist / 900.0, 0.0, 1.0), wk = clamp(uWWt.z / 14.0, 0.0, 1.0), Q = uWMode.x, g = .35;
+      vec2 n = vec2(0.0);
+      if (Q < 1.5) { g = smoothstep(.38, .72, eauGust(r)); n = eauRip(r, ${EAU_K.RIP[1]}.0, uWOff[1]) * .35 * (1.0 - .7 * lod); }
+      if (Q < .5 || Q > 1.5) n += eauRip(r, ${EAU_K.RIP[2]}.0, uWOff[2]) * .6;
+      return vec3(n * (.05 + .5 * wk) * (.45 + .9 * g) * uWWt.w, g);
+    }`,
+  shoreGround: `uniform sampler2D uShore; uniform vec4 uShoreBox; uniform float uSeaY; uniform vec4 uWShore;
+    vec2 eauShoreGround(vec3 p){
+      vec2 uv = (p.xz - uShoreBox.xy) * uShoreBox.z;
+      float h = p.y - uSeaY;
+      vec4 t = texture2D(uShore, uv);
+      float e = t.r * 2.0 - 1.0, d = e * abs(e) * 200.0, near = smoothstep(-45.0, -25.0, d);
+      if (uShoreBox.w < .5 || abs(uv.x - .5) > .5 || abs(uv.y - .5) > .5 || near <= 0.0) return vec2(0.0);
+      float k = t.b,R = uWShore.z * uWShore.y * (k < .5 ? 1.0 - k * 1.3333 : (1.0 - k) * .6667) + .15;
+      float up = R * (.55 + .45 * cos(uWShore.w + 2.0 * sin(p.x * .071) + 2.0 * sin(p.z * .063)));
+      float wet = (1.0 - smoothstep(R, R + .35, h)) * step(-.5, h);
+      float lace = (1.0 - smoothstep(.0, .12, abs(h - up))) * (.6 + .4 * sin(p.x * 1.7 + 2.0 * sin(p.z * 1.3)) * sin(p.z * 1.9));
+      return vec2(wet, lace * clamp(uWShore.y, 0.0, 1.0) * smoothstep(-14.0, -7.0, d)) * near;
+    }`,
+  sprayVS: `attribute vec4 aE; varying vec4 vQ; varying vec4 vS; varying vec3 vWorld; varying vec3 vView;
+    void main(){
+      float mist = float(gl_InstanceID & 1), seed = fract(sin(dot(mod(aE.xz, 997.0), vec2(12.9898, 78.233))) * 43758.5453);
+      float H = (1.2 * uWShore.y + 2.0) * smoothstep(.1, .4, aE.w) * (.55 + .8 * fract(seed * 7.31));
+      float t = fract((uWShore.w - .8 + 3.0 * (seed - .5)) / 6.283185 - .2 * mist);
+      float u = mix(min(1.0, 2.0 * t), t, mist), amp = .7 + .3 * sin(uWShore.x + seed * 6.283185);
+      float rise = 4.0 * u * (1.0 - u) * amp;
+      float a = smoothstep(.15, .8, uWShore.y) * step(.5, uShoreBox.w) * step(abs(aE.y - uSeaY), .5) * step(.01, H);
+      a *= mix((1.0 - u) * .8, sin(3.14159 * u) * .16 * smoothstep(3.0, 12.0, uWWt.z), mist);
+      vec3 c = vec3(aE.x, uSeaY, aE.z);
+      vec2 size = mix(vec2(max(.8, H * (.35 + .45 * u)), max(.6, .75 * H * rise)), vec2(1.0, .5) * (1.0 + .4 * H) * (.7 + u), mist);
+      c.y += mix(.8 * size.y * .5, H * (.15 + .3 * u), mist);
+      c.xz += uWGust.zw * mist * min(uWWt.z, 20.0) * .25 * u;
+      float land = texture2D(uShore, (c.xz - uShoreBox.xy) * uShoreBox.z).r * 2.0 - 1.0;
+      a *= mix(1.0, smoothstep(-.14, .1, land), mist);
+      float d = distance(c, cameraPosition);
+      a *= smoothstep(3.0, 12.0, d) * (1.0 - smoothstep(600.0, 1100.0, d));
+      vec4 mv = viewMatrix * vec4(c, 1.0);
+      mv.xy += position.xy * size;
+      mv.xyz *= 1.0 - min(.2, size.x / max(d, 1.0));
+      vQ = vec4(position.xy * 2.0, seed, mist); vS = vec4(a, u, position.xy * size); vWorld = c; vView = mv.xyz;
+      gl_Position = a > .004 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
+    }`,
+  sprayFS: `varying vec4 vQ; varying vec4 vS;
+    float eauSpray(){
+      vec2 m = vS.zw + 37.0 * vQ.z;
+      float clump = texture2D(uWRip, m / 9.0 - vec2(0.0, .35 * vS.y)).a;
+      float drop = texture2D(uWRip, m / 1.8 - vec2(0.0, 1.8 * vS.y)).a;
+      float y = .5 * vQ.y + .5;
+      float body = 1.0 - length(vec2(vQ.x / (.55 + .45 * y), (y - .3) / .7));
+      float g = .5 * clump + .5 * drop;
+      float burst = smoothstep(.0, .22, body * .9 + (g - .5 - .22 * y - .12 * vS.y) * 2.6) * smoothstep(0.0, .18, body) * smoothstep(0.0, .1, y);
+      float haze = max(0.0, 1.0 - dot(vQ.xy, vQ.xy)) * smoothstep(.25, .8, clump);
+      return vS.x * mix(burst, haze, vQ.w);
+    }`,
+});
+return { EAU_K, waveSpeed, rippleTexels, riverSpeed, fetchAt, fetchAmp, swirlAt, runup, sprayHeight, classifyCoast, createShoreBaker, LAYOUT, createPhases, toUniforms, uvAt, flowAt, GLSL };
 })();
 
 async function createCity(host = {}) {
@@ -8744,7 +9197,7 @@ const CFG_TYPES = {
   'traffic.focus': { t: 'enum', v: ['champ', 'cercle'] },
   'traffic.incidents': { t: 'num', min: 0, max: 1 },
   'air.drones': CB, 'air.flyingCars': CB, 'air.airships': CB, 'air.bigShips': { t: 'num', min: 0, max: 1 }, 'air.bigShipsScale': { t: 'num', min: 1, max: 2 },
-  'terrain.relief': { t: 'num', min: 0, max: 1.5 }, 'terrain.forests': { t: 'num', min: 0, max: 1 }, 'terrain.water': CB, 'terrain.rocks': CB, 'terrain.portTypes': { t: 'ports' },
+  'terrain.relief': { t: 'num', min: 0, max: 1.5 }, 'terrain.forests': { t: 'num', min: 0, max: 1 }, 'terrain.water': CB, 'terrain.rocks': CB, 'terrain.portTypes': { t: 'ports' }, 'terrain.coast': { t: 'coast' },
   network: { t: 'net' },
   'sky.planet': { t: 'enum', v: ['terre', 'mars', 'lointaine', 'axe-couche', 'pres-etoile'] },
   'sky.latitude': { t: 'num', min: -90, max: 90 },
@@ -8804,6 +9257,14 @@ function cfgCheck(key, v) {
       if (v === true) return { v: THEME_KEYS.slice() };
       if (!Array.isArray(v) || !v.length || v.some(x => !THEME_KEYS.includes(x))) return { err: 'liste non vide parmi ' + THEME_KEYS.join(', ') };
       return { v: THEME_KEYS.filter(x => v.includes(x)) };
+    }
+    case 'coast': {                                                  // terrain.coast : « off », « auto » ou { az (°), dist (km) }
+      if (v === 'off' || v === 'auto') return { v };
+      if (!v || typeof v !== 'object' || Array.isArray(v) || Object.entries(v).some(([k, x]) => (k !== 'az' && k !== 'dist') || !Number.isFinite(x))) return { err: '"off", "auto" ou { az, dist } (cap en degrés, distance en km)' };
+      const c = { ...v };
+      if ('az' in c) c.az = (c.az % 360 + 360) % 360;
+      if ('dist' in c) c.dist = Math.min(6, Math.max(1.5, c.dist));
+      return c.dist !== v.dist ? { v: c, note: 'dist bornée entre 1,5 et 6 km' } : { v: c };
     }
     case 'ports': {                                                  // terrain.portTypes : deux types de grands ports, différents (S5)
       if (v === null || v === 'auto') return { v: null };
@@ -8935,14 +9396,14 @@ const HS_GLSL = HS ? '/*stt_host_scene*/\n' + LANDSCAPE.shade.glsl + '\n' + 'vec
 const newTerritory = () => LANDSCAPE ? openTerritory() : createTerritory({ h01, P, extent: CITY.extent });
 let TER = newTerritory();
 // le relief du paysage (SPEC-022, lot TE-2) : fonction pure de la graine, autour de la ville bornée ; replats des grands ports
-const TERF = { relief: CFG_BOOT.flat['terrain.relief'] ?? 1, forests: CFG_BOOT.flat['terrain.forests'] ?? 1, water: CFG_BOOT.flat['terrain.water'] ?? true, rocks: CFG_BOOT.flat['terrain.rocks'] ?? true, portTypes: CFG_BOOT.flat['terrain.portTypes'] ?? null, on: true };          // terrain.relief (amplitude) ; on : carrés dessinés
+const TERF = { relief: CFG_BOOT.flat['terrain.relief'] ?? 1, forests: CFG_BOOT.flat['terrain.forests'] ?? 1, water: CFG_BOOT.flat['terrain.water'] ?? true, rocks: CFG_BOOT.flat['terrain.rocks'] ?? true, portTypes: CFG_BOOT.flat['terrain.portTypes'] ?? null, coast: CFG_BOOT.flat['terrain.coast'] ?? 'off', on: true };          // terrain.relief (amplitude) ; on : carrés dessinés
 // L4.5 : la ville sur le relief d'une planète (host.relief = { macro, sea, profile }, ou city.setRelief plus tard) : macro(x, z) en mètres,
 // relatif au sol de la ville (0 en son centre) ; la ville reste plate (y = 0), le relief de la planète monte au-delà de son bord
 let HOST_RELIEF = host.relief && host.relief.macro ? host.relief : null;
 const reliefFor = () => LANDSCAPE
   ? createRelief({ h01, city: false, macro: LANDSCAPE.macro, sea: LANDSCAPE.sea, profile: LANDSCAPE.profile, sites: [], amp: TERF.relief, water: TERF.water })
   : createRelief({ h01, terr: TER, sites: portSites(TER, h01, TERF.portTypes), amp: TERF.relief, water: TERF.water,
-    ...(HOST_RELIEF ? { macro: HOST_RELIEF.macro, sea: HOST_RELIEF.sea, profile: HOST_RELIEF.profile } : {}) });
+    ...(HOST_RELIEF ? { macro: HOST_RELIEF.macro, sea: HOST_RELIEF.sea, profile: HOST_RELIEF.profile } : { coast: TERF.coast }) });   // la côte : la ville seule, pas sur le relief d'un hôte
 let REL = reliefFor();
 function terrReset() { TER = newTerritory(); REL = reliefFor(); buildMask(); terrainReset(); }   // buildMask : le masque du sol et la lisière
 function reliefReset() { REL = reliefFor(); terrainReset(); BIG.terr = null; }
@@ -12029,7 +12490,7 @@ const CROWN_GLSL = `uniform float uConif;
       return s == 2 && cr < uForestK;
     }`;
 // le fragment commun : r = point − caméra (précis loin de l'origine), vWorld pour les bruits ; uFar : la ville lointaine en tapis de lumières
-const TER_FRAG = (near) => COUNTRY_GLSL_HEAD + TER_GLSL_CLS + (near ? 'uniform vec2 uLandFade;\n' + (LANDSCAPE ? 'uniform float uLandSea;\n' : '') + HS_GLSL : 'uniform vec3 uLot; uniform vec3 uRoad; uniform vec3 uLine; uniform vec3 uTail; uniform vec3 uHead; uniform float uCarOn;\n') + `
+const TER_FRAG = (near) => COUNTRY_GLSL_HEAD + TER_GLSL_CLS + (near ? 'uniform vec2 uLandFade;\n' + GLSL.shoreGround + HS_GLSL : 'uniform vec3 uLot; uniform vec3 uRoad; uniform vec3 uLine; uniform vec3 uTail; uniform vec3 uHead; uniform float uCarOn;\n') + `
     varying vec3 vN; varying vec4 vC1; varying vec4 vC2; varying vec3 vC3; varying vec3 vRel; varying vec2 vLand; varying float vCan; varying float vGy;
     uniform float uForestK;
     uniform vec4 uSilo[16]; uniform vec4 uWell[6]; uniform vec2 uWellT[6]; uniform float uTime; uniform float uWind; uniform vec2 uWindDir;
@@ -12059,7 +12520,6 @@ const TER_FRAG = (near) => COUNTRY_GLSL_HEAD + TER_GLSL_CLS + (near ? 'uniform v
       float fogAmt = fogT(vRel);
       if (fogAmt > .992) { gl_FragColor = vec4(${near && HS ? 'hostHaze(vec3(0.0), vRel)' : 'uFog'}, ${near ? 'TER_A' : '1.0'}); return; }
       ${near ? 'if (cityGround(vWorld.xz) > .5) discard;' : ''}
-      ${near && LANDSCAPE ? 'if (vWorld.y < uLandSea) discard;   // L4.7 : sous la mer de l\'hôte, son eau (dessinée avant) se voit' : ''}
       vec2 p = vWorld.xz;
       float n = vnoise(p * .011) * .55 + vnoise(p * .07) * .3 + vnoise(p * .6) * .15;
       vec3 alb = terAlb(1.0, p, n) * vC1.x + terAlb(2.0, p, n) * (vC1.y + ${near ? 'vC2.z' : '0.0'}) + terAlb(3.0, p, n) * vC1.z + terAlb(4.0, p, n) * vC1.w
@@ -12116,6 +12576,8 @@ const TER_FRAG = (near) => COUNTRY_GLSL_HEAD + TER_GLSL_CLS + (near ? 'uniform v
         float L = length(vRel);
         gl_FragColor = vec4(mix(gc, uFog, max(fogAmt, fogF(L))), 1.0); return;
       }`}
+      ${near ? `vec2 sg = eauShoreGround(vWorld);                                       // lot EAU1 : sol mouillé et dentelle du jet de rive
+      col = mix(col, col * .55, sg.x) + vec3(.2, .21, .22) * sg.y * (uSkyAmb + uSunCol * max(uSunDir.y, 0.0) * .4) * uDay;` : ''}
       gl_FragColor = vec4(${near && HS ? 'hostHaze(col, vRel)' : 'mix(col, uFog, fogAmt)'}, ${near ? 'TER_A' : '1.0'});
     }`.replace(/TER_A/g, '(1.0 - smoothstep(uLandFade.x, uLandFade.y, length(vRel)))');   // SPEC-023 L4 : fondu vers l'hôte (mode paysage) ; 1 dans l'app
 const FOREST_K = { value: 1 };                         // terrain.forests : la canopée et la couleur de forêt suivent la densité
@@ -12184,7 +12646,10 @@ const BIRTH_GLSL = `float treeBorn(float b){ if (b < -1e8 || uTreeLod.w <= 0.0) 
 // SPEC-023 L4 : fondu du terrain proche vers les anneaux de l'hôte (m, profondeur ; mode paysage), sans effet dans l'app
 const LAND_FADE = { value: new THREE.Vector2(1e9, 2e9) };
 const LAND_SEA = { value: LANDSCAPE && typeof LANDSCAPE.sea === 'number' ? LANDSCAPE.sea - .05 : -1e9 };   // L4.7 : le niveau de la mer de l'hôte
-const terUniforms = tex => ({ ...HS_U, uLandFade: LAND_FADE, uLandSea: LAND_SEA, ...SILO_U, uForestK: FOREST_K, uCanR: CANOPY_R, uTreeLod, ...CROWN_U, uTime: U.uTime, uWind: U.uWind, uWindDir: { value: new THREE.Vector2(1, 0) }, uTer: { value: tex }, uTerRef: U.uTerRef, uFogDensity: U.uFogDensity, uFogOut: U.uFogOut, uFog: U.uFog, uSnow: U.uSnow, uSnowC: U.uSnowC, uSeason: U.uSeason, uRho: U.uRho, uHb: U.uHb, ...DAY_U(), ...MASK_U });
+// lot EAU1 : la carte de rivage (double tampon, voir updateSea) ; lue par la mer et par le sol proche (sol mouillé, dentelle)
+const shoreTex = () => { const t = new THREE.DataTexture(new Uint8Array(512 * 512 * 4), 512, 512); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+const SHORE_U = { uShore: { value: shoreTex() }, uShoreBox: { value: new THREE.Vector4() }, uSeaY: { value: -1e7 }, uWShore: { value: new THREE.Vector4() } };
+const terUniforms = tex => ({ ...SHORE_U, ...HS_U, uLandFade: LAND_FADE, uLandSea: LAND_SEA, ...SILO_U, uForestK: FOREST_K, uCanR: CANOPY_R, uTreeLod, ...CROWN_U, uTime: U.uTime, uWind: U.uWind, uWindDir: { value: new THREE.Vector2(1, 0) }, uTer: { value: tex }, uTerRef: U.uTerRef, uFogDensity: U.uFogDensity, uFogOut: U.uFogOut, uFog: U.uFog, uSnow: U.uSnow, uSnowC: U.uSnowC, uSeason: U.uSeason, uRho: U.uRho, uHb: U.uHb, ...DAY_U(), ...MASK_U });
 // sommet commun : aT = (x0 − réf.x, z0 − réf.z, couche, pas) ; position = (a, jupe, b)
 // canopy : la canopée (lot TE-4, § 5.2, refaite le 08/11) — la forêt relevée, et dessinée en cimes (TER_FRAG) : dans les carrés proches,
 // elle monte de 110 à 280 m de la caméra, un peu sous les cimes des arbres instanciés qui en sortent (10,5 à 15,5 m), puis à leur
@@ -12462,58 +12927,79 @@ function updateShadows(cam, t0, budget) {
    le relief qui dessine la rive) et les lacs (une grille polaire à leur niveau, la profondeur en chaque sommet ; le relief plus haut
    que l'eau les cache) à moins de 12 km, refaits quand la caméra a bougé de 2 km. Dessinés dans les deux tranches (même géométrie).
    L'eau vit : rides du vent qui courent dans sa direction, plus fortes avec lui, et risées (taches de vent qui traversent un lac) ;
-   courant des rivières (traînées et flocons d'écume qui descendent, plus vite pour les grandes) ; eau claire sur les hauts-fonds, qui
-   laisse voir le fond, liseré d'écume qui clapote au bord. Reflet du ciel (Fresnel), soleil, glace grise l'hiver. */
+   courant des rivières (rides et flocons d'écume qui descendent à la vitesse du fil) ; eau claire sur les hauts-fonds, qui
+   laisse voir le fond, liseré d'écume qui clapote au bord. Reflet du ciel (Fresnel), soleil, glace grise l'hiver.
+   Lot EAU1 : phases intégrées sur le CPU (src/eau.mjs), directions et longueurs d'onde fixes, motif relatif à l'ancre uWA. */
 const WAT_R = 12000;
+const EAU_Q = (() => {   // qualité de l'eau : 0 haute, 1 moyenne, 2 basse
+  const v = host.water?.quality ?? (LANDSCAPE ? LANDSCAPE.water?.quality ?? LANDSCAPE.trees : undefined) ?? pr;
+  if (typeof v === 'number') return v >= 1 ? 0 : v >= .85 ? 1 : 2;
+  return Math.max(0, ['haute', 'moyenne', 'basse'].indexOf(v));
+})();
+const EAUP = createPhases({ reduced, quality: EAU_Q });
+const eauTex = new THREE.DataTexture(rippleTexels(EAU_K.TEX), EAU_K.TEX, EAU_K.TEX);
+eauTex.wrapS = eauTex.wrapT = THREE.RepeatWrapping; eauTex.magFilter = THREE.LinearFilter; eauTex.minFilter = THREE.LinearMipmapLinearFilter;
+eauTex.generateMipmaps = true; eauTex.anisotropy = 4; eauTex.needsUpdate = true;
+const EAUU = { uWRip: { value: eauTex }, uWA: { value: new THREE.Vector2() }, uWDir: { value: new THREE.Vector4() }, uWWt: { value: new THREE.Vector4() },
+  uWOff: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uWGust: { value: new THREE.Vector4() }, uWFlow: { value: new THREE.Vector4() },
+  ...SHORE_U, uWSea: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uWMode: { value: new THREE.Vector4() }, uWSwirl: { value: 0 }, uWCap: { value: new THREE.Vector2() },
+  uWDebug: { value: 0 } };                                           // tests : 1 sort la pente des rides, 2 l'amplitude des lacs
 const watMatFor = (far) => new SMat({
   side: THREE.DoubleSide,
-  uniforms: { ...(far ? {} : HS_U), uTime: U.uTime, uWind: U.uWind, uWindDir: { value: new THREE.Vector2(1, 0) }, uFog: U.uFog, uRho: U.uRho, uHb: U.uHb, uSeason: U.uSeason, uSnow: U.uSnow, uSnowC: U.uSnowC, uFarR: far ? { value: 1e9 } : U.uFarR, ...DAY_U() },
-  vertexShader: `attribute vec3 aFlow; attribute vec4 aS; varying vec3 vWorld; varying vec3 vView; varying vec3 vFlow; varying vec4 vS;
-    void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; vFlow = aFlow; vS = aS; vec4 mv = viewMatrix * w; vView = mv.xyz; gl_Position = projectionMatrix * mv; }`,
-  fragmentShader: `uniform float uTime; uniform float uWind; uniform vec2 uWindDir; uniform vec3 uFog; uniform vec4 uSeason; uniform float uSnow; uniform vec3 uSnowC; uniform float uFarR;
-    varying vec3 vWorld; varying vec3 vView; varying vec3 vFlow; varying vec4 vS;
+  uniforms: { ...(far ? {} : HS_U), ...EAUU, uFog: U.uFog, uRho: U.uRho, uHb: U.uHb, uSeason: U.uSeason, uSnow: U.uSnow, uSnowC: U.uSnowC, uFarR: far ? { value: 1e9 } : U.uFarR, ...DAY_U() },
+  vertexShader: `attribute vec3 aFlow; attribute vec4 aS; attribute vec4 aW; uniform vec2 uWA; varying vec3 vWorld; varying vec3 vView; varying vec3 vFlow; varying vec4 vS; varying vec4 vW; varying vec2 vRel; varying vec2 vLk;
+    void main(){ vLk = position.xz - aW.xy; vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; vFlow = aFlow; vS = aS; vW = aW; vRel = position.xz + (modelMatrix[3].xz - uWA); vec4 mv = viewMatrix * w; vView = mv.xyz; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform vec3 uFog; uniform vec4 uSeason; uniform float uSnow; uniform vec3 uSnowC; uniform float uFarR;
+    varying vec3 vWorld; varying vec3 vView; varying vec3 vFlow; varying vec4 vS; varying vec4 vW; varying vec2 vRel; varying vec2 vLk;
     ${far ? '' : HS_GLSL}${FOGT_GLSL}
-    ${VNOISE_GLSL}
     ${DAY_GLSL}
-    // la pente d'un bruit (différences finies) : une ride
-    vec2 slope(vec2 p){ float e = .35, a = vnoise(p); return vec2(vnoise(p + vec2(e, 0.0)) - a, vnoise(p + vec2(0.0, e)) - a) / e; }
+    ${GLSL.uniforms}${GLSL.ripples}${GLSL.river}${GLSL.lake}${GLSL.caps}
     void main(){
       if (-vView.z > uFarR) discard;
-      vec2 q = vWorld.xz, wd = normalize(uWindDir + vec2(1e-5)), wp = vec2(-wd.y, wd.x);
+      vec2 q = vWorld.xz, r = vRel;
       float L = length(vView), lod = clamp(L / 900.0, 0.0, 1.0);                         // au loin, les petites rides s'effacent
-      float wk = clamp(uWind / 14.0, 0.0, 1.0), t = uTime;
+      float wk = clamp(uWWt.z / 14.0, 0.0, 1.0), Q = uWMode.x;
       bool river = vS.z > 0.0;
-      // le vent : coordonnées dans son repère, qui défilent ; risées : des taches qui traversent l'eau à la vitesse du vent
-      vec2 pw = vec2(dot(q, wd), dot(q, wp));
-      float gust = smoothstep(.42, .78, vnoise(vec2(pw.x - t * (1.5 + 2.5 * uWind), pw.y) * .006) * .7 + vnoise(pw * .017 - vec2(t * (2.0 + 2.0 * uWind) * .017, 0.0)) * .3);
-      float amp = (.05 + .5 * wk) * (.45 + .9 * gust);
-      vec2 g = slope(vec2(pw.x * .09 - t * (.35 + .12 * uWind), pw.y * .16)) * .6
-             + slope(vec2(pw.x * .31 - t * (.9 + .3 * uWind), pw.y * .45) + 7.0) * .35 * (1.0 - lod)
-             + slope(vec2(pw.x * 1.1 - t * (2.2 + .5 * uWind), pw.y * 1.4) + 3.0) * .18 * (1.0 - lod) * (1.0 - lod);
-      vec2 nw = (wd * g.x + wp * g.y) * amp;                                             // retour au repère du monde
-      // le courant : dans le repère du ruban (s le long, o en travers), des traînées étirées qui descendent
+      // le vent : des rides sur les deux directions fixes qui l'encadrent (crêtes en travers) ; risées : des taches qui avancent avec lui.
+      // Lac (GLSL.lake) : les rides grandissent avec le fetch (rive au vent lisse), des nappes lisses tournent lentement
+      float gust = .35, fa = 1.0, slick = 0.0, amp = 1.0;
+      vec2 nw = vec2(0.0);
+      if (river) { if (Q < 1.5) nw = eauRip(r, ${EAU_K.RIP[1]}.0, uWOff[1]) * .6; }
+      else {
+        gust = smoothstep(.38, .72, eauGust(r));
+        nw = eauRip(r, ${EAU_K.RIP[1]}.0, uWOff[1]) * .35 * (1.0 - .7 * lod);
+        if (Q < 1.5) nw += eauRip(r, ${EAU_K.RIP[2]}.0, uWOff[2]) * .6;
+        if (Q < .5) nw += eauRip(r, ${EAU_K.RIP[0]}.0, uWOff[0]) * .18 * (1.0 - lod) * (1.0 - lod);
+        fa = eauFetch(vLk, vW.z, uWGust.zw);
+        if (Q < 1.5) slick = eauSlick(vLk, vW.z, -1.0 - vW.w);
+        amp = fa * (1.0 - ${EAU_K.SLICK} * slick * (1.0 - .6 * wk));
+      }
+      amp *= (.05 + .5 * wk) * (.45 + .9 * gust) * uWWt.w;
+      nw *= amp;
+      // le courant : dans le repère du ruban (s le long, o en travers), une carte de flux à deux phases à la vitesse locale
+      // (profil en travers, remous des méandres et des confluents, rapides : GLSL.river)
       float shore = 0.0, foam = 0.0;
       if (river) {
-        vec2 fd = normalize(vFlow.xy + vec2(1e-5)), fp = vec2(-fd.y, fd.x);
-        float sp = vFlow.z, s = vS.x - t * sp * 2.2, o = vS.y;
-        vec2 gc = slope(vec2(s * .045, o * .32)) * .5 + slope(vec2(s * .16 - t * sp * .2, o * .9) + 5.0) * .3 * (1.0 - lod);
-        nw = nw * .6 + (fd * gc.x + fp * gc.y) * (.12 + .1 * sp);
-        float ro = abs(o) / vS.z;                                                        // 1 au bord du lit
-        shore = smoothstep(.55, 1.1, ro);
-        float fl = vnoise(vec2(s * .09, o * .7)) * .6 + vnoise(vec2(s * .4 - t * sp, o * 2.0)) * .4;
-        foam = smoothstep(.76, .9, fl) * .3 * sp * (1.0 - lod);                         // flocons d'écume qui descendent
+        float o = vS.y / vS.z;
+        vec3 rv = eauRiver(vS.xy, normalize(vFlow.xy + vec2(1e-5)), o, vFlow.z, vW, lod, Q);
+        nw = nw * .6 + rv.xy;
+        shore = smoothstep(.55, 1.1, abs(o));                                            // 1 au bord du lit
+        foam = rv.z;                                                                     // flocons, traînées, rapides
       } else {
         float dep = vS.w;                                                                // profondeur sous ce point du lac
         shore = 1.0 - smoothstep(.15, 2.5, dep);
-        float lap = dep + .035 * sin(t * (1.1 + .2 * wk) + vnoise(q * .05) * 9.0) * (.5 + wk);   // le clapot : le bord avance et recule
-        foam = (1.0 - smoothstep(.0, .05 + .04 * wk, lap)) * (.25 + .45 * wk) * (1.0 - lod);
+        float lee = .35 + 1.3 * fa;                                                      // le clapot bat la rive sous le vent
+        float lap = dep + .035 * sin(uWShore.x + 3.0 * (sin(q.x * .05) + sin(q.y * .043))) * (.5 + wk) * lee;   // le bord avance et recule
+        foam = (1.0 - smoothstep(.0, .05 + .04 * wk, lap)) * (.25 + .45 * wk) * lee * (1.0 - lod);
+        foam += eauCaps(r, L) * smoothstep(.55, .8, fa) * (.7 + .6 * gust) * 1.6;            // moutons
       }
+      if (uWDebug > .5) { gl_FragColor = uWDebug < 1.5 ? vec4(nw, 0.0, 1.0) : vec4(fa, slick, gust, amp); return; }
       vec3 n = normalize(vec3(nw.x, 1.0, nw.y));
       vec3 Vw = normalize(cameraPosition - vWorld), R = reflect(-Vw, n);
       float fr = .02 + .98 * pow(1.0 - max(dot(n, Vw), 0.0), 5.0);
       fr *= 1.0 - .45 * shore;                                                           // sur les hauts-fonds, on voit le fond
       vec3 zen = mix(vec3(.002, .004, .009), uSkyZen, uDay);
-      vec3 sky = mix(uFog, zen, smoothstep(0.0, .5, R.y)) * (1.0 - .18 * gust * wk);   // les risées assombrissent le reflet
+      vec3 sky = mix(uFog, zen, smoothstep(0.0, .5, R.y)) * (1.0 - .18 * gust * wk * (1.0 - slick)) * (1.0 + .2 * slick);   // risées sombres, nappes claires
       float sunK = ${HS && !far ? 'hostSun(vWorld)' : '1.0'};                                 // L4.4 : l'ombre des nuages de l'hôte
       vec3 glint = uSunCol * pow(max(dot(R, uSunDir), 0.0), mix(380.0, 120.0, wk)) * mix(6.0, 3.5, wk) * uDay * sunK;
       vec3 lit = uSkyAmb * .6 + uSunCol * max(uSunDir.y, 0.0) * sunK;
@@ -12527,13 +13013,16 @@ const watMatFor = (far) => new SMat({
     }`,
 });
 const watMat = watMatFor(false), watMatFar = watMatFor(true);
-const WAT = { at: new THREE.Vector2(1e12, 0), rel: null, rivers: 0, lakes: 0, chains: 0, ms: 0 };
+const WAT = { at: new THREE.Vector2(1e12, 0), rel: null, rivers: 0, lakes: 0, chains: 0, ms: 0, ribbons: [] };   // ribbons : [1er sommet, sections]
 const watNear = new THREE.Mesh(new THREE.BufferGeometry(), watMat), watFar = new THREE.Mesh(watNear.geometry, watMatFar);
 watNear.frustumCulled = watFar.frustumCulled = false; watNear.layers.set(1); scene.add(watNear); farScene.add(watFar);
 function buildWaters(cam) {
-  const t0 = performance.now(), W = REL.waters(cam.x, cam.z, WAT_R), pos = [], flow = [], sa = [], idx = [];
+  const t0 = performance.now(), W = REL.waters(cam.x, cam.z, WAT_R), pos = [], flow = [], sa = [], wa = [], idx = [], ribbons = [];
   const ox = Math.round(cam.x / 100) * 100, oz = Math.round(cam.z / 100) * 100;     // origine locale (précision loin de l'origine)
-  const V = (x, y, z, fx, fz, sp, s, o, hw, dep) => { pos.push(x - ox, y, z - oz); flow.push(fx, fz, sp); sa.push(s, o, hw, dep); return pos.length / 3 - 1; };
+  // aW : rivière (κ·hw signé, poids de confluent, 0, pente) ; lac (centre − origine, rayon, −1 − h ; h : tirage propre au lac)
+  let w0 = 0, w1 = 0, w2 = 0, w3 = 0;
+  const V = (x, y, z, fx, fz, sp, s, o, hw, dep) => { pos.push(x - ox, y, z - oz); flow.push(fx, fz, sp); sa.push(s, o, hw, dep); wa.push(w0, w1, w2, w3); return pos.length / 3 - 1; };
+  const riverW = (A, k, hw) => { w0 = Math.max(-1, Math.min(1, A[k * 3] * hw)); w1 = A[k * 3 + 2]; w2 = 0; w3 = A[k * 3 + 1]; };
   // un bout arrondi : un éventail autour de (x, z), du côté (dx, dz)
   const cap = (x, y, z, dx, dz, hr, fx, fz, sp, s, hw) => {
     const c = V(x, y, z, fx, fz, sp, s, 0, hw, -1), K = 8, a0 = Math.atan2(dz, dx) - Math.PI / 2;
@@ -12544,15 +13033,18 @@ function buildWaters(cam) {
   for (const C of W.chains) {
     const P = C.pts, n = P.length / 5; if (n < 2) continue;
     const b0 = pos.length / 3; let s = 0;
+    ribbons.push([b0, n]);
     for (let k = 0; k < n; k++) {
       const a = Math.max(0, k - 1) * 5, b = Math.min(n - 1, k + 1) * 5, dx = P[b] - P[a], dz = P[b + 1] - P[a + 1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
       if (k) s += Math.hypot(P[k * 5] - P[k * 5 - 5], P[k * 5 + 1] - P[k * 5 - 4]);
       const x = P[k * 5], z = P[k * 5 + 1], hw = P[k * 5 + 3] / 2, hr = hw + 2 + .2 * (25 + P[k * 5 + 3]), sp = P[k * 5 + 4];
       const y = P[k * 5 + 2] - (C.joins && k > n - 4 ? .06 : 0);                       // un affluent passe sous le bras principal
+      riverW(C.aux, k, hw);
       V(x + nx * hr, y, z + nz * hr, dx / l, dz / l, sp, s, hr, hw, -1); V(x - nx * hr, y, z - nz * hr, dx / l, dz / l, sp, s, -hr, hw, -1);
     }
     for (let k = 0; k < n - 1; k++) { const i = b0 + k * 2; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); }
     const e = (k, sgn) => { const x = P[k * 5], z = P[k * 5 + 1], j = Math.min(n - 1, Math.max(0, k + sgn)) * 5, dx = x - P[j], dz = z - P[j + 1], l = Math.hypot(dx, dz) || 1, hw = P[k * 5 + 3] / 2;   // (dx, dz) : vers le dehors
+      riverW(C.aux, k, hw);
       cap(x, P[k * 5 + 2] - (sgn < 0 && C.joins ? .06 : 0), z, dx / l, dz / l, hw + 2 + .2 * (25 + P[k * 5 + 3]), sgn > 0 ? -dx / l : dx / l, sgn > 0 ? -dz / l : dz / l, P[k * 5 + 4], sgn > 0 ? 0 : s, hw); };
     e(0, 1); e(n - 1, -1);
   }
@@ -12560,6 +13052,8 @@ function buildWaters(cam) {
   const RINGS = [0, .3, .55, .7, .8, .87, .92, .96, 1];
   for (const L of W.lakes) {
     const b0 = pos.length / 3, S = 56, near = Math.hypot(L.x - cam.x, L.z - cam.z) < 3000 + L.r;
+    const h = (Math.imul(Math.imul(Math.round(L.x), 374761393) ^ Math.imul(Math.round(L.z), 668265263), 1274126177) >>> 8) / 16777216;
+    w0 = L.x - ox; w1 = L.z - oz; w2 = L.r; w3 = -1 - h;
     for (let r = 0; r < RINGS.length; r++) for (let k = 0; k < (r ? S : 1); k++) {
       const a = k / S * Math.PI * 2, x = L.x + Math.cos(a) * L.r * RINGS[r], z = L.z + Math.sin(a) * L.r * RINGS[r];
       const dep = near && RINGS[r] >= .7 ? L.level - REL.heightMacro(x, z) : Math.max(4, (L.level - L.bed) * (1 - RINGS[r] * RINGS[r]));   // le fond n'importe qu'au bord
@@ -12572,16 +13066,171 @@ function buildWaters(cam) {
     }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(sa, 4));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(sa, 4)); g.setAttribute('aW', new THREE.Float32BufferAttribute(wa, 4));
   g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
   watNear.geometry.dispose(); watNear.geometry = g; watFar.geometry = g;
   watNear.position.set(ox, 0, oz); watFar.position.set(ox, 0, oz);
-  WAT.at.set(cam.x, cam.z); WAT.rel = REL; WAT.rivers = W.rivers.length; WAT.chains = W.chains.length; WAT.lakes = W.lakes.length; WAT.ms = Math.round(performance.now() - t0);
+  WAT.at.set(cam.x, cam.z); WAT.rel = REL; WAT.rivers = W.rivers.length; WAT.chains = W.chains.length; WAT.lakes = W.lakes.length; WAT.ribbons = ribbons; WAT.ms = Math.round(performance.now() - t0);
+}
+/* La mer (lot EAU1, § 4 et § 5) : une grille polaire centrée sur la caméra, au niveau REL.sea ; en ville, une seconde au loin (tranche
+   2-60 km, sauf host.water.seaFar === false). La profondeur, la distance à la côte et son type viennent de la carte de rivage, cuite par
+   tranches. Sans mer, les maillages restent en témoins (un triangle très bas) pour que leurs programmes soient compilés et tracés. */
+const SEA_R = LANDSCAPE ? LAND_NEAR : TER_NEAR;
+function seaGeo() {
+  const R = 64, S = 128, pos = [0, -1, 0], idx = [];
+  for (let i = 0; i < R; i++) for (let k = 0; k < S; k++) { const a = k / S * Math.PI * 2; pos.push(Math.cos(a), i / (R - 1), Math.sin(a)); }
+  for (let k = 0; k < S; k++) idx.push(0, 1 + (k + 1) % S, 1 + k);
+  for (let i = 0; i < R - 1; i++) for (let k = 0; k < S; k++) { const a = 1 + i * S + k, b = 1 + i * S + (k + 1) % S; idx.push(a, b, a + S, b, b + S, a + S); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.setDrawRange(0, 3);
+  return g;
+}
+const seaMatFor = far => new SMat({
+  side: THREE.DoubleSide, transparent: !far,
+  uniforms: { ...(far ? {} : HS_U), ...EAUU, uFog: U.uFog, uRho: U.uRho, uHb: U.uHb, uFarR: far ? { value: 1e9 } : U.uFarR, uSeaR: { value: far ? FAR_FAR : SEA_R },
+    uSeaFade: { value: LANDSCAPE ? new THREE.Vector2(.8 * SEA_R, SEA_R) : new THREE.Vector2(1e9, 2e9) }, ...DAY_U() },
+  vertexShader: `uniform float uSeaR; varying vec3 vWorld; varying vec3 vView; varying vec2 vRel; varying vec2 vSh;
+    ${GLSL.uniforms}${GLSL.seaVS}
+    void main(){
+      float r = position.y < 0.0 ? 0.0 : 1.5 * pow(uSeaR / 1.5, position.y);
+      vec3 w = (modelMatrix * vec4(position.x * r, 0.0, position.z * r, 1.0)).xyz;
+      vRel = position.xz * r + (modelMatrix[3].xz - uWA); vSh = vec2(0.0);
+      ${far ? '' : `vec4 s = eauShore(w.xz);
+      vec2 e = vec2(8.0, 0.0), g = vec2(eauShore(w.xz + e).x - eauShore(w.xz - e).x, eauShore(w.xz + e.yx).x - eauShore(w.xz - e.yx).x), sl;
+      float bs;
+      w += eauSwell(vRel, eauAtt(s), distance(w, cameraPosition), sl);
+      w.y += eauBreaker(s, bs);
+      vSh = g / max(length(g), 1e-3) * bs;`}
+      vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vView = mv.xyz; gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `uniform vec3 uFog; uniform float uFarR; uniform vec2 uSeaFade; varying vec3 vWorld; varying vec3 vView; varying vec2 vRel; varying vec2 vSh;
+    ${!far && HS ? HS_GLSL : ''}${FOGT_GLSL}
+    ${DAY_GLSL}
+    ${GLSL.uniforms}${GLSL.ripples}${GLSL.seaFS}${GLSL.caps}
+    void main(){
+      if (-vView.z > uFarR) discard;
+      float L = length(vView), wk = clamp(uWWt.z / 14.0, 0.0, 1.0);
+      vec4 s = ${far ? 'vec4(200.0, -40.0, 0.0, 0.0)' : 'eauShore(vWorld.xz)'};
+      if (s.x < -30.0) discard;                                                          // loin dans les terres (ville, silos)
+      vec3 rip = eauSea(vRel, L);
+      vec2 sw; eauSwell(vRel, ${far ? '1.0' : 'eauAtt(s)'}, L * .25, sw);
+      vec3 n = normalize(vec3(rip.x - sw.x - vSh.x, 1.0, rip.y - sw.y - vSh.y));
+      vec3 Vw = normalize(cameraPosition - vWorld), R = reflect(-Vw, n);
+      float fr = .02 + .98 * pow(1.0 - max(dot(n, Vw), 0.0), 5.0), depth = max(-s.y, 0.0), shore = 1.0 - smoothstep(.3, 4.0, depth);
+      float sunK = ${HS && !far ? 'hostSun(vWorld)' : '1.0'};
+      vec3 sky = mix(uFog, mix(vec3(.002, .004, .009), uSkyZen, uDay), smoothstep(0.0, .5, R.y)) * (1.0 - .18 * rip.z * wk);
+      vec3 glint = uSunCol * pow(max(dot(R, uSunDir), 0.0), mix(380.0, 120.0, wk)) * mix(6.0, 3.5, wk) * uDay * sunK;
+      vec3 lit = uSkyAmb * .6 + uSunCol * max(uSunDir.y, 0.0) * sunK;
+      vec3 body = mix(vec3(.003, .010, .016), vec3(.006, .030, .032), shore) * (.3 + .7 * uDay);
+      vec3 col = mix(body, sky + glint, fr);
+      float foam = eauCaps(vRel, L) * (.7 + .6 * rip.z) * 1.6 * smoothstep(10.0, 60.0, s.x);   // moutons, au large du trait de côte
+      float alpha = 1.0;
+      ${far ? '' : `vec2 q = vWorld.xz;
+      float mott = .65 + .35 * sin(q.x * .9 + 2.0 * sin(q.y * .63)) * sin(q.y * 1.1 + 2.0 * sin(q.x * .47 + uWShore.x));
+      float surf = smoothstep(.6, 1.0, uWShore.y / (depth * 1.6 + .1)) * pow(.5 + .5 * cos(s.x * .2618 + uWShore.w - .8), 4.0) * (1.0 - smoothstep(80.0, 160.0, s.x));
+      float edge = (1.0 - smoothstep(0.0, .2 + .1 * uWShore.y, depth)) * smoothstep(-4.0, -1.0, s.x);
+      foam += (surf * (1.0 - s.z) + edge * .8 + s.w * (1.0 - smoothstep(0.0, 30.0, s.x)) * .6) * mott;
+      alpha = max(mix(.2, .96, smoothstep(0.0, 5.0, depth)), max(fr, clamp(foam, 0.0, 1.0) * .9));
+      alpha *= smoothstep(-6.0, 0.0, s.x) * (1.0 - smoothstep(uSeaFade.x, uSeaFade.y, distance(q, cameraPosition.xz)));`}
+      col = mix(col, vec3(.45, .48, .5) * lit * uDay + vec3(.015, .02, .025), clamp(foam, 0.0, 1.0) * .7);
+      gl_FragColor = vec4(${HS && !far ? 'hostHaze(col, vWorld - cameraPosition)' : 'mix(col, uFog, fogT(vWorld - cameraPosition))'}, alpha);
+    }`,
+});
+const seaNear = new THREE.Mesh(seaGeo(), seaMatFor(false)), seaFar = new THREE.Mesh(seaGeo(), seaMatFor(true));
+for (const m of [seaNear, seaFar]) { m.frustumCulled = false; m.position.y = -1e7; }
+seaNear.layers.set(1); seaNear.renderOrder = LANDSCAPE ? 1 : 0; scene.add(seaNear);   // paysage : après les carrés (fondus)
+if (!LANDSCAPE && host.water?.seaFar !== false) farScene.add(seaFar);
+
+// les gerbes et les embruns : deux quads face à la caméra par émetteur de la carte de rivage (gerbe, puis embrun sous le vent), animés
+// en sommet par uWShore. Coupés en mouvement réduit, en qualité basse et au pointeur grossier : il reste le témoin (count 1, k = 0).
+const SPRAY_ON = (host.water?.spray ?? LANDSCAPE?.water?.spray) !== false && !reduced && EAU_Q < 2
+  && !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+const sprayE = new THREE.InstancedBufferAttribute(new Float32Array(1024), 4, false, 2);
+const sprayQuad = new THREE.PlaneGeometry(1, 1);
+sprayQuad.setAttribute('aE', sprayE);
+const shoreSpray = new THREE.InstancedMesh(sprayQuad, new SMat({
+  transparent: true, depthWrite: false,
+  uniforms: { ...HS_U, ...EAUU, uFog: U.uFog, uRho: U.uRho, uHb: U.uHb, ...DAY_U() },
+  vertexShader: `${GLSL.uniforms}${GLSL.sprayVS}`,
+  fragmentShader: `uniform vec3 uFog; varying vec3 vWorld; varying vec3 vView;
+    ${HS ? HS_GLSL : ''}${FOGT_GLSL}
+    ${DAY_GLSL}
+    ${GLSL.uniforms}${GLSL.sprayFS}
+    void main(){
+      float a = eauSpray();
+      if (a < .004) discard;
+      vec3 col = vec3(.55, .58, .61) * (uSkyAmb * .6 + uSunCol * max(uSunDir.y, 0.0) * ${HS ? 'hostSun(vWorld)' : '1.0'}) * uDay + vec3(.02, .025, .032);
+      gl_FragColor = vec4(${HS ? 'hostHaze(col, vWorld - cameraPosition)' : 'mix(col, uFog, fogT(vWorld - cameraPosition))'}, a);
+    }`,
+}), 512);
+shoreSpray.count = 1; shoreSpray.frustumCulled = false; shoreSpray.layers.set(1); shoreSpray.renderOrder = LANDSCAPE ? 2 : 1;
+scene.add(shoreSpray);
+
+// la carte : hauteurs des carrés chargés (celles que l'on voit), sinon hauteur macro ; rochers et roche des carrés
+const SHORE = { baker: null, at: new THREE.Vector2(1e12, 0), rel: null, busy: false, rough: false, back: shoreTex(), rocks: new Set(), tile: null, key: '', ms: 0 };
+const shoreTile = (x, z) => {
+  const i = Math.floor(x / RELIEF.TILE), j = Math.floor(z / RELIEF.TILE), key = i + ',' + j;
+  if (key !== SHORE.key) { SHORE.key = key; SHORE.tile = LANDSCAPE ? null : TERS.tiles.get(key)?.t || null; }
+  return SHORE.tile;
+};
+function shoreHeight(x, z) {
+  const t = shoreTile(x, z);
+  if (!t) { if (!LANDSCAPE && !TERS.empty.has(SHORE.key) && Math.hypot(x - SHORE.at.x, z - SHORE.at.y) < 1500) SHORE.rough = true; return REL.heightMacro(x, z); }
+  const fx = (x - t.x0) / t.step, fz = (z - t.z0) / t.step, i = Math.min(t.n - 2, Math.floor(fx)), j = Math.min(t.n - 2, Math.floor(fz)), u = fx - i, v = fz - j, k = j * t.n + i, h = t.h;
+  return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + t.n] * (1 - u) + h[k + t.n + 1] * u) * v;
+}
+function shoreCls(x, z) {
+  if (LANDSCAPE) return LANDSCAPE.shore?.cls ? LANDSCAPE.shore.cls(x, z) : 1;
+  const t = shoreTile(x, z);
+  return t && t.cls[Math.round((z - t.z0) / t.step) * t.n + Math.round((x - t.x0) / t.step)] === CLS.ROCHE ? 2 : 1;
+}
+const rockKey = (x, z) => Math.floor(x / 8) * 65536 + Math.floor(z / 8);
+function updateSea(cam) {
+  const sea = TERF.on && !REL.flat ? REL.sea : null, S = SHORE, box = SHORE_U.uShoreBox.value;
+  if (S.rel !== REL || sea === null) { S.rel = REL; S.busy = false; S.at.x = 1e12; box.w = 0; }
+  if (sea !== null) {
+    if (!S.busy && (Math.hypot(cam.x - S.at.x, cam.z - S.at.y) > 1000 || (S.rough && !TERS.want.length))) {
+      S.baker ||= createShoreBaker({ height: shoreHeight, cls: shoreCls, rocks: (x, z) => S.rocks.has(rockKey(x, z)) ? 1 : 0 });
+      S.at.set(cam.x, cam.z); S.busy = true; S.rough = false; S.key = ''; S.rocks.clear();
+      for (const e of TERS.tiles.values()) { const r = e.t.rocks; for (let k = 0; k < r.length; k += 6) if (r[k + 3] >= 1.2 && Math.abs(r[k + 1] - sea) < 2) S.rocks.add(rockKey(r[k], r[k + 2])); }
+      S.baker.reset(cam.x, cam.z, sea);
+    }
+    const t0 = performance.now();
+    if (S.busy && S.baker.step(LAND_FIX ? Infinity : 4, LAND_FIX ? 128 * LAND_FIX.rows : 256)) {   // paysage : un nombre fixe d'unités ; sinon 4 ms, et 256 unités au plus (horloge figée ou grossière)
+      const tex = S.back, b = S.baker.box;
+      tex.image.data.set(S.baker.data); tex.needsUpdate = true;
+      S.back = SHORE_U.uShore.value; SHORE_U.uShore.value = tex; box.set(b[0], b[1], 1 / b[2], 1); S.busy = false;
+      if (SPRAY_ON) {                                                                // les émetteurs de la nouvelle carte : deux instances chacun
+        const e = S.baker.emitters; sprayE.array.fill(0); sprayE.array.set(e); sprayE.needsUpdate = true;
+        shoreSpray.count = Math.max(1, e.length / 2);
+      }
+    }
+    if (S.busy) S.ms = Math.max(S.ms, performance.now() - t0);
+  }
+  SHORE_U.uSeaY.value = sea ?? -1e7;
+  seaNear.position.set(Math.round(cam.x / 2) * 2, sea ?? -1e7, Math.round(cam.z / 2) * 2); seaFar.position.copy(seaNear.position);
+  seaNear.geometry.setDrawRange(0, sea === null || (box.w && !S.busy && !S.baker.wet) ? 3 : Infinity);
+  seaFar.geometry.setDrawRange(0, sea === null ? 3 : Infinity);
+}
+// les phases de l'eau, une fois par image (boucle de la page, hostFrame, landscapeFrame) : dt = temps simulé écoulé
+let eauLast = 0, eauHost = null;                                     // eauHost : les options de landscapeFrame (vent, horloge de l'hôte)
+const eauAbs = { t: 0, dx: 0, dz: 0 };
+function updatePhases(cam) {
+  const dt = Math.min(.5, Math.max(0, simT - eauLast)); eauLast = simT;
+  let w = wind, abs = null;
+  if (LANDSCAPE) {
+    w = eauHost?.wind || wind;
+    if (eauHost && eauHost.clock !== undefined) { const d = eauHost.drift || w; eauAbs.t = eauHost.clock; eauAbs.dx = d.x; eauAbs.dz = d.z; abs = eauAbs; }
+  }
+  EAUP.step(dt, w.x, w.z, cam.x, cam.z, abs);
+  toUniforms(EAUP.out, EAUU);
 }
 function updateWaters(cam) {
+  updatePhases(cam);
   const on = TERF.on && !REL.flat;
   watNear.visible = watFar.visible = on;
   if (on && (WAT.rel !== REL || Math.hypot(cam.x - WAT.at.x, cam.z - WAT.at.y) > 2000)) buildWaters(cam);
+  updateSea(cam);
 }
 
 /* ───────── Arbres et rochers (SPEC-022, lot TE-4, § 5 et § 6) ─────────
@@ -12999,7 +13648,7 @@ function updateTerrain(dt, budget = 2.5) {
   { const c = camera.position, agl = c.y - Math.max(0, REL.heightAt(c.x, c.z)), k = sstep((agl - 25) / 45);   // de 25 à 70 m au-dessus du sol
     CANOPY_R.value.set(110 * (1 - k), 110 * (1 - k) + 170 * (1 - .75 * k)); }
   U.uFarR.value = on ? (LANDSCAPE ? LAND_NEAR : FAR_NEAR) : 1e9;
-  if (!on) { TILED_U.uTiledBox.value.z = -1; return; }
+  if (!on) { TILED_U.uTiledBox.value.z = -1; updateSea(camera.position); return; }
   const cam = camera.position, T = RELIEF.TILE, R = Math.ceil(TER_NEAR / T) + 1;
   TERS.clock += dt;
   if (TERS.clock > .25) {
@@ -13046,7 +13695,7 @@ function updateTerrain(dt, budget = 2.5) {
   if (!FOREST.live && landscapeSettled()) FOREST.live = true;          // FOR1.3 : les carrés chargés ensuite poussent (naissance)
   if (!LANDSCAPE) terrMapStep(t0, budget + 1);
   landMat.uniforms.uWindK.value = Math.min(1, wind.length() / 18);
-  { const wl = Math.hypot(wind.x, wind.z) || 1; for (const m of [terMat, coarseMat, watMat, watMatFar]) m.uniforms.uWindDir.value.set(wind.x / wl, wind.z / wl); }
+  { const wl = Math.hypot(wind.x, wind.z) || 1; for (const m of [terMat, coarseMat]) m.uniforms.uWindDir.value.set(wind.x / wl, wind.z / wl); }
   TERS.ms = performance.now() - t0;
   // carrés chargés autour de la caméra, pour la prairie plate
   const bx = Math.floor(cam.x / T) - TILED_N / 2, bz = Math.floor(cam.z / T) - TILED_N / 2, img = TILED_U.uTiled.value.image.data;
@@ -13614,6 +14263,7 @@ const wx = {
   flashT: 9, flashAmp: 1, boltOn: false, nextStrike: 4, time: 0,
 };
 const wind = new THREE.Vector3();
+let hostWind = null;                                                 // city.hostWind (lot EAU1)
 const camVel = new THREE.Vector3(), lastCam = new THREE.Vector3(), wxTmp = new THREE.Vector3(), wxSide = new THREE.Vector3(), wxFwd = new THREE.Vector3(), wxVel = new THREE.Vector3();
 
 const PRECIP_VERT = `attribute vec4 aRnd;
@@ -13812,6 +14462,13 @@ function renderReflection() {
 const _reflSz = new THREE.Vector2();
 
 function updateWind(dt, rdt, t) {
+  if (hostWind) {                                                    // le vent de l'hôte (m/s, vers où il souffle), lissage gardé
+    const v = Math.hypot(hostWind.x, hostWind.z);
+    wx.windSp += (v - wx.windSp) * (1 - Math.exp(-rdt / 2)); wx.gust = 1;
+    if (v > 1e-3) wx.theta = Math.atan2(hostWind.z, hostWind.x);
+    wind.set(Math.cos(wx.theta), 0, Math.sin(wx.theta)).multiplyScalar(wx.windSp);
+    return;
+  }
   const W = WINDS[wx.windLvl];
   wx.windSp += (W.v - wx.windSp) * (1 - Math.exp(-rdt / 2));
   wx.theta += dt * .025 * Math.sin(t * .031 + 1.3);                    // la direction tourne lentement
@@ -21599,7 +22256,7 @@ function terrView(name) {
     let best = null;
     for (let k = 0; k < 360; k++) {
       const a = k * 2.399963, r = 4000 + (k % 60) * 400, x = Math.cos(a) * r, z = Math.sin(a) * r, f = REL.fields(x, z);
-      const v = name === 'steppe' ? f.stp - (TER.dist(x, z) > -3000 ? 1 : 0) : REL.heightExact(x, z);
+      const v = name === 'steppe' ? f.stp - (TER.dist(x, z) > -3000 || (REL.coast && REL.heightExact(x, z) < REL.sea + 1) ? 1 : 0) : REL.heightExact(x, z);
       if (!best || v > best.v) best = { v, x, z };
     }
     if (name === 'steppe') { const r = Math.hypot(best.x, best.z), ox = best.x / r, oz = best.z / r; return pose(best.x, best.z, 2.5, best.x + ox * 4000, best.z + oz * 4000, H(best.x, best.z) + 60); }
@@ -21766,7 +22423,7 @@ function hostAir(k, on) {
    L = { sunDir, sunCol, skyAmb, skyZen, fog : [r, g, b] ou [x, y, z] ; day, rho (1/m), hb (m), fogDensity }. */
 const landScene = new THREE.Scene();
 if (LANDSCAPE) {
-  for (const m of [terMesh, watNear, ...landMeshes, impMesh]) { scene.remove(m); landScene.add(m); }   // FOR1.6 : les imposteurs dès la construction
+  for (const m of [terMesh, watNear, seaNear, shoreSpray, ...landMeshes, impMesh]) { scene.remove(m); landScene.add(m); }   // FOR1.6 : les imposteurs dès la construction
   LAND_FADE.value.set(LAND_NEAR * .75, LAND_NEAR); terMat.transparent = true;   // les carrés s'effacent vers les anneaux de l'hôte, dessinés dessous
 }
 function landscapeLight(L) {
@@ -21784,12 +22441,13 @@ function landscapeLight(L) {
 function landscapeFrame(dt, L, o = {}) {
   if (dt > 0) { simT += dt; U.uTime.value = simT; }
   if (L) landscapeLight(L);
+  eauHost = o;
   camera.updateMatrixWorld();
   LAND_FIX.tiles = o.tiles || 1; LAND_FIX.rows = o.rows || 1; LAND_FIX.shadows = o.shadows || 2;
   updateTerrain(o.realDt ?? dt, o.budget ?? 2.5);
 }
 function landscapeSettled() {
-  if (TERS.want.length || !SHG.ready || WAT.rel !== REL) return false;
+  if (TERS.want.length || !SHG.ready || WAT.rel !== REL || (REL.sea !== null && TERF.on && !REL.flat && !SHORE_U.uShoreBox.value.w)) return false;
   for (const e of TERS.tiles.values()) if (e.gen !== SHG.gen) return false;
   return true;
 }
@@ -21962,7 +22620,7 @@ function dispose() {
   });
   for (const rt of [reflRT, ...traceRT, ...traceFRT, ...(IMP.rt ? [IMP.rt] : [])]) rt.dispose();
   if (IMP.scene) { impBakeMat.dispose(); IMP.scene.children[1].material.dispose(); IMP.scene.children.forEach(m => m.geometry.dispose()); } IMP.baked = false;
-  IMP.rt = null;
+  IMP.rt = null; SHORE.back.dispose(); SHORE_U.uShore.value.dispose(); eauTex.dispose();
 }
 if (host.pageConfig === false && host.config) applyHostConfig(host.config);   // un hôte : sa configuration de vie, dès le départ
 
@@ -21999,6 +22657,8 @@ return {
   get roll() { return roll; }, set roll(v) { roll = v; },
   get s() { return s; }, set s(v) { s = v; },
   get simT() { return simT; }, set simT(v) { simT = v; },
+  get hostWind() { return hostWind; }, set hostWind(v) { hostWind = v; },
+  EAU: { phases: EAUP, quality: EAU_Q, uniforms: EAUU, shore: SHORE, sea: { near: seaNear, far: seaFar }, spray: shoreSpray, debug: EAUU.uWDebug },
   get skyHudFn() { return skyHudFn; }, set skyHudFn(v) { skyHudFn = v; },
   get spawnClock() { return spawnClock; }, set spawnClock(v) { spawnClock = v; },
   get speedIdx() { return speedIdx; }, set speedIdx(v) { speedIdx = v; },
@@ -22008,7 +22668,7 @@ return {
   /*@CITY_DEBUG@*/
 };
 }
-return { createCity, createCitySync, territoire: { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, createRelief, treeFade }, hash: '6ef0a026c871a9e9' };
+return { createCity, createCitySync, territoire: { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade }, eau: { EAU_K, waveSpeed, rippleTexels, riverSpeed, fetchAt, fetchAmp, swirlAt, runup, sprayHeight, classifyCoast, createShoreBaker, LAYOUT, createPhases, toUniforms, uvAt, flowAt, GLSL }, hash: '9365a45f4ef0e492' };
 })();
 /* ==== shared/ville-inc.js ==== */
 /* =========================================================================
@@ -22023,7 +22683,8 @@ return { createCity, createCitySync, territoire: { TERR, createTerritory, RELIEF
            setPose(p), update(tc, dt, fov, viewH), render(renderer, aspect, { under }), setWeather(nom, net), chunks(),
            setRelief(r), prepare(renderer, cible), ready(), dispose() }
    o.renderer (obligatoire : la ville en a besoin dès sa création) ; o.seed (sinon ctx.seed) ; o.night : toujours la nuit
-   (22 h 30) ; o.relief (SPEC-023 L4.5) : le relief d'une planète sous la ville ({ macro, sea, profile }, comme V.setRelief) ; o.config : configuration de la ville (même JSON que l'application, prioritaire) ; o.linearOut : sortie par
+   (22 h 30) ; o.relief (SPEC-023 L4.5) : le relief d'une planète sous la ville ({ macro, sea, profile }, comme V.setRelief) ; o.water ({ quality,
+   spray, seaFar }) et o.wind ({ x, z }, m/s, vers où il souffle) : l'eau (lot EAU1) ; o.config : configuration de la ville (même JSON que l'application, prioritaire) ; o.linearOut : sortie par
    <stt_linear_out> (par défaut : quand shared/render-out.js est chargé).
    L'heure suit le site (décision Q1 de SPEC-023) : ctx.ndl, cosinus entre l'étoile et la verticale du site, donne la hauteur
    du soleil (sans ndl : ctx.twilight) ; la ville est à l'équateur un jour d'équinoxe (6 h + hauteur / 15°), l'étoile du côté −z.
@@ -22081,7 +22742,8 @@ const config = {};
 for(const src of [base, o.config || {}]) for(const [k, v] of Object.entries(src)) config[k] = (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign({}, config[k], v) : v;
 const pr = Math.min(window.devicePixelRatio || 1, 2);
 const city = CORE.createCitySync({ renderer, pr, pageConfig: false, config, linearOut: o.linearOut !== undefined ? o.linearOut : !!window.__RENDER_OUT,
-  relief: o.relief || null });
+  relief: o.relief || null, water: o.water || undefined });
+if(o.wind) city.hostWind = o.wind;
 const cam = city.camera, U = city.U, Y = new V3(0, 1, 0);
 /* l'étoile du côté −z (repère de la surface, comme l'approche du jeu) : le soleil du matin, à l'est (+x), tourné d'un quart de tour */
 city.SKY.az = Math.PI/2; city.updateSky(0);
@@ -22199,21 +22861,16 @@ return V;
 };
 })();
 
-/* ==== shared/surface-planete.js ==== */
-/* shared/surface-planete.js — surface d'une planète non habitable (SPEC-016 V1.2, app gen-planet).
-   20e module partagé. GP-L1.3 : partie pure (SP.core, SP.siteRule, SP.pickSite, SP.forPlanet), sans THREE ni DOM.
-   GP-L1.4 : SP.context, SP.KINDS, SP.create (contrat complet, sol plat), SP.dataMaterial. THREE r186 seul, pipeline natif :
-   couleurs converties à la main (lin), shaders à sortie déclarée (AT.GL_OUT), rendu dans la cible posée par l'app.
-   Aucun Math.random ; __COSMOS, __ATMOSPHERE, __PLANETS, __RENDER_OUT sont lus à l'appel,
-   rien n'est créé au chargement. GP-L2.5 : le sol des types à sol est un clipmap (anneaux de carrés, jupe d'horizon, plan d'eau, courbure visuelle,
-   origine flottante de 2 km, grille fine recentrée, deux tranches de profondeur) ; la gazeuse garde son pont de nuages. Flux de tirage séparés : ':site:' et ':outpost:' (SPEC-016 § 6.5),
-   aucun rng() n'est ajouté aux flux de cosmos.js. */
+/* ==== shared/relief-planete.js ==== */
+/* @provides __RELIEF_PLANETE @requires (rien) */
+/* shared/relief-planete.js — le relief d'une planète, pur (ni THREE ni DOM), lot EAU1 E7 (option B).
+   Le portage JS du relief de planets.js, déplacé (sans copie) de surface-planete.js, qui le reprend par référence (SP.core inchangé), et
+   siteRelief(p, portLocal, o) : le relief sous la ville du jeu ({ macro, sea, profile }, option « relief » de ville-inc.js).
+   Aucun Math.random ; rien n'est créé au chargement hors des constantes. */
 (function(){
 'use strict';
-const SP = {};
-const CO_ = () => { const c = window.__COSMOS; if(!c || !c.rngFor) throw new Error('surface-planete : __COSMOS.rngFor manquant (charger cosmos.js avant)'); return c; };
-
-/* ---------- SP.core : portage JS de planets.js (GLSL), sans allocation (GP-L2.2) ----------
+const RP = window.__RELIEF_PLANETE = {};
+/* ---------- portage JS (SP.core) de planets.js (GLSL), sans allocation (GP-L2.2) ----------
    Scalaires seulement : aucun tableau ni objet créé par appel (les arguments tableau sont lus, jamais copiés).
    Le chemin de hachage est émulé en float32 comme le GPU (mod289 : x·(1/289) arrondi float32) ; le reste est en double. */
 const fl = Math.floor, abs = Math.abs, fr = Math.fround, mn_ = Math.min, mx_ = Math.max;
@@ -22348,6 +23005,90 @@ function dirAt(F, R, x, z, out){
   out[0] = dx*il; out[1] = dy*il; out[2] = dz*il;
   return out;
 }
+
+/* GP-L2.4 : Hk, mètres par unité de e */
+const HK = { ocean: 9000, continental: 9000, desert: 6000, ice: 5000, volcanic: 7500 };
+
+/* ---------- le relief du site (ville d'un hôte) ----------
+   p : planète (jeu ou cosmos.js) : kind.key, seedNoise, oceanFrac, radius (m) ; portLocal : V3 ou [x, y, z], repère de la planète.
+   Repère de la ville : x est, z sud. macro(x, z) : hauteur en m relative au sol de la ville ; sea : niveau de la mer, même origine
+   (mondes à eau seuls). Le sol de la ville est à la hauteur du site, GROUND_MIN au moins au-dessus de la mer (port tombé à l'eau :
+   la ville est sur une île). o.cote : le site est déplacé vers la côte la plus proche, à COAST_D à l'intérieur des terres. */
+const GROUND_MIN = 4, COAST_D = 9000, GRID = 1000;
+/* la ville demande macro à chaque nœud de 125 m, jusqu'à 60 km, et le bruit de la planète est lourd : il est évalué sur une grille de
+   GRID m (en cache), interpolée en Catmull-Rom ; sous quelques kilomètres, seul le détail fin de createRelief compte */
+function gridded(exact){
+  const M = new Map(), rows = [0, 0, 0, 0];
+  const node = (i, j) => { const k = (i + 32768)*65536 + j + 32768; let v = M.get(k);
+    if(v === undefined){ if(M.size > 100000) M.clear(); M.set(k, v = exact(i*GRID, j*GRID)); }
+    return v; };
+  const cr = (p0, p1, p2, p3, t) => p1 + 0.5*t*(p2 - p0 + t*(2*p0 - 5*p1 + 4*p2 - p3 + t*(3*(p1 - p2) + p3 - p0)));
+  return (x, z) => {
+    const u = x/GRID, w = z/GRID, i = fl(u), j = fl(w), tx = u - i, tz = w - j;
+    for(let b = 0; b < 4; b++) rows[b] = cr(node(i - 1, j - 1 + b), node(i, j - 1 + b), node(i + 1, j - 1 + b), node(i + 2, j - 1 + b), tx);
+    return cr(rows[0], rows[1], rows[2], rows[3], tz);
+  };
+}
+function siteRelief(p, portLocal, o){
+  const key = p && p.kind && p.kind.key, kid = KIND_ID[key];
+  if(!HK[key] || !portLocal || !(p.radius > 0)) return null;
+  const R = p.radius, uSeed = (p.seedNoise % 97) + 3, ocean = p.oceanFrac || 0, wet = key === 'ocean' || key === 'continental';
+  const oct = mn_(mx_(Math.log2(0.4*R/(2.1*GRID)), 1), 11);   // octaves d'un pas de GRID m
+  const hk = HK[key], f = {}, at = [0, 0, 0];
+  const heightN = n => hk*fields(n[0], n[1], n[2], kid, uSeed, ocean, oct, f).e;
+  const v = portLocal.x !== undefined ? [portLocal.x, portLocal.y, portLocal.z] : portLocal, l = Math.hypot(v[0], v[1], v[2]) || 1;
+  let F = frame([v[0]/l, v[1]/l, v[2]/l]), moved = 0;
+  if(o && o.cote && wet){
+    /* anneaux de 1 km à un quart de tour, 24 caps : premier changement terre ↔ mer, puis dichotomie ; le site va du côté des terres */
+    const F0 = F, land = heightN(F0.U) > 0;
+    const hat = (a, d, out) => heightN(dirAt(F0, R, d*Math.sin(a), -d*Math.cos(a), out));
+    let found = null;
+    for(let d = 1000, prev = 0; !found && d < R*1.2; prev = d, d *= 1.15){
+      for(let k = 0; k < 24; k++){
+        const a = k*Math.PI/12;
+        if((hat(a, d, at) > 0) === land) continue;
+        let lo = prev, hi = d;
+        for(let i = 0; i < 16; i++){ const m = (lo + hi)/2; if((hat(a, m, at) > 0) === land) lo = m; else hi = m; }
+        found = { a, d: (lo + hi)/2 };
+        break;
+      }
+    }
+    if(found){
+      moved = found.d + (land ? -COAST_D : COAST_D);
+      F = frame(dirAt(F0, R, moved*Math.sin(found.a), -moved*Math.cos(found.a), [0, 0, 0]).slice());
+    }
+  }
+  const h0 = heightN(F.U), ground = wet ? mx_(h0, GROUND_MIN) : h0, q = [0, 0, 0];
+  return {
+    macro: gridded((x, z) => heightN(dirAt(F, R, x, z, q)) - ground),
+    sea: wet ? -ground : undefined,
+    profile: key,
+    site: { n: F.U.slice(), moved: Math.abs(moved), h0, ground }
+  };
+}
+
+Object.assign(RP, { snoise, fbmA, ridgedA, terrainS, terrain, fields, classOf, frame, dirAt, KIND_ID, sstep, HK, siteRelief });
+})();
+
+/* ==== shared/surface-planete.js ==== */
+/* shared/surface-planete.js — surface d'une planète non habitable (SPEC-016 V1.2, app gen-planet).
+   20e module partagé. GP-L1.3 : partie pure (SP.core, SP.siteRule, SP.pickSite, SP.forPlanet), sans THREE ni DOM.
+   GP-L1.4 : SP.context, SP.KINDS, SP.create (contrat complet, sol plat), SP.dataMaterial. THREE r186 seul, pipeline natif :
+   couleurs converties à la main (lin), shaders à sortie déclarée (AT.GL_OUT), rendu dans la cible posée par l'app.
+   Aucun Math.random ; __COSMOS, __ATMOSPHERE, __PLANETS, __RENDER_OUT sont lus à l'appel,
+   rien n'est créé au chargement. GP-L2.5 : le sol des types à sol est un clipmap (anneaux de carrés, jupe d'horizon, plan d'eau, courbure visuelle,
+   origine flottante de 2 km, grille fine recentrée, deux tranches de profondeur) ; la gazeuse garde son pont de nuages. Flux de tirage séparés : ':site:' et ':outpost:' (SPEC-016 § 6.5),
+   aucun rng() n'est ajouté aux flux de cosmos.js. */
+(function(){
+'use strict';
+const SP = {};
+const CO_ = () => { const c = window.__COSMOS; if(!c || !c.rngFor) throw new Error('surface-planete : __COSMOS.rngFor manquant (charger cosmos.js avant)'); return c; };
+
+/* ---------- SP.core : le portage JS de planets.js est dans shared/relief-planete.js (lot EAU1 E7), repris ici par référence ---------- */
+const RP = window.__RELIEF_PLANETE;
+if(!RP) throw new Error('surface-planete : __RELIEF_PLANETE manquant (charger relief-planete.js avant)');
+const { snoise, fbmA, ridgedA, terrain, fields, classOf, frame, dirAt, KIND_ID, sstep } = RP;
+const fl = Math.floor, abs = Math.abs, mn_ = Math.min, mx_ = Math.max;
 const FLD_ = {};
 /* Repli JS de la cuisson : lignes row0..row1-1 (et colonnes col0..col1-1, toutes par défaut) d'une grille size×size ; texel (i, j) = point
    (cx + (i − size/2)·step, cz + (j − size/2)·step), SUR LE RÉSEAU ; côté GLSL i = floor(gl_FragCoord.x).
@@ -22484,9 +23225,9 @@ const CLOUD_Y_DEFAULT = 1300;   // = ville-inc.js CLOUD_Y
    ocean : eau peu profonde (:208) · continental : grass (:218) · desert : base des ergs (:238) · ice : inlandsis (:259)
    · volcanic : basalte (:270) · gas : c2 / c1 de gasGiant (:158-181, teinte chaude ; bleue si fract(hueShift*3.7) >= 0.72) */
 const KINDS = {
-  ocean:       { ground: [0.06, 0.36, 0.44], water: [0.06, 0.36, 0.44], sky: [0.28, 0.52, 1.0], weathers: ['sec', 'grain', 'pluie', 'orage', 'brouillard-marin', 'embruns'],
+  ocean:       { ground: [0.06, 0.36, 0.44], water: [0.06, 0.36, 0.44], waterMat: 'eau', sky: [0.28, 0.52, 1.0], weathers: ['sec', 'grain', 'pluie', 'orage', 'brouillard-marin', 'embruns'],
                  transition: { style: 'nuages', couleurs: [[0.95, 0.96, 0.98]], durees: { entree: 6, sortie: 6 } } },
-  continental: { ground: [0.26, 0.40, 0.15], water: [0.06, 0.36, 0.44], sky: [0.30, 0.54, 1.0], weathers: ['sec', 'pluie', 'orage', 'neige'],
+  continental: { ground: [0.26, 0.40, 0.15], water: [0.06, 0.36, 0.44], waterMat: 'eau', sky: [0.30, 0.54, 1.0], weathers: ['sec', 'pluie', 'orage', 'neige'],
                  transition: { style: 'nuages', couleurs: [[0.95, 0.96, 0.98]], durees: { entree: 6, sortie: 6 } } },
   desert:      { ground: [0.78, 0.52, 0.30], water: null, sky: [0.85, 0.62, 0.42], weathers: ['sec', 'vent-sable', 'tempete-sable'],
                  /* GP-L3.5a : météo visuelle (D7, D8). hazeD 1/m ; hazeK teinte de brume vers ctx.atmo ; sunK × soleil ; skyK ciel → teinte de brume ; wind × ctx.wind.speed ; heat mirage et ondulation de chaleur (× jour) ; dust densité des particules (décor) ; veilH/veilD/veilL voile de poussière (GP-L3.8c-A : hauteur m, densité au sol 1/m, taille des nappes m) */
@@ -22506,7 +23247,7 @@ const PLAN_KEYS = ['arrivee', 'survol', 'plongee', 'rase-toits', 'contre-plongee
 const TIMES = ['jour', 'crepuscule', 'nuit'];
 /* GP-L2.4 : Hk (m par unité de e ; proposition ARCHI, à valider sur la planche de L2.9), fond sous e < 0 ('eau' : fond Hk·e sous un plan d'eau à y = 0 ;
    'banquise' et 'plat' : 0 ; 'sol' : Hk·e) et détail { amp : amplitude (m) de la première octave (maille 512 m), oct : nombre d'octaves (≤ 10, maille 512 → 1 m), rough : rapport d'amplitude d'une octave à la suivante } */
-const HK = { ocean: 9000, continental: 9000, desert: 6000, ice: 5000, volcanic: 7500 };
+const HK = RP.HK;
 const SEA = { ocean: 'eau', continental: 'eau', desert: 'plat', ice: 'banquise', volcanic: 'sol' };   // GP-L3.3 : 'plat' = playa sèche du désert, fond aplani à y = 0 comme la banquise, sans plan d'eau (D6)
 const DETAIL = { ocean: { amp: 6, oct: 9, rough: 0.55 }, continental: { amp: 10, oct: 10, rough: 0.55 }, desert: { amp: 12, oct: 10, rough: 0.6 },
   ice: { amp: 5, oct: 10, rough: 0.5 }, volcanic: { amp: 14, oct: 10, rough: 0.62 } };
@@ -23726,6 +24467,29 @@ void main(){
   ${out}
 }`;
 
+/* lot EAU1 : la même eau avec la mer du cœur (G = __INC_CORE.eau.GLSL), variante lointaine : pente seule, sans déplacement ni rivage ;
+   mêmes phases que la mer proche du cœur (uniformes partagés), r relatif à son ancre (uWOrg : origine flottante) */
+const SEA_WATER_FS = (out, G) => LIGHT_GLSL + G.uniforms + G.ripples + G.seaFS + `
+uniform vec3 uAtmo; uniform float uSkyL; uniform vec3 uSpWater; uniform vec2 uWOrg;
+varying vec3 vW;
+void main(){
+  vec3 V = normalize(cameraPosition - vW);
+  vec2 r = vW.xz + (uWOrg - uWA), sw;
+  float L = length(cameraPosition - vW);
+  vec3 rip = eauSea(r, L);
+  eauSwell(r, 1.0, L*0.25, sw);
+  vec3 n = normalize(vec3(rip.x - sw.x, 1.0, rip.y - sw.y)), R = reflect(-V, n);
+  R.y = abs(R.y);
+  float fres = 0.02 + 0.98*pow(1.0 - clamp(dot(V, n), 0.0, 1.0), 5.0);
+  vec3 hor = mix(uAtmo, vec3(0.8, 0.85, 0.9), 0.55)*uSkyL, refl = mix(hor, uAtmo*uSkyL*0.55, pow(clamp(R.y, 0.0, 1.0), 0.45));
+  refl += uSunCol*pow(max(dot(R, uSun), 0.0), 400.0)*0.6*uAir;
+  vec3 body = spLight(vec3(0.0, 1.0, 0.0), vW, uSpWater, 0.35);
+  vec3 c = mix(body, refl*uExpo, fres);
+  c = spHaze(c, vW, -V);
+  gl_FragColor = vec4(c, 1.0);
+  ${out}
+}`;
+
 /* ============================ GP-L2.7 : repli D, « qualité basse » (SPEC-016 § 7.6) ============================
    Près : un plan de sol unique, centré sur la caméra (calé sur 4 m), à hauteur du sol sous la caméra ; sommets NON déplacés (maillage carré resserré au centre :
    position = t·|t|·R), relief par l'éclairage : normale tirée de heightLod dans le vertex shader (toujours en highp), couleur de classe du canal des grilles.
@@ -24104,6 +24868,14 @@ SP.create = function(ctx, opts){
     LL.fog[0] = h.r*e; LL.fog[1] = h.g*e; LL.fog[2] = h.b*e; LL.rho = lU.uHazeD.value*air;
     return LL;
   }
+  /* lot EAU1 : options de landscapeFrame (vent de la planète, horloge de l'hôte et vent du site) : un seul objet, l'eau du cœur
+     ne dépend que de ces valeurs (déterminisme) */
+  const LO = { realDt: 0, clock: 0, wind: { x: 0, z: 0 }, drift: { x: 0, z: 0 } };
+  function landOpts(realDt){
+    const w = lU.uWind.value;
+    LO.realDt = realDt; LO.clock = rU.uSpTime.value; LO.wind.x = w.x; LO.wind.z = w.y; LO.drift.x = baseW.x; LO.drift.z = baseW.y;
+    return LO;
+  }
   S.update = function(tc, dt, fov, viewH){
     rU.uSpTime.value = tc || 0;
     if(viewH > 0) lU.uSpPx.value = 2*Math.tan((fov > 0 ? fov : cam.fov)*Math.PI/360)/viewH;   // GP-L3.8b : angle d'un pixel (rad), partagé avec le décor
@@ -24124,7 +24896,7 @@ SP.create = function(ctx, opts){
     if(decors.length){ const t0 = performance.now(); for(const d of decors) d.update(tc || 0, dt || 0, cam); S.decorMs = performance.now() - t0; }
     if(land){
       if(viewH > 0 && viewH !== landViewH){ landViewH = viewH; land.hostView(Math.round(viewH*cam.aspect), viewH, cam.fov, 1); }
-      landSync(); land.landscapeFrame(dt || 0, landLight(), { realDt: dt || 0 });
+      landSync(); land.landscapeFrame(dt || 0, landLight(), landOpts(dt || 0));
     }
   };
   S.render = function(renderer, aspect){
@@ -24503,7 +25275,7 @@ SP.create = function(ctx, opts){
     if(prepared && land && renderer && baker && baker.done){   // SPEC-023 L4 : précompilation du terrain proche, et ses carrés autour de la pose courante (l'arrivée), pendant la vue d'orbite ;
       // L4.6 : après la cuisson complète (le cœur fige S.height dans ses carrés, ses nœuds et sa grille d'ombres de 80 km : une grille encore en cuisson les rendrait non déterministes)
       if(RO && RO.frameTarget) land.landscapePrepare(renderer, RO.frameTarget(renderer));
-      landSync(); land.landscapeFrame(0, landLight(), { tiles: 4, rows: 4, shadows: 8 });   // L4.6 : compté (déterminisme), jusqu'à tout charger autour de l'arrivée
+      landSync(); land.landscapeFrame(0, landLight(), Object.assign({ tiles: 4, rows: 4, shadows: 8 }, landOpts(0)));   // L4.6 : compté (déterminisme), jusqu'à tout charger autour de l'arrivée
     }
     if(prepared && panoLeft === 0 && !primeDone && (!land || land.landscapeReady())){
       const bm = budgetMs === undefined || budgetMs === null ? 4 : budgetMs;
@@ -24575,8 +25347,13 @@ SP.create = function(ctx, opts){
     land = INC.createCitySync({ renderer: renderer0, pr: 1, pageConfig: false, linearOut: true, config: { seed: (hs >>> 1) || 1 },
       landscape: { macro: (x, z) => S.height(x, z), sea: S.waterY === S.waterY ? S.waterY : undefined, profile: key, near: LAND_CUT,
         trees: quality,   // FOR1.7 : la qualité de gen-planet pilote TREE_LOD (haute/moyenne/basse)
+        shore: { cls: (x, z) => S.classAt(x, z) === 'sable' ? 1 : 0 },
         shade: { glsl: HOST_GLSL, uniforms: landShadeUniforms() } } });
     S.land = land;
+    if(K.waterMat === 'eau' && waterN && INC.eau) for(const w of [waterN, waterF]){   // avant tout warm : aucun programme de plus
+      w.material.fragmentShader = SEA_WATER_FS(GL_OUT, INC.eau.GLSL);
+      Object.assign(w.material.uniforms, land.EAU.uniforms, { uWOrg: landO });
+    }
   }
   S.setPose(Object.assign({}, S.plan('arrivee', () => 0.5).pose(0), { fov: 56 }));
   s = 0; lastType = null;
