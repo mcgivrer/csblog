@@ -16,6 +16,7 @@
 html[lang=fr] #hud .k::after { content: ' :'; }
 #hud .btns { display: flex; flex-wrap: wrap; gap: 8px; }
 #hud button:disabled { opacity: .4; }
+body.gp-capture #hud, body.gp-capture #gpu-note, body.gp-capture #gpc-open { visibility: hidden; }   /* photo (lot CAP1) : interface masquée */
 #gpu-note { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 90vw; padding: 6px 12px; font: 12px/1.3 ui-monospace, monospace; color: #dfe8ff; background: rgba(5,9,20,.7); border: 1px solid #5a6a90; border-radius: 6px; pointer-events: none; }
 </style>
 </head>
@@ -6906,12 +6907,14 @@ CO.create = function(opts){
     const Rn = renderer, autoClear = Rn.autoClear;
     Rn.autoClear = false; Rn.clear(true, true, true);
     let calls = 0, tris = 0, n = 0;
+    /* décalage de vue de la caméra (setViewOffset : lissage de la photo, lot CAP1) recopié aux caméras de couche ; absent : rien */
+    galCam.view = camera.view; galCam.updateProjectionMatrix();
     if(window.__RENDER_OUT){ const g = window.__RENDER_OUT.renderDisplay(Rn, galScene, galCam); calls += g.calls; tris += g.triangles; }   /* natif : fond composé en affichage */
     else { Rn.render(galScene, galCam); calls += Rn.info.render.calls; tris += Rn.info.render.triangles; }
     if(W.leg){
       const cp = camera.position;
       rcam.position.set(0, 0, 0); rcam.quaternion.copy(camera.quaternion);
-      rcam.fov = camera.fov; rcam.aspect = camera.aspect; rcam.zoom = camera.zoom;
+      rcam.fov = camera.fov; rcam.aspect = camera.aspect; rcam.zoom = camera.zoom; rcam.view = camera.view;
       let used = 0;
       units(camera).forEach(u => { const dd = u[0].distanceTo(cp), lo = Math.max(dd - u[1], SLB[0]), hi = dd + u[1];
         for(let i = 0; i < SLB.length - 1; i++) if(hi > SLB[i] && lo < SLB[i + 1]) used |= 1 << i; });
@@ -7676,7 +7679,7 @@ PHO.create = function(renderer, opts){
 /* ==== shared/inc-core.js ==== */
 /* Infinity Network City — le cœur de la ville (src/city.mjs), le territoire (src/territoire.mjs) et les eaux (src/eau.mjs) en script classique.
    FICHIER GÉNÉRÉ par apps/infinity-network-city/tools/build-core.mjs (npm run core) : ne pas le modifier, modifier les sources.
-   Empreinte des sources : 9365a45f4ef0e492. SPEC-023, lot L0 : window.__INC_CORE = { createCity(host), createCitySync(host), territoire, eau, hash }.
+   Empreinte des sources : 19a62e4930341664. SPEC-023, lot L0 : window.__INC_CORE = { createCity(host), createCitySync(host), territoire, eau, hash }.
    Demande un THREE global (r186) avec THREE.FullScreenQuad et THREE.mergeGeometries. */
 window.__INC_CORE = (function () {
 'use strict';
@@ -7713,7 +7716,7 @@ const FullScreenQuad = THREE.FullScreenQuad, mergeGeometries = THREE.mergeGeomet
    - Syntaxe d'import restreinte (tools/assemble.mjs les fusionne avec ceux de la page) : import * as X from 'm'; et
      import { a, b } from 'm'; une par ligne, en tête de fichier. */
 /* ═════════ src/territoire.mjs (assemblé par tools/assemble.mjs) ═════════ */
-const { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade } = (() => {
+const { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade, VEG, vegCrownR, vegCover, vegExpect, terPackW, terUnpackW, VEG_GLSL } = (() => {
 /* Territoire de la ville (SPEC-022) — cœur pur : ni THREE, ni DOM, ni Math.random.
    Lot TE-1a : la ville bornée (§ 4). La ville est un disque au bord irrégulier,
    Rc(θ) = R0 · (1 + 0,22 · fbm(θ, 3 octaves)), dont le bruit est pris sur un cercle de rayon R0 / 5 200 dans le plan du bruit :
@@ -8354,13 +8357,14 @@ function createRelief(env) {
     WC.water = 0; WC.level = -Infinity; WC.bank = 0; WC.h2 = h2;
     if (!W || d < SEAM) return h;
     const k = smooth(SEAM + 400, SEAM + 1000, d);                                       // rien près du bord de la ville
-    let out = h, o2 = h2;
+    let out = h, o2 = h2, lit = 1;   // lit : 0 dans le lit d'une rivière, 1 au-delà de sa berge (la levée d'un lac ne barre pas un affluent)
     for (const sg of W.segs) {
       if (x < sg.x0 - 150 || x > sg.x1 + 150 || z < sg.z0 - 150 || z > sg.z1 + 150) continue;
       const hw = sg.w / 2, bank0 = 25 + sg.w;
       const D = lineDist(sg, x, z, hw + bank0 * 1.9); if (D.d > hw + bank0 * 1.9) continue;
       const inner = D.side * D.k, bank = bank0 * (inner > 0 ? 1 + .9 * inner : 1 - .45 * -inner);
       if (D.d > hw + bank) continue;
+      lit = Math.min(lit, smooth(hw, hw + bank, D.d));
       const lvl = sg.la + (sg.lb - sg.la) * D.t, e = (D.d - hw) / bank;
       const bed = D.d < hw ? lvl - sg.dep * (1 - (D.d / hw) ** 2) * (1 + .5 * Math.max(0, -inner) * D.d / hw) : 0, pe = D.d < hw ? 0 : Math.pow(e, 1.5);
       const target = D.d < hw ? bed : lvl - .2 + pe * Math.max(0, out - lvl + .2);
@@ -8373,12 +8377,20 @@ function createRelief(env) {
     }
     for (const lk of W.lakes) {
       const dl = Math.hypot(x - lk.x, z - lk.z); if (dl > lk.r + 60) continue;
-      const re = dl > lk.r * .66 ? lakeR(lk, x, z) : lk.r;                          // re ≥ 0,78 r : le bruit du bord n'est utile que près de lui
-      const rim = dl > re - 100 ? lk.level + .7 * smooth(re - 100, re - 15, dl) : -Infinity;      // le bord : jamais d'eau au-delà de re
-      out = Math.max(out, rim); if (out > lk.level && out < lk.level + 3) out = lk.level + 3 * Math.pow((out - lk.level) / 3, 1.6);   // la plage
-      if (h2 !== undefined) { o2 = Math.max(o2, rim); if (o2 > lk.level && o2 < lk.level + 3) o2 = lk.level + 3 * Math.pow((o2 - lk.level) / 3, 1.6); }
+      const re = dl > lk.r * .55 ? lakeR(lk, x, z) : lk.r;                          // le bruit du bord n'est utile que près de lui
+      // VEG1.14 : là où le terrain est plus bas que le lac, la rive suivait un cercle exact (demi-disque) puis un plateau de grève
+      // à moins de 0,7 m de l'eau jusqu'à r + 60, coupé net (halo plat). La rive sc est maintenant irrégulière, une levée herbeuse
+      // monte derrière elle et s'efface en douceur ; la grève peinte reste une bande étroite
+      const sc = re - 100 + (dl > lk.r * .55 ? 90 * grad(x / 150, z / 150, 6111) : 0), fin = 1 - smooth(lk.r + 10, lk.r + 60, dl);
+      if (dl > sc - 30) {
+        const rim = lk.level - .8 + .8 * smooth(sc - 30, sc, dl) + 3.2 * smooth(sc, sc + 70, dl), a = fin * lit;
+        if (out < rim) out += (rim - out) * a;
+        if (h2 !== undefined && o2 < rim) o2 += (rim - o2) * a;
+      }
+      const plage = v => v > lk.level && v < lk.level + 3 ? v + (lk.level + 3 * Math.pow((v - lk.level) / 3, 1.6) - v) * fin : v;
+      out = plage(out); if (h2 !== undefined) o2 = plage(o2);
       if (dl < re && out < lk.level && k > .5) { WC.water = 2; WC.level = Math.max(WC.level, lk.level); }
-      else if (k > .5 && out >= lk.level && out < lk.level + .45) WC.bank = 1;
+      else if (k > .5 && out >= lk.level && out < lk.level + .45 && dl < sc + 35) WC.bank = 1;
     }
     if (SEA !== null && k > .5) {                                                       // la mer (L3) : sous son niveau, l'eau ; au bord, la grève
       if (out < SEA) { WC.water = 3; WC.level = Math.max(WC.level, SEA); }
@@ -8390,7 +8402,8 @@ function createRelief(env) {
   /** les eaux autour d'un point, pour les dessiner : rivières en polylignes [x, z, niveau, …] avec leur largeur (un tronçon chacune) ;
    *  chains : les mêmes, enchaînées de nœud en nœud (le bras principal continue à un confluent, l'affluent s'y arrête) en
    *  [x, z, niveau, largeur, vitesse, …], pour un ruban d'un seul tenant, et aux : [courbure signée (1/m, > 0 vers la gauche du
-   *  courant), pente, poids de confluent 0 à 1, …] au même pas (eaux vives, lot EAU1) ; lacs */
+   *  courant), pente, poids de confluent 0 à 1, …] au même pas (eaux vives, lot EAU1) ; off : [dx, dz, …] de chaque point vers l'arc
+   *  sans méandres ; lacs */
   function waters(x, z, R) {
     const W = waterNear(x - R, z - R, 2 * R), speed = sg => Math.min(1.5, .4 + sg.acc / 40);
     const rivers = W.segs.map(sg => {
@@ -8405,7 +8418,7 @@ function createRelief(env) {
     const into = new Map(); for (const sg of W.segs) { const k = key(sg.bx, sg.bz); into.set(k, (into.get(k) || 0) + 1); }   // les confluents
     for (const sg0 of W.segs) {
       if (main.has(sg0)) continue;                                     // ce tronçon prolonge une chaîne
-      const pts = [], aux = []; let sg = sg0, prevW = null, prevS = 0, joins = false;
+      const pts = [], aux = [], off = []; let sg = sg0, prevW = null, prevS = 0, joins = false;
       for (let guard = 0; sg && guard < 400; guard++) {
         const { P, n } = segLine(sg), sp = speed(sg);
         let len = 0; for (let i = 1; i <= n; i++) len += Math.hypot(P[i * 4] - P[i * 4 - 4], P[i * 4 + 1] - P[i * 4 - 3]);
@@ -8416,13 +8429,15 @@ function createRelief(env) {
           if (!i && pts.length) continue;
           const t = P[i * 4 + 2], m = prevW === null ? 1 : Math.min(1, t / .3), w = prevW === null ? sg.w : prevW + (sg.w - prevW) * m;
           pts.push(P[i * 4], P[i * 4 + 1], sg.la + (sg.lb - sg.la) * t, w, sp);
+          const u = 1 - t;                                     // vers l'arc sans méandres (le rendu lointain s'en rapproche)
+          off.push(u * u * sg.ax + 2 * u * t * sg.cx + t * t * sg.bx - P[i * 4], u * u * sg.az + 2 * u * t * sg.cz + t * t * sg.bz - P[i * 4 + 1]);
           aux.push(P[i * 4 + 3], prevS + (slope - prevS) * m, Math.max(0, c0 ? 1 - s / R : 0, c1 ? 1 - (len - s) / R : 0));
         }
         const nx = from.get(key(sg.bx, sg.bz));
         if (!cont.has(sg)) { joins = !!nx; break; }                  // un affluent : il s'arrête dans le bras principal
         prevW = sg.w; prevS = slope; sg = nx;
       }
-      chains.push({ pts, aux, joins });
+      chains.push({ pts, aux, off, joins });
     }
     return { rivers, chains, lakes: W.lakes.slice(), sea: SEA };
   }
@@ -8689,7 +8704,7 @@ function createRelief(env) {
   }
 
   return {
-    flat, open: !!terr.open, sea: SEA, coast, profile: PRO, sites, fields, cliffAt: (x, z) => { for (const P of dry) if (P.cl) { const [a, b] = cliffAB(P.cl, x, z); return { a, b, alcove: inAlcove(P.cl, a, b) }; } return null; }, heightAt, heightMacro, heightExact, tile, coarseTile, waters, WATER, mapSample,
+    flat, open: !!terr.open, sea: SEA, coast, profile: PRO, sites, fields, cliffAt: (x, z) => { for (const P of dry) if (P.cl) { const [a, b] = cliffAB(P.cl, x, z); return { a, b, alcove: inAlcove(P.cl, a, b) }; } return null; }, heightAt, heightMacro, heightExact, tile, coarseTile, waters, WATER, mapSample, fbm,
     nodeCount: () => nodes.size,
     reset() { nodes.clear(); WN.clear(); },                     // à appeler quand la graine change
   };
@@ -8715,7 +8730,123 @@ function treeFade(d, kind, forest, TQ) {
 }
 treeFade.SINK = .9 * 10.5;   // le sommet d'un arbre de forêt enfoncé : sous la canopée, qui monte de 10,5 m à sa pleine hauteur
 treeFade.BAND = .2;          // rochers et touffes : la bande de fondu, en part de leur rayon
-return { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade };
+
+/* VEG1.3 (contrat VEG1 § 2 à 4, pur) : un arbre hors forêt (bit forêt de crownPack à 0) a trois formes au même endroit, même couleur :
+   l'instance, sa cime peinte dans le sol (table des cimes, poids 1 − s², s : taille de treeFade), la teinte de couverture (part couverte
+   × couleur moyenne d'une cime : treeLeaf(essence, .5), facette 1, ao), qui remplace la cime peinte sur [tab − x, tab], seule au-delà.
+   ⚑ tab, x (m) ; K : présence × K de KD à 1,25 KD (A1, Q2) ; ao : occlusion moyenne d'une cime vue d'en haut ; SUB : sous-échantillons par
+   côté de nœud ; CT, CR : niveaux des arbres (5 bits) et des rochers (4 bits, VEG1.5) ; A, PM, FT : vegExpect.
+   VEG1.5 : rochers et touffes, la teinte seule. RMAX : couverture du niveau CR (rochers : disques de diamètre = taille, une petite part du sol) ;
+   RA : aire moyenne d'un rocher (classe ROCHE, ailleurs) ; FM : moyenne du bruit des champs de pierres de scatter ; TUFT : couverture des touffes
+   sur la classe STEPPE, 0,45 × aire moyenne (rayon 0,37 × taille) / 6,25 m². */
+const VEG = { tab: 1600, x: 300, K: 1.5, KD: 2000, ao: .82, SUB: 5, CT: 31, CR: 15, RMAX: .2, RA: [7.33, 5.215], FM: .0098, TUFT: .024, A: [83.48, 70.45], PM: [.01022, .00873], FT: .1 };
+const vegCrownR = (size, conif, cr) => Math.min(6.5, size * (.8 + .4 * cr) * (conif ? .3 : .38));   // jumeau de crownRad
+/** Couverture exacte d'un carré proche, sans tirage : les disques des cimes hors forêt de scatter sur une grille de step / SUB, comptés
+ *  par nœud (cellule step × step) ; Uint8Array(n · n · 2) : [2k] arbres 0 à CT, [2k + 1] rochers 0 à CR. Les cimes d'un carré voisin
+ *  qui débordent (moins de 6,5 m) ne comptent pas. */
+function vegCover(tile) {
+  const { trees, rocks, cls, x0, z0, step, n } = tile, { SUB, CT, CR, RMAX } = VEG, ds = step / SUB, M = n * SUB, out = new Uint8Array(n * n * 2);
+  const g = new Uint8Array(M * M), sx = x0 - step / 2 + ds / 2, sz = z0 - step / 2 + ds / 2;
+  let any = false;
+  for (let k = 0; k < trees.length; k += 6) {
+    const x = trees[k], z = trees[k + 2];
+    const a = Math.min(n - 1, Math.max(0, Math.round((x - x0) / step))), b = Math.min(n - 1, Math.max(0, Math.round((z - z0) / step)));
+    if (cls[b * n + a] === CLS.FORET) continue;
+    const r = vegCrownR(trees[k + 4], trees[k + 3], trees[k + 5]), r2 = r * r;
+    const u0 = Math.max(0, Math.ceil((x - r - sx) / ds)), u1 = Math.min(M - 1, Math.floor((x + r - sx) / ds));
+    const v0 = Math.max(0, Math.ceil((z - r - sz) / ds)), v1 = Math.min(M - 1, Math.floor((z + r - sz) / ds));
+    for (let v = v0; v <= v1; v++) {
+      const dz = sz + v * ds - z, dz2 = dz * dz; if (dz2 >= r2) continue;
+      for (let u = u0, o = v * M; u <= u1; u++) { const dx = sx + u * ds - x; if (dx * dx + dz2 < r2) { g[o + u] = 1; any = true; } }
+    }
+  }
+  if (any) for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
+    let c = 0;
+    for (let v = b * SUB; v < b * SUB + SUB; v++) for (let u = a * SUB, o = v * M; u < a * SUB + SUB; u++) c += g[o + u];
+    out[2 * (b * n + a)] = Math.round(CT * c / (SUB * SUB));
+  }
+  // VEG1.5 : les rochers (petits devant le nœud : leur aire au nœud le plus proche ; au bord du carré, le nœud n'a que la moitié de sa cellule) ;
+  // rien sur l'eau (le sol n'y est pas peint) ; niveaux tramés
+  if (rocks.length) {
+    const ar = new Float32Array(n * n);
+    for (let k = 0; k < rocks.length; k += 6) {
+      const a = Math.min(n - 1, Math.max(0, Math.round((rocks[k] - x0) / step))), b = Math.min(n - 1, Math.max(0, Math.round((rocks[k + 2] - z0) / step)));
+      if (cls[b * n + a] !== CLS.EAU) ar[b * n + a] += Math.PI / 4 * rocks[k + 3] * rocks[k + 3];
+    }
+    for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
+      const v = ar[b * n + a]; if (!v) continue;
+      const cell = step * step * (a === 0 || a === n - 1 ? .5 : 1) * (b === 0 || b === n - 1 ? .5 : 1);
+      out[2 * (b * n + a) + 1] = Math.min(CR, Math.floor(v / cell / RMAX * CR + bayer(b, a)));
+    }
+  }
+  return out;
+}
+/** VEG1.4 : la couverture attendue des arbres hors forêt d'un carré grossier, sans tirage, même loi que scatter (grille de 6,5 m, présence
+ *  0,9 p) ; cimes 1 − exp(−(1 + 0,37 q) q A / 6,5²), A : aire moyenne (feuillu, conifère ; h : hauteurs). tier 0 (moyens) : fbm au sommet,
+ *  et à ± step / 4 si fbm > FT (sinon pas de bosquet) ; 1 (lointains) : moyenne PM de la prairie. Sans ripisylve (A1, Q3). env : le relief.
+ *  Niveaux tramés (Bayer 8 × 8 : moyenne gardée). VEG1.5 : les rochers aussi, présence par classe et pente de scatter (champs de pierres :
+ *  la moyenne FM), sans les blocs de la grève. */
+const bayer = (a, b) => { let v = 0; for (let i = 0; i < 3; i++) v |= (((a ^ b) >> i & 1) << 1 | b >> i & 1) << 4 - 2 * i; return (v + .5) / 64; };
+function vegExpect(env, x0, z0, step, n, cls, nrm, tier, h) {
+  const { FT, CT, CR, RMAX, RA, FM, A, PM } = VEG, K = env.profile.rocks, out = new Uint8Array(n * n * 2), cf = env.profile.conif;
+  const cov = (q, a) => 1 - Math.exp(-(1 + .37 * q) * q * a / 42.25);
+  for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
+    const k = b * n + a, c = cls[k];
+    let p = c === CLS.ROCHE ? .55 : c === CLS.LAVE ? .1 * K : c === CLS.SABLE ? .012 * K : c === CLS.GLACE ? .006 * K : 0;
+    if (c === CLS.PRAIRIE || c === CLS.STEPPE || c === CLS.FORET) { const f = c === CLS.FORET ? .5 : 1; p = f * ((Math.hypot(nrm[2 * k], nrm[2 * k + 1]) > .3 ? .14 : .06) + .3 * FM); }
+    if (p) out[2 * k + 1] = Math.min(CR, Math.floor(p * RA[c === CLS.ROCHE ? 0 : 1] / 256 / RMAX * CR + bayer(b, a)));
+    if (c !== CLS.PRAIRIE && c !== CLS.STEPPE) continue;
+    let pc = h ? Math.min(1, Math.max(0, (h[k] - cf) / 120)) : 0;
+    if (nrm[2 * k + 1] < -.06) pc += (1 - pc) * .7;
+    const ar = A[0] + pc * (A[1] - A[0]);
+    let v = 0;
+    if (c === CLS.STEPPE) v = cov(.00135, ar);
+    else if (tier) v = PM[0] + pc * (PM[1] - PM[0]);
+    else {
+      const x = x0 + a * step, z = z0 + b * step, d = step / 4, F = (x, z) => env.fbm(x / 220, z / 220, 3, 5105), P = f => cov(.9 * (.55 * smooth(.45, .75, f) + .004), ar);
+      const f = F(x, z); v = P(f);
+      if (f > FT) { for (let i = 0; i < 4; i++) v += P(F(x + (i & 1 ? d : -d), z + (i & 2 ? d : -d))); v /= 5; }
+    }
+    out[2 * k] = Math.min(CT, Math.floor(v * CT + bayer(a, b)));
+  }
+  return out;
+}
+/** 4e canal d'un carré : sh bits 0–3, land 4–7, classe 8–11, fd 12–13, arbres 14–18, rochers 19–22 (< 2²³ : exact en flottant 32 bits). */
+const terPackW = (fd, cls, land, sh, ct = 0, cr = 0) => cr * 524288 + ct * 16384 + fd * 4096 + cls * 256 + land * 16 + sh;
+function terUnpackW(w) { return { fd: (w >> 12) & 3, cls: (w >> 8) & 15, land: (w >> 4) & 15, sh: w & 15, ct: (w >> 14) & 31, cr: (w >> 19) & 15 }; }
+const VEG_GLSL = {
+  unpack: `void terUnpackW(float w, out float fd, out float c, out float lq, out float sh, out vec2 veg){
+  uint u = uint(w + .5);
+  fd = float((u >> 12u) & 3u); c = float((u >> 8u) & 15u); lq = float((u >> 4u) & 15u); sh = float(u & 15u);
+  veg = vec2(float((u >> 14u) & 31u) / 31.0, float((u >> 19u) & 15u) / 15.0);
+}
+`,
+  // après FOREST_GLSL.crown : les cimes hors forêt de la table autour de p (pas de jumeau : la présence hors forêt n'en a pas) ; fk0 : terrain.forests ;
+  // so : décalage de l'ombre (m). o : (bosse, écart / rayon rr, tirage) de la plus haute ; sh : ombre portée. Rend le nombre de cellules inconnues
+  isoCrowns: `int isoCrowns(vec2 p, vec2 so, float fk0, out vec4 o, out float con, out vec2 fk, out float sh, out float rr){
+  ivec2 c0 = ivec2(floor(p / 6.5 + .5)); float best = 0.0; int unk = 0; o = vec4(0.0, 0.0, 0.0, .5); con = 0.0; fk = vec2(0.0); sh = 0.0; rr = 1.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    float cf, fo, sz, cr; vec2 ps;
+    int s = crownRead(c0 + ivec2(i, j), cf, fo, sz, ps, cr);
+    if (s == 0) { unk++; continue; }
+    if (s == 1 || fo > .5 || cr >= fk0) continue;
+    float r = crownRad(sz, cf, cr); vec2 d = p - ps;
+    sh = max(sh, 1.0 - smoothstep(.6, 1.0, length(d - so) / r));
+    float b = crownBump(d, sz, cf, cr);
+    if (b * sz > best) { best = b * sz; o = vec4(b, d / r, cr); con = cf; rr = r; fk = vec2(atan(d.y, d.x + 1e-6) * 1.114084602 + cr * 7.0, length(d)); }
+  }
+  return unk;
+}
+`,
+  // poids à la distance horizontale d (s : taille de l'instance ; V = (marche, K, tab, x)) : x cime peinte, y teinte, z couverture × présence
+  // (× K de KD à 1,25 KD, jamais en deçà)
+  vegTint: `vec3 vegTint(float d, float s, float cov, vec4 V){
+  float wp = 1.0 - s * s, wt = smoothstep(V.z - V.w, V.z, d);
+  return vec3(wp * (1.0 - wt), wp * wt, min(1.0, cov * mix(1.0, V.y, smoothstep(${VEG.KD.toFixed(1)}, ${(VEG.KD * 1.25).toFixed(1)}, d))));
+}
+`,
+};
+return { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade, VEG, vegCrownR, vegCover, vegExpect, terPackW, terUnpackW, VEG_GLSL };
 })();
 /* ═════════ src/eau.mjs (assemblé par tools/assemble.mjs) ═════════ */
 const { EAU_K, waveSpeed, rippleTexels, riverSpeed, fetchAt, fetchAmp, swirlAt, runup, sprayHeight, classifyCoast, createShoreBaker, LAYOUT, createPhases, toUniforms, uvAt, flowAt, GLSL } = (() => {
@@ -9160,6 +9291,10 @@ const AV = P * 4;           // une avenue toutes les 4 rues (200)
 const HW_AV = 17, HW_ST = 7;// demi-largeurs avenue / rue
 const SIDEWALK = 2.6;       // trottoir : les façades restent à 2,6 m au moins de la bordure
 const FOG = 0.0012;         // brouillard léger : on voit loin
+// EAU2 : part de la brume propre de la ville qui reste quand on la regarde de haut ou de loin (dès 500 m d'altitude, ou 1,5 km hors
+// de la lisière) : un peu plus claire que la brume du paysage (fogT) à 10 km, la ville reste lisible jusqu'au fond. 1 : pas
+// d'allégement ; au ras des rues, toujours 1
+const CITY_FOG_ALOFT = 0.07;
 const VIEW_R = 2100;        // portée de génération dans l'axe de visée
 const PLAN_AHEAD = 1800;    // le trajet (et ses virages) est décidé aussi loin à l'avance
 const FUT_R = 1500;         // portée de génération depuis chaque point futur du trajet
@@ -12123,11 +12258,12 @@ const ground = new THREE.Mesh(
       }
       void main(){
         float fogAmt = fogF(length(vView));
-        if (fogAmt > .985) { gl_FragColor = vec4(uFog, 1.0); return; }
         float P = ${P.toFixed(1)};
         vec2 w = vWorld.xz;
         if (cityGround(w) < .5) discard;                              // ville bornée (SPEC-022) : la campagne prend le relais
-        if (-vView.z > uFarR) discard;                                // au-delà (profondeur de vue) : la tranche lointaine, qui commence là
+        if (-vView.z > uFarR) discard;                                // au-delà (profondeur de vue) : la tranche lointaine
+        // EAU2 : la brume saturée après les rejets ; avant, ce plan à y = 0 couvrait d'une nappe de brume tout relief sous 0 m
+        if (fogAmt > .985) { gl_FragColor = vec4(uFog, 1.0); return; }
         vec2 idx = floor(w / P + 0.5);
         vec2 off = w - idx * P;
         float aa = fwidth(w.x) + fwidth(w.y);
@@ -12304,9 +12440,10 @@ TILED_U.uTiled.value.magFilter = TILED_U.uTiled.value.minFilter = THREE.NearestF
 const SILO_U = { uSilo: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) },
   uWell: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uWellT: { value: Array.from({ length: 6 }, () => new THREE.Vector2()) } };   // puits des ascenseurs (TE-6b) : centre, demi-côtés ; axe t
 const PORT_NIGHT = { value: 0 };
+const TER_DITH = 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))';   // tramage d'un carré en fondu
 const TILED_GLSL = `uniform sampler2D uTiled; uniform vec3 uTiledBox; uniform float uFarR;
-  bool terTiled(vec2 p){ if (uTiledBox.z < 0.0) return false; vec2 t = (floor(p / ${RELIEF.TILE.toFixed(1)}) - uTiledBox.xy + .5) / ${TILED_N.toFixed(1)};
-    if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) return false; return texture2D(uTiled, t).r > .5; }
+  float terTiled(vec2 p){ if (uTiledBox.z < 0.0) return 0.0; vec2 t = (floor(p / ${RELIEF.TILE.toFixed(1)}) - uTiledBox.xy + .5) / ${TILED_N.toFixed(1)};
+    if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) return 0.0; return texture2D(uTiled, t).r; }
 `;
 const COUNTRY_GLSL_HEAD = `uniform float uFogDensity; uniform vec3 uFog; uniform float uSnow; uniform vec3 uSnowC; uniform vec4 uSeason; varying vec3 vWorld; varying vec3 vView;
   ${FOG_GLSL}
@@ -12331,9 +12468,12 @@ const country = new THREE.Mesh(
       void main(){
         float fogAmt = fogT(vWorld - cameraPosition);
         if (-vView.z > uFarR) discard;                                            // au-delà (profondeur de vue) : la tranche lointaine
+        // EAU2 : tranche lointaine active, au-delà de 2 km (TER_NEAR moins un carré) elle couvre tout : cette prairie à y = 0 n'y
+        // peint plus de coins sombres à bords droits, ni par-dessus le relief sous 0 m
+        if (uFarR < 1e8 && distance(vWorld.xz, cameraPosition.xz) > 2000.0) discard;
         if (fogAmt > .985) { gl_FragColor = vec4(uFog, 1.0); return; }
         if (cityGround(vWorld.xz) > .5) discard;
-        if (terTiled(vWorld.xz)) discard;                                          // un carré de relief est dessiné là
+        if (terTiled(vWorld.xz) > 0.0) discard;                                          // un carré de relief est dessiné là
         vec2 p = vWorld.xz;
         float n = vnoise(p * .011) * .55 + vnoise(p * .07) * .3 + vnoise(p * .6) * .15;
         vec3 alb = meadow(p, n);
@@ -12388,14 +12528,15 @@ function forestDepth(t) {
   }
   return (t.fd = fd);
 }
+// VEG1.3 : bits 14 à 22, couvertures (t.veg, carrés proches ; terPackW)
 function terWrite(tex, slot, t, sh) {
-  const n = t.n, D = tex.image.data, o = slot * n * n * 4, fd = forestDepth(t);
-  for (let k = 0; k < n * n; k++) { D[o + 4 * k] = t.h[k]; D[o + 4 * k + 1] = t.nrm[2 * k]; D[o + 4 * k + 2] = t.nrm[2 * k + 1]; D[o + 4 * k + 3] = fd[k] * 4096 + t.cls[k] * 256 + t.land[k] * 16 + (sh ? sh[k] : 15); }
+  const n = t.n, D = tex.image.data, o = slot * n * n * 4, fd = forestDepth(t), vg = t.veg;
+  for (let k = 0; k < n * n; k++) { D[o + 4 * k] = t.h[k]; D[o + 4 * k + 1] = t.nrm[2 * k]; D[o + 4 * k + 2] = t.nrm[2 * k + 1]; D[o + 4 * k + 3] = terPackW(fd[k], t.cls[k], t.land[k], sh ? sh[k] : 15, vg ? vg[2 * k] : 0, vg ? vg[2 * k + 1] : 0); }
   tex.addLayerUpdate(slot); tex.needsUpdate = true;
 }
 function terWriteShadow(tex, slot, t, sh) {
-  const n = t.n, D = tex.image.data, o = slot * n * n * 4, fd = forestDepth(t);
-  for (let k = 0; k < n * n; k++) D[o + 4 * k + 3] = fd[k] * 4096 + t.cls[k] * 256 + t.land[k] * 16 + sh[k];
+  const n = t.n, D = tex.image.data, o = slot * n * n * 4, fd = forestDepth(t), vg = t.veg;
+  for (let k = 0; k < n * n; k++) D[o + 4 * k + 3] = terPackW(fd[k], t.cls[k], t.land[k], sh[k], vg ? vg[2 * k] : 0, vg ? vg[2 * k + 1] : 0);
   tex.addLayerUpdate(slot); tex.needsUpdate = true;
 }
 // grille instanciée de n × n sommets (position.xz : indices), plus une jupe (position.y = 1) sur le pourtour si skirt
@@ -12490,11 +12631,12 @@ const CROWN_GLSL = `uniform float uConif;
       return s == 2 && cr < uForestK;
     }`;
 // le fragment commun : r = point − caméra (précis loin de l'origine), vWorld pour les bruits ; uFar : la ville lointaine en tapis de lumières
-const TER_FRAG = (near) => COUNTRY_GLSL_HEAD + TER_GLSL_CLS + (near ? 'uniform vec2 uLandFade;\n' + GLSL.shoreGround + HS_GLSL : 'uniform vec3 uLot; uniform vec3 uRoad; uniform vec3 uLine; uniform vec3 uTail; uniform vec3 uHead; uniform float uCarOn;\n') + `
-    varying vec3 vN; varying vec4 vC1; varying vec4 vC2; varying vec3 vC3; varying vec3 vRel; varying vec2 vLand; varying float vCan; varying float vGy;
-    uniform float uForestK;
+const TER_FRAG = (near) => COUNTRY_GLSL_HEAD + TER_GLSL_CLS + (near ? 'uniform vec2 uLandFade; varying float vFade;\n' + GLSL.shoreGround + HS_GLSL : 'uniform vec3 uLot; uniform vec3 uRoad; uniform vec3 uLine; uniform vec3 uTail; uniform vec3 uHead; uniform float uCarOn;\n') + `
+    varying vec3 vN; varying vec4 vC1; varying vec4 vC2; varying vec3 vC3; varying vec3 vRel; varying vec2 vLand; varying float vCan; varying float vGy; varying vec2 vVeg;
+    uniform float uForestK; uniform vec4 uTreeLod; uniform vec4 uVeg; uniform vec4 uVegR;
     uniform vec4 uSilo[16]; uniform vec4 uWell[6]; uniform vec2 uWellT[6]; uniform float uTime; uniform float uWind; uniform vec2 uWindDir;
     ${CROWN_GLSL}
+    ${(near ? VEG_GLSL.isoCrowns : '') + VEG_GLSL.vegTint}
     ${TREE_GLSL}
     // les cimes de la canopée (FOR1.5) : celles des arbres de scatter, une par cellule de 6,5 m ; la plus haute des 9 cellules voisines du point p.
     // x : sa bosse (0 → 1), yz : l'écart au centre (rapporté au rayon), w : son tirage de couleur ; con : son essence ; fk : sa clé de facette
@@ -12519,7 +12661,7 @@ const TER_FRAG = (near) => COUNTRY_GLSL_HEAD + TER_GLSL_CLS + (near ? 'uniform v
         if (w.z > 0.0 && abs(dot(r, t)) < w.z && abs(r.x * -t.y + r.y * t.x) < w.w) discard; }
       float fogAmt = fogT(vRel);
       if (fogAmt > .992) { gl_FragColor = vec4(${near && HS ? 'hostHaze(vec3(0.0), vRel)' : 'uFog'}, ${near ? 'TER_A' : '1.0'}); return; }
-      ${near ? 'if (cityGround(vWorld.xz) > .5) discard;' : ''}
+      ${near ? `if (cityGround(vWorld.xz) > .5 || ${TER_DITH} >= vFade) discard;` : ''}
       vec2 p = vWorld.xz;
       float n = vnoise(p * .011) * .55 + vnoise(p * .07) * .3 + vnoise(p * .6) * .15;
       vec3 alb = terAlb(1.0, p, n) * vC1.x + terAlb(2.0, p, n) * (vC1.y + ${near ? 'vC2.z' : '0.0'}) + terAlb(3.0, p, n) * vC1.z + terAlb(4.0, p, n) * vC1.w
@@ -12532,9 +12674,27 @@ const TER_FRAG = (near) => COUNTRY_GLSL_HEAD + TER_GLSL_CLS + (near ? 'uniform v
       // les ondes du vent sur la steppe (TE-7, § 3.5) : des bandes claires qui courent sur l'herbe, plus vite et plus fort avec le vent
       if (vC1.x > 0.0) { float wv = sin(dot(p, uWindDir) * .06 - uTime * (.8 + .12 * uWind) + vnoise(p * .008) * 7.0);
         alb *= 1.0 + vC1.x * smoothstep(.2, 1.0, wv) * (.06 + .02 * min(uWind, 10.0)) * (1.0 - uSeason.w); }
+      ${near ? '' : `if (uVeg.x > .5 && vVeg.x > 0.0 && vC2.w < .5) {               // VEG1.4 : la teinte des arbres hors forêt, dans l'albédo
+        vec3 vw = vegTint(length(vRel.xz), 0.0, vVeg.x * min(uForestK, 1.0), uVeg);
+        alb = mix(alb, mix(treeLeaf(0.0, .5), treeLeaf(1.0, .5), smoothstep(uConif, uConif + 120.0, vGy)) * ${VEG.ao.toFixed(3)}, vw.y * vw.z);
+      }`}
+      if (uVeg.x > .5 && uVegR.w > .5 && vC2.w < .5) {                             // VEG1.5 : rochers et touffes, dans l'albédo, la part
+        float dr = length(vRel.xz);                                                  // que leurs instances perdent (1 − s²)
+        if (uVegR.z > .5 && vVeg.y > 0.0) {
+          float s = 1.0 - smoothstep(uVegR.x * ${(1 - treeFade.BAND).toFixed(3)}, uVegR.x, dr);
+          vec3 vw = vegTint(dr, s, vVeg.y * ${VEG.RMAX.toFixed(3)}, uVeg);
+          alb = mix(alb, vec3(.0975, .09, .082), (vw.x + vw.y) * vw.z);
+        }
+        if (vC1.x > 0.0) {
+          float s = uVegR.y > 0.0 ? 1.0 - smoothstep(uVegR.y * ${(1 - treeFade.BAND).toFixed(3)}, uVegR.y, dr) : 0.0;
+          vec3 vw = vegTint(dr, s, ${VEG.TUFT.toFixed(4)} * vC1.x, uVeg);
+          alb = mix(alb, mix(vec3(.132, .118, .052), vec3(.08, .11, .04), (1.0 - uSeason.z) * (1.0 - uSeason.y) * .6), (vw.x + vw.y) * vw.z);
+        }
+      }
       vec3 N = normalize(vN);
       vec3 col = ${near && HS ? 'hostLight(hsN(N), vWorld, alb, vLand.y) + hostEmis(vWorld)' : 'alb * vec3(.02, .025, .035) + alb * landLight(N, vLand.x, vLand.y) * uDay'};
-      if (vCan > .01) {                                                               // la canopée en cimes (même palette que les arbres)
+      ${near ? 'float vpx = max(max(fwidth(p.x), fwidth(p.y)), 1e-3);' : ''}
+      if (vCan > .01) {                                                             // la canopée en cimes (même palette que les arbres)
         // la lisière : là où la canopée tombe vers le sol (sa pente géométrique), les cimes sont vues de côté, un mur de feuillage
         vec3 gN = normalize(cross(dFdx(vRel), dFdy(vRel))); if (gN.y < 0.0) gN = -gN;
         float wall = 1.0 - smoothstep(.45, .8, gN.y);
@@ -12556,9 +12716,33 @@ const TER_FRAG = (near) => COUNTRY_GLSL_HEAD + TER_GLSL_CLS + (near ? 'uniform v
         vec3 ca = treeAlb(con > .5 ? 2.0 : 1.0, cr.w, fk, vec3(0.0));                // la couleur de l'arbre (landMat, impMat), sa facette ; la neige : plus bas
         vec3 Nc = normalize(mix(cn, N, lodk)); ao = mix(ao, .6, lodk);
         vec3 cc = ${near && HS ? 'hostLight(hsN(Nc), vWorld, ca, vLand.y) * ao' : 'ca * vec3(.02, .025, .035) + ca * landLight(Nc, vLand.x, vLand.y) * uDay * ao'};
+        // VEG1.4 : lisière lointaine à l'isoligne 0,5 du poids forêt (aire conservée) déplacée par un bruit, pas l'escalier de 67 m ⚑ ; au bord de l'eau, celle d'avant
         float cs = smoothstep(0.0, .3, vCan);
+        ${near ? '' : 'if (uVeg.x > .5) cs = max(smoothstep(.4, .6, vCan / max(uForestK, 1e-3) + (vnoise(p * .013) * .6 + vnoise(p * .037) * .4 - .5) * .7), cs * smoothstep(0.0, .25, vC2.w));'}
         col = mix(col, cc, cs); N = normalize(mix(N, Nc, cs));
-      }
+      }${near ? `
+      else if (uVeg.x > .5 && vVeg.x > 0.0 && vC2.w < .5) {                          // VEG1.3 : arbres isolés ; s : taille de l'instance
+        float dv = length(vRel.xz), s = 1.0 - smoothstep(uTreeLod.y - uTreeLod.z, uTreeLod.y, dv);
+        vec3 vw = vegTint(dv, s, vVeg.x * min(uForestK, 1.0), uVeg);
+        vec2 so = -uSunDir.xz / max(uSunDir.y, .15) * 7.0; so *= min(1.0, 2.5 / max(length(so), 1e-3));   // ombre courte ⚑
+        vec4 o; float con, sh, rr; vec2 fk;
+        if (vw.x > 0.0 && isoCrowns(p, so, uForestK, o, con, fk, sh, rr) > 0) { vw.y += vw.x; vw.x = 0.0; }   // inconnue : la teinte
+        if (vw.y > 0.0) {
+          vec3 ta = mix(treeLeaf(0.0, .5), treeLeaf(1.0, .5), smoothstep(uConif, uConif + 120.0, vGy)) * ${VEG.ao.toFixed(3)};
+          col = mix(col, ${HS ? 'hostLight(hsN(N), vWorld, ta, vLand.y)' : 'ta * vec3(.02, .025, .035) + ta * landLight(N, vLand.x, vLand.y) * uDay'}, vw.y * vw.z);
+        }
+        if (vw.x > 0.0) {                                                             // la cime peinte ; a : bord lissé au pixel
+          float a = o.x > 0.0 ? clamp((1.0 - length(o.yz)) * rr / vpx + .5, 0.0, 1.0) : 0.0;
+          col *= 1.0 - .45 * sh * (1.0 - a) * vw.x * smoothstep(0.0, .15, uSunDir.y) * vLand.y;
+          float graz = 1.0 - abs(normalize(vRel).y), k = (con > .5 ? 2.4 : 1.25) * mix(1.0, .3, graz * graz);
+          float lodk = smoothstep(.8, 3.5, vpx);
+          vec3 Nc = normalize(mix(normalize(vec3(-o.y * k, mix(.35, 1.0, o.x), -o.z * k)), N, lodk));
+          float ao = mix(mix(mix(.22, .6, graz * graz), 1.0, smoothstep(0.0, .45, o.x)), ${VEG.ao.toFixed(3)}, lodk);
+          vec3 ca = treeAlb(con > .5 ? 2.0 : 1.0, o.w, fk, vec3(0.0));
+          vec3 cc = ${HS ? 'hostLight(hsN(Nc), vWorld, ca, vLand.y) * ao' : 'ca * vec3(.02, .025, .035) + ca * landLight(Nc, vLand.x, vLand.y) * uDay * ao'};
+          col = mix(col, cc, a * vw.x); N = normalize(mix(N, Nc, a * vw.x));
+        }
+      }` : ''}
       col = mix(col, uSnowC * (.5 + .5 * uDay) * mix(1.0, .55 + .45 * vLand.y, vLand.x), uSnow * .85 * smoothstep(.55, .85, N.y));
       ${near ? '' : `// le sol de la ville au-delà du plan farGround (80 km) : celui de la passe proche, simplifié — îlots et chaussées du masque des îlots, bordures,
       // de nuit les feux des voitures en moyenne sur les chaussées (plus sur les avenues), de jour bitume et trottoirs au soleil ; même brume
@@ -12624,9 +12808,9 @@ const CANOPY_R = { value: new THREE.Vector2(110, 280) };   // l'ouverture de la 
    d'enfoncement avant r1 ; rock, tuft : rayons des rochers et touffes ; cap0, cap1 : plafonds LOD0, imposteurs ; views, px, depth : atlas
    (FOR1.6). TQ : la ligne choisie (host.landscape.trees : 'haute' | 'moyenne' | 'basse', ou un nombre : ≥ 1 haute, < 1 moyenne ; sinon haute). */
 const TREE_LOD = {
-  haute: { r0: 150, r1: 1000, b1: 120, rock: 600, tuft: 120, cap0: 1500, cap1: 40000, views: 8, px: 128, depth: true },
-  moyenne: { r0: 80, r1: 600, b1: 80, rock: 330, tuft: 80, cap0: 500, cap1: 16000, views: 8, px: 64, depth: true },
-  basse: { r0: 40, r1: 300, b1: 50, rock: 200, tuft: 0, cap0: 150, cap1: 5000, views: 4, px: 64, depth: false },
+  haute: { r0: 150, r1: 1000, b1: 120, rock: 600, tuft: 120, cap0: 1500, cap1: 40000, views: 8, px: 128, depth: true, veg: { tab: 1600, x: 300 } },
+  moyenne: { r0: 80, r1: 600, b1: 80, rock: 330, tuft: 80, cap0: 500, cap1: 16000, views: 8, px: 64, depth: true, veg: { tab: 1600, x: 300 } },
+  basse: { r0: 40, r1: 300, b1: 50, rock: 200, tuft: 0, cap0: 150, cap1: 5000, views: 4, px: 64, depth: false, veg: { tab: 1600, x: 300 } },
 };
 const TQ = (() => {
   const v = LANDSCAPE ? LANDSCAPE.trees : undefined;
@@ -12641,6 +12825,16 @@ const uTreeLod = { value: new THREE.Vector4(TREE_IMP ? TQ.r0 : 0, TQ.r1, TQ.b1, 
 // FOREST.live) et sous ?treefade=0 ou host.forest.birthFade = false (city.forest.birthFade, modifiable : tests)
 const FOREST = { birthFade: !(host.forest && host.forest.birthFade === false) && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('treefade') === '0'), live: false };
 const treeBirth = () => FOREST.birthFade && FOREST.live ? U.uTime.value : -1e9;
+/* VEG1.3, VEG1.4 : les arbres isolés au-delà de leurs instances (territoire.mjs VEG) : couverture des carrés proches (city.veg : coverMs,
+   coverAvg, tiles, coverSlow : au-delà de 0,4 ms) et grossiers (expectMs, expectAvg sur mid moyens, expectSlow : au-delà de 0,6 ms ;
+   coarse), cimes peintes, teinte (arbres, rochers, touffes) ; TQ.veg ⚑. ?veg=0 ou host.veg = false : l'image d'avant. veg.set({ K }) : à chaud. uVeg = (marche, K, tab, x) */
+const VEG_ST = (() => {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null, on = host.veg !== false && !(q && q.get('veg') === '0');
+  return { on, K: VEG.K, coverMs: 0, coverAvg: 0, coverSlow: 0, tiles: 0, expectMs: 0, expectAvg: 0, expectSlow: 0, coarse: 0, mid: 0 };
+})();
+const VEG_U = { uVeg: { value: new THREE.Vector4(VEG_ST.on ? 1 : 0, VEG_ST.K, TQ.veg.tab, TQ.veg.x) },
+  uVegR: { value: new THREE.Vector4(TQ.rock, TQ.tuft, TERF.rocks ? 1 : 0, 1) } };                  // VEG1.5 : portées des rochers, des touffes ; terrain.rocks ; marche
+VEG_ST.set = o => { if (o.K > 0) VEG_U.uVeg.value.y = VEG_ST.K = o.K; if (o.low !== undefined) VEG_U.uVegR.value.w = o.low ? 1 : 0; return VEG_ST; };   // low : rochers et touffes
 // GLSL : la naissance (0 à 1) ; b < −1e8 : née depuis toujours (smoothstep(−1e9, −1e9 + 0,6) serait indéfini en float)
 const BIRTH_GLSL = `float treeBorn(float b){ if (b < -1e8 || uTreeLod.w <= 0.0) return 1.0; float g = clamp((uTime - b) / uTreeLod.w, 0.0, 1.0); return g * g * (3.0 - 2.0 * g); }`;
 // SPEC-023 L4 : fondu du terrain proche vers les anneaux de l'hôte (m, profondeur ; mode paysage), sans effet dans l'app
@@ -12649,26 +12843,27 @@ const LAND_SEA = { value: LANDSCAPE && typeof LANDSCAPE.sea === 'number' ? LANDS
 // lot EAU1 : la carte de rivage (double tampon, voir updateSea) ; lue par la mer et par le sol proche (sol mouillé, dentelle)
 const shoreTex = () => { const t = new THREE.DataTexture(new Uint8Array(512 * 512 * 4), 512, 512); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
 const SHORE_U = { uShore: { value: shoreTex() }, uShoreBox: { value: new THREE.Vector4() }, uSeaY: { value: -1e7 }, uWShore: { value: new THREE.Vector4() } };
-const terUniforms = tex => ({ ...SHORE_U, ...HS_U, uLandFade: LAND_FADE, uLandSea: LAND_SEA, ...SILO_U, uForestK: FOREST_K, uCanR: CANOPY_R, uTreeLod, ...CROWN_U, uTime: U.uTime, uWind: U.uWind, uWindDir: { value: new THREE.Vector2(1, 0) }, uTer: { value: tex }, uTerRef: U.uTerRef, uFogDensity: U.uFogDensity, uFogOut: U.uFogOut, uFog: U.uFog, uSnow: U.uSnow, uSnowC: U.uSnowC, uSeason: U.uSeason, uRho: U.uRho, uHb: U.uHb, ...DAY_U(), ...MASK_U });
+const terUniforms = tex => ({ ...SHORE_U, ...HS_U, uLandFade: LAND_FADE, uLandSea: LAND_SEA, ...SILO_U, uForestK: FOREST_K, uCanR: CANOPY_R, uTreeLod, ...CROWN_U, ...VEG_U, uTime: U.uTime, uWind: U.uWind, uWindDir: { value: new THREE.Vector2(1, 0) }, uTer: { value: tex }, uTerRef: U.uTerRef, uFogDensity: U.uFogDensity, uFogOut: U.uFogOut, uFog: U.uFog, uSnow: U.uSnow, uSnowC: U.uSnowC, uSeason: U.uSeason, uRho: U.uRho, uHb: U.uHb, ...DAY_U(), ...MASK_U });
 // sommet commun : aT = (x0 − réf.x, z0 − réf.z, couche, pas) ; position = (a, jupe, b)
 // canopy : la canopée (lot TE-4, § 5.2, refaite le 08/11) — la forêt relevée, et dessinée en cimes (TER_FRAG) : dans les carrés proches,
 // elle monte de 110 à 280 m de la caméra, un peu sous les cimes des arbres instanciés qui en sortent (10,5 à 15,5 m), puis à leur
 // hauteur sur [r1 − b1, r1] (FOR1.3 : uTreeLod, la bande où ils s'enfoncent) ; les carrés lointains l'ont partout ;
 // aB : la naissance du carré, la canopée monte avec ses arbres. FOR1.5 : sa hauteur, la moyenne des tailles des arbres des 4 cellules autour
 // du sommet × leur couverture (table des cimes, jumeau au-delà) ; les carrés lointains, son espérance (0,81 × taille moyenne)
-const TER_VERT = (step, near) => `uniform highp sampler2DArray uTer; uniform vec3 uTerRef; uniform float uForestK; uniform vec2 uCanR; uniform vec4 uTreeLod; uniform float uTime; attribute vec4 aT;${near ? ' attribute float aB;' : ''}
-    varying vec3 vWorld; varying vec3 vView; varying vec3 vN; varying vec4 vC1; varying vec4 vC2; varying vec3 vC3; varying vec3 vRel; varying vec2 vLand; varying float vCan; varying float vGy;
+const TER_VERT = (step, near) => `uniform highp sampler2DArray uTer; uniform vec3 uTerRef; uniform float uForestK; uniform vec2 uCanR; uniform vec4 uTreeLod; uniform float uTime; attribute vec4 aT;${near ? ' attribute float aB; varying float vFade;' : ''}
+    varying vec3 vWorld; varying vec3 vView; varying vec3 vN; varying vec4 vC1; varying vec4 vC2; varying vec3 vC3; varying vec3 vRel; varying vec2 vLand; varying float vCan; varying float vGy; varying vec2 vVeg;
     ${VNOISE_GLSL}
+    ${VEG_GLSL.unpack}
     ${CROWN_GLSL}
     ${TER_GLSL_CLS.replace(/vec3 terAlb[\s\S]*?\n  }\n/, '')}
     ${BIRTH_GLSL}
-    void main(){
+    void main(){${near ? ' vFade = aT.w;' : ''}
       vec4 t = texelFetch(uTer, ivec3(int(position.x + .5), int(position.z + .5), int(aT.z + .5)), 0);
       float st = ${step};
       vec3 rel = vec3(aT.x + position.x * st, t.x - .04 - position.y * st * 1.5, aT.y + position.z * st) - vec3(cameraPosition.x - uTerRef.x, cameraPosition.y, cameraPosition.z - uTerRef.z);
       vN = vec3(t.y, sqrt(max(0.0, 1.0 - t.y * t.y - t.z * t.z)), t.z);
-      float fdp = floor(t.w / 4096.0 + .001), w = t.w - fdp * 4096.0, c = floor(w / 256.0 + .001), r = w - c * 256.0, lq = floor(r / 16.0 + .001);
-      terCls(c, vC1, vC2, vC3); vLand = vec2(lq / 15.0, (r - lq * 16.0) / 15.0);
+      float fdp, c, lq, shq; terUnpackW(t.w, fdp, c, lq, shq, vVeg);
+      terCls(c, vC1, vC2, vC3); vLand = vec2(lq / 15.0, shq / 15.0);
       vC1.y += vC1.z * (1.0 - uForestK); vC1.z *= uForestK;                       // moins de forêt : de la prairie à sa place
       vCan = 0.0; vGy = t.x;
       if (vC1.z > 0.0 && position.y < .5) {                                           // la canopée : sous les cimes des arbres instanciés de près,
@@ -12695,13 +12890,17 @@ const terMesh = new THREE.Mesh(terGeo, terMat);
 terMesh.frustumCulled = false; terMesh.layers.set(1); terMesh.visible = false;
 scene.add(terMesh);
 
-/* La tranche lointaine (§ 8.1, décision Q7) : une caméra jumelle de 2 à 60 km dessine, avant la scène, le ciel et les carrés grossiers ;
+/* La tranche lointaine (§ 8.1, décision Q7) : une caméra jumelle de 1,2 à 60 km (FAR_CAM_NEAR, EAU2) dessine, avant la scène, le ciel et les carrés grossiers ;
    puis on efface la profondeur et la caméra de la ville dessine tout le reste, ciel compris retiré. Carrés grossiers de 25 × 25 sommets,
    avec une jupe : moyens de 1,6 km (pas de 67 m) dans le bloc de 3 × 3 carrés lointains autour de la caméra, lointains de 6,4 km (pas
    de 267 m) jusqu'à 40 km. Un carré lointain du bloc n'est plus dessiné quand ses seize carrés moyens le sont. */
 const CN = 25, C_MID = 1600, C_FAR = 6400, C_FAR_R = 40000, C_SLOTS = 320, FAR_NEAR = 2000, FAR_FAR = 60000;
+// EAU2 : FAR_NEAR est la profondeur de vue où la passe proche cesse de dessiner le sol et l'eau (uFarR). La caméra lointaine commence
+// plus près : sur les côtés d'un écran large, un point à plus de TER_NEAR (distance) peut être à moins de FAR_NEAR (profondeur), et
+// n'était dessiné par personne (lames blanches). Les deux tranches se recouvrent ; la proche, dessinée ensuite, l'emporte.
+const FAR_CAM_NEAR = 1200;
 const farScene = new THREE.Scene();
-const farCam = new THREE.PerspectiveCamera(56, 1, FAR_NEAR, FAR_FAR);
+const farCam = new THREE.PerspectiveCamera(56, 1, FAR_CAM_NEAR, FAR_FAR);
 const skyFar = new THREE.Mesh(sky.geometry, sky.material);
 skyFar.renderOrder = -1; skyFar.frustumCulled = false; farScene.add(skyFar);
 const coarseTex = terLayers(CN, C_SLOTS);
@@ -12793,7 +12992,7 @@ function renderWorld(r, o = {}) {
   const under = !!o.under, ac = r.autoClear, sv = sky.visible;
   if (under) { r.autoClear = false; sky.visible = false; r.clearDepth(); }
   if (!farOn()) { r.render(scene, camera); sky.visible = sv; r.autoClear = ac; return; }
-  farCam.copy(camera, false); farCam.near = FAR_NEAR; farCam.far = FAR_FAR; farCam.updateProjectionMatrix(); farCam.updateMatrixWorld();
+  farCam.copy(camera, false); farCam.near = FAR_CAM_NEAR; farCam.far = FAR_FAR; farCam.updateProjectionMatrix(); farCam.updateMatrixWorld();
   skyFar.position.copy(camera.position); skyFar.visible = !under;
   farGround.position.set(camera.position.x, 0, camera.position.z); farGround.visible = farcMesh.visible;
   r.render(farScene, farCam);
@@ -12805,14 +13004,14 @@ function renderWorld(r, o = {}) {
 }
 
 // l'état : carrés proches chargés (clé → { t, slot, box }), carrés vides (dans la ville), file ; carrés grossiers (clé → { t, slot, box, lvl })
-const TERS = { tiles: new Map(), empty: new Set(), free: [], want: [], clock: 1, tiledKey: '', built: 0, ms: 0, drawn: 0, avg: 2,
+const TERS = { tiles: new Map(), empty: new Set(), free: [], want: [], clock: 1, built: 0, ms: 0, drawn: 0, avg: 2,
   coarse: new Map(), cfree: [], cwant: [], block: '', cdrawn: 0, cavg: 3 };
 // arbres et rochers autour de la caméra (voir gatherLand)
 const LAND = { at: new THREE.Vector2(1e9, 1e9), built: -1, n: [0, 0, 0, 0], ms: 0, iat: new THREE.Vector2(1e9, 1e9), ibuilt: -1, imp: 0, sunk: 0, ims: 0, igathers: 0 };
 // la grille des ombres cuites (voir updateShadows)
 const SHG = { n: 400, step: 200, x0: 0, z0: 0, H: new Float32Array(400 * 400), row: 400, max: 0, ready: false, gen: 0, sun: '', key: '' };
 function terrainReset() {
-  TERS.tiles.clear(); TERS.empty.clear(); TERS.want = []; TERS.clock = 1; TERS.tiledKey = '';
+  TERS.tiles.clear(); TERS.empty.clear(); TERS.want = []; TERS.clock = 1;
   TERS.free = []; for (let k = TER_SLOTS - 1; k >= 0; k--) TERS.free.push(k);
   TERS.coarse.clear(); TERS.cwant = []; TERS.block = ''; SHG.rel = null;
   TERS.cfree = []; for (let k = C_SLOTS - 1; k >= 0; k--) TERS.cfree.push(k);
@@ -12829,6 +13028,10 @@ function terrainLoad(cx, cz) {
   if (!t) { TERS.empty.add(key); return false; }
   const slot = TERS.free.pop();
   if (slot === undefined) return false;
+  if (VEG_ST.on && !t.veg) {                                           // VEG1.3 : couverture exacte des arbres hors forêt
+    const c0 = performance.now(); t.veg = vegCover(t); const ms = performance.now() - c0;
+    VEG_ST.coverMs = Math.max(VEG_ST.coverMs, ms); VEG_ST.coverAvg += (ms - VEG_ST.coverAvg) * (VEG_ST.tiles ? .1 : 1); VEG_ST.tiles++; if (ms > .4) VEG_ST.coverSlow++;
+  }
   terWrite(terTex, slot, t);
   const e = { t, slot, sh: null, gen: -1, tex: terTex, birth: treeBirth(), crown: false, box: new THREE.Box3(new THREE.Vector3(t.x0, t.hMin - 1, t.z0), new THREE.Vector3(t.x0 + RELIEF.TILE, t.hMax + 1, t.z0 + RELIEF.TILE)) };
   TERS.tiles.set(key, e);
@@ -12841,6 +13044,11 @@ function coarseLoad(w) {
   const slot = TERS.cfree.pop();
   if (slot === undefined) return false;
   const S = w.lvl ? C_FAR : C_MID, t = REL.coarseTile(w.cx * S, w.cz * S, S, CN, true);
+  if (VEG_ST.on && !REL.flat) {                                        // VEG1.4 : couverture attendue des arbres hors forêt
+    const c0 = performance.now(); t.veg = vegExpect(REL, t.x0, t.z0, t.step, t.n, t.cls, t.nrm, w.lvl, t.h); const ms = performance.now() - c0;
+    if (!w.lvl) { VEG_ST.expectMs = Math.max(VEG_ST.expectMs, ms); VEG_ST.expectAvg += (ms - VEG_ST.expectAvg) / ++VEG_ST.mid; if (ms > .6) VEG_ST.expectSlow++; }
+    VEG_ST.coarse++;
+  }
   terWrite(coarseTex, slot, t);
   const sk = t.step * 1.5;
   TERS.coarse.set(w.key, { t, slot, sh: null, gen: -1, tex: coarseTex, lvl: w.lvl, cx: w.cx, cz: w.cz, box: new THREE.Box3(new THREE.Vector3(t.x0, t.hMin - sk, t.z0), new THREE.Vector3(t.x0 + S, t.hMax + 1, t.z0 + S)) });
@@ -12931,6 +13139,7 @@ function updateShadows(cam, t0, budget) {
    laisse voir le fond, liseré d'écume qui clapote au bord. Reflet du ciel (Fresnel), soleil, glace grise l'hiver.
    Lot EAU1 : phases intégrées sur le CPU (src/eau.mjs), directions et longueurs d'onde fixes, motif relatif à l'ancre uWA. */
 const WAT_R = 12000;
+const WAT_VD = 100;   // tirage vers la caméra d'un sommet dont les berges ne sont pas sondées (m ; le test de la crête le lit dans WAT.vd)
 const EAU_Q = (() => {   // qualité de l'eau : 0 haute, 1 moyenne, 2 basse
   const v = host.water?.quality ?? (LANDSCAPE ? LANDSCAPE.water?.quality ?? LANDSCAPE.trees : undefined) ?? pr;
   if (typeof v === 'number') return v >= 1 ? 0 : v >= .85 ? 1 : 2;
@@ -12946,16 +13155,32 @@ const EAUU = { uWRip: { value: eauTex }, uWA: { value: new THREE.Vector2() }, uW
   uWDebug: { value: 0 } };                                           // tests : 1 sort la pente des rides, 2 l'amplitude des lacs
 const watMatFor = (far) => new SMat({
   side: THREE.DoubleSide,
-  uniforms: { ...(far ? {} : HS_U), ...EAUU, uFog: U.uFog, uRho: U.uRho, uHb: U.uHb, uSeason: U.uSeason, uSnow: U.uSnow, uSnowC: U.uSnowC, uFarR: far ? { value: 1e9 } : U.uFarR, ...DAY_U() },
-  vertexShader: `attribute vec3 aFlow; attribute vec4 aS; attribute vec4 aW; uniform vec2 uWA; varying vec3 vWorld; varying vec3 vView; varying vec3 vFlow; varying vec4 vS; varying vec4 vW; varying vec2 vRel; varying vec2 vLk;
-    void main(){ vLk = position.xz - aW.xy; vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; vFlow = aFlow; vS = aS; vW = aW; vRel = position.xz + (modelMatrix[3].xz - uWA); vec4 mv = viewMatrix * w; vView = mv.xyz; gl_Position = projectionMatrix * mv; }`,
-  fragmentShader: `uniform vec3 uFog; uniform vec4 uSeason; uniform float uSnow; uniform vec3 uSnowC; uniform float uFarR;
+  uniforms: { ...(far ? {} : HS_U), ...EAUU, uFog: U.uFog, uRho: U.uRho, uHb: U.uHb, uSeason: U.uSeason, uSnow: U.uSnow, uSnowC: U.uSnowC, ...TILED_U, uFarR: far ? { value: 1e9 } : U.uFarR, uTreeLod, uForestK: FOREST_K, uConif: CROWN_U.uConif, uCloud: U.uCloud, ...VEG_U, ...DAY_U() },
+  // EAU2.5 : au-delà de 1 km (les arbres sont partis), le ruban d'une rivière reste lisible : largeur minimale de 3 px à l'écran, tiré vers la caméra
+  // (le sol grossier ne le coupe plus : il est supposé dépasser l'eau de 160 m au plus, d'où un tirage de 160 m / sinus de l'angle de vue, 6 % de la distance au plus) ; hors de l'eau, un liseré de ripisylve net (kf : 0 près, 1 au-delà de uTreeLod.y)
+  // EAU2.8 : le jour, traits plus fins et plus clairs (la nuit, inchangée) ; au loin, les méandres se resserrent sur leur arc (aM : des dents de scie à
+  // quelques pixels) ; la teinte et le liseré cèdent à la brume et au mauvais temps ; pas de tirage quand le rayon de vue monte
+  vertexShader: `attribute vec3 aFlow; attribute vec4 aS; attribute vec4 aW; attribute vec2 aM; uniform vec2 uWA; uniform vec4 uTreeLod; uniform float uDay; varying vec3 vWorld; varying vec3 vView; varying vec3 vFlow; varying vec4 vS; varying vec4 vW; varying vec2 vRel; varying vec2 vLk;
+    void main(){ vLk = position.xz - aW.xy; vec4 w = modelMatrix * vec4(position, 1.0); vec4 s = aS; vec3 pw = w.xyz;
+      if (s.z > 0.0) {
+        w.xz += aM * (.75 * smoothstep(1100.0, 2400.0, length(w.xz - cameraPosition.xz)));
+        float dh = length(w.xz - cameraPosition.xz), kf = smoothstep(uTreeLod.y - 120.0, uTreeLod.y, dh), hw2 = max(s.z, dh * mix(.003, .0022, uDay)), f = max(mix(6.0, 4.0, uDay), dh * mix(.0068, .0032, uDay));
+        float lam = mix(max(1.0, hw2 / s.z), (hw2 + f) / (1.4 * s.z + 7.0), kf);
+        w.xz += vec2(-aFlow.y, aFlow.x) * (lam - 1.0) * s.y; s.y *= lam; s.z = hw2;
+        vec3 rd = w.xyz - cameraPosition; float L = length(rd), sn = max(-rd.y / max(L, 1.0), .02);
+        float vd = s.w < 0.0 ? ${WAT_VD}.0 : s.w;                                                // EAU2.6 : de combien le sol grossier voisin dépasse ce point du lit (mesuré sur le CPU) : le tirage n'y bat que cette hauteur, pas une crête plus basse devant
+        pw = cameraPosition + rd * (1.0 - min(min(vd * smoothstep(600.0, 1500.0, dh) / sn, .06 * L), 220.0) * smoothstep(0.0, .02, -rd.y / max(L, 1.0)) / max(L, 1.0));   // jamais plus que le relief voisin sondé (220 m)
+      }
+      vWorld = w.xyz; vFlow = aFlow; vS = s; vW = aW; vRel = position.xz + (modelMatrix[3].xz - uWA); vec4 mv = viewMatrix * w; vView = mv.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(pw, 1.0); }`,
+  fragmentShader: `uniform vec3 uFog; uniform vec4 uSeason; uniform float uSnow; uniform vec3 uSnowC; uniform vec4 uTreeLod; uniform vec4 uVeg; uniform float uForestK; uniform float uConif; uniform float uCloud;
+    ${TILED_GLSL}
+    ${TREE_LEAF_GLSL}
     varying vec3 vWorld; varying vec3 vView; varying vec3 vFlow; varying vec4 vS; varying vec4 vW; varying vec2 vRel; varying vec2 vLk;
     ${far ? '' : HS_GLSL}${FOGT_GLSL}
     ${DAY_GLSL}
     ${GLSL.uniforms}${GLSL.ripples}${GLSL.river}${GLSL.lake}${GLSL.caps}
     void main(){
-      if (-vView.z > uFarR) discard;
+      if (-vView.z > uFarR && ${TER_DITH} >= terTiled(vWorld.xz) * 2.008 - 1.008) discard;   // EAU2.5, VEG1.12 : sans carré proche, rien ne la découpe
       vec2 q = vWorld.xz, r = vRel;
       float L = length(vView), lod = clamp(L / 900.0, 0.0, 1.0);                         // au loin, les petites rides s'effacent
       float wk = clamp(uWWt.z / 14.0, 0.0, 1.0), Q = uWMode.x;
@@ -12983,8 +13208,10 @@ const watMatFor = (far) => new SMat({
         float o = vS.y / vS.z;
         vec3 rv = eauRiver(vS.xy, normalize(vFlow.xy + vec2(1e-5)), o, vFlow.z, vW, lod, Q);
         nw = nw * .6 + rv.xy;
-        shore = smoothstep(.55, 1.1, abs(o));                                            // 1 au bord du lit
+        shore = smoothstep(.55, 1.1, abs(o)) * (1.0 - smoothstep(uTreeLod.y - 120.0, uTreeLod.y, length(vWorld.xz - cameraPosition.xz)));   // 1 au bord du lit ; au loin, de l'eau jusqu'au liseré (EAU2.5)
         foam = rv.z;                                                                     // flocons, traînées, rapides
+        float kw = smoothstep(uTreeLod.y - 120.0, uTreeLod.y, length(vWorld.xz - cameraPosition.xz));
+        nw *= 1.0 - .85 * kw; foam *= 1.0 - kw;                                          // EAU2.6 : sur un ruban de quelques pixels, ni rides ni flocons : de l'eau continue
       } else {
         float dep = vS.w;                                                                // profondeur sous ce point du lac
         shore = 1.0 - smoothstep(.15, 2.5, dep);
@@ -13009,47 +13236,91 @@ const watMatFor = (far) => new SMat({
       col = mix(col, vec3(.45, .48, .5) * lit * uDay + vec3(.015, .02, .025), clamp(foam, 0.0, 1.0) * .7);
       float ice = smoothstep(.55, .85, uSeason.w) * max(uSnow, .5);                   // l'hiver : glace grise, neige dessus
       col = mix(col, mix(vec3(.3, .33, .36) * (uSkyAmb + uSunCol * max(uSunDir.y, 0.0)) * uDay + vec3(.01, .012, .015), uSnowC * .8, uSnow * .6), ice);
-      gl_FragColor = vec4(${HS && !far ? 'hostHaze(col, vWorld - cameraPosition)' : 'mix(col, uFog, fogT(vWorld - cameraPosition))'}, 1.0);
+      vec3 outc = ${HS && !far ? 'hostHaze(col, vWorld - cameraPosition)' : 'mix(col, uFog, fogT(vWorld - cameraPosition))'};
+      if (river) {                                                                       // EAU2.5 : le liseré de ripisylve (couleur et couverture de VEG)
+        float dh = length(vWorld.xz - cameraPosition.xz), kf = smoothstep(uTreeLod.y - 120.0, uTreeLod.y, dh), ao = abs(vS.y / vS.z), aa = fwidth(ao);
+        // EAU2.6 : l'eau lointaine reste de la teinte de l'eau (la brume de l'hôte et le reflet du ciel la grisaient) et lisible la nuit (reflet
+        // des lumières de la ville : un fond bleu-vert qui ne dépend que de la nuit) ; le liseré est posé APRÈS la brume (un quart de brume seulement)
+        // la part de brume (celle de l'hôte : ce qu'elle retire entre un blanc et un noir) et le ciel chargé font céder la teinte et le liseré
+        vec3 rel = vWorld - cameraPosition;
+        float fogA = ${HS && !far ? '1.0 - clamp(hostHaze(vec3(1.0), rel).g - hostHaze(vec3(0.0), rel).g, 0.0, 1.0)' : 'fogT(rel)'};
+        float vis = (1.0 - smoothstep(.1, .7, fogA)) * (1.0 - .75 * smoothstep(.3, .95, uCloud));
+        vec3 wt = mix(vec3(.012, .1, .24), vec3(.035, .17, .32), uDay) * (.25 + .75 * uDay) * (.4 + .6 * min(1.0, (uSunCol.r + uSunCol.g + uSunCol.b) * max(uSunDir.y, 0.0) + .6)) + vec3(.012, .026, .04) * (1.0 - uDay);
+        outc = mix(outc, wt, kf * mix(.75, .65, uDay) * vis * (1.0 - clamp(foam, 0.0, 1.0)) * (1.0 - ice));
+        float inF = smoothstep(1.0 - aa, 1.0 + aa, ao) * kf;
+        if (inF > 0.0) {
+          if (uVeg.x < .5 || uForestK < .03) { if (kf > .5) discard; }                        // EAU2.6 : la ripisylve longe l'eau même où la forêt est rare (vegTint.z < .3 l'ôtait à la descente du jeu)
+          else {
+            vec3 ta = mix(treeLeaf(0.0, .5), treeLeaf(1.0, .5), smoothstep(uConif, uConif + 120.0, vWorld.y)) * ${VEG.ao.toFixed(3)};
+            vec3 tc = (ta * vec3(.02, .025, .035) + ta * lit * uDay) * mix(.65, .95, uDay);    // EAU2.6 : plus sombre que la prairie voilée (EAU2.8 : moins le jour)
+            tc = mix(tc, uSnowC * (.5 + .5 * uDay), uSnow * .85);
+            vec3 hz = ${HS && !far ? 'hostHaze(tc, rel)' : 'mix(tc, uFog, fogA)'};             // par temps bouché, la brume du sol voisin ; sinon un quart
+            outc = mix(outc, mix(hz, mix(tc, uFog, .25 * fogA), vis), inF);
+          }
+        }
+      }
+      gl_FragColor = vec4(outc, 1.0);
     }`,
 });
 const watMat = watMatFor(false), watMatFar = watMatFor(true);
-const WAT = { at: new THREE.Vector2(1e12, 0), rel: null, rivers: 0, lakes: 0, chains: 0, ms: 0, ribbons: [] };   // ribbons : [1er sommet, sections]
+const WAT = { at: new THREE.Vector2(1e12, 0), rel: null, rivers: 0, lakes: 0, chains: 0, ms: 0, ribbons: [], vd: WAT_VD };   // ribbons : [1er sommet, sections]
 const watNear = new THREE.Mesh(new THREE.BufferGeometry(), watMat), watFar = new THREE.Mesh(watNear.geometry, watMatFar);
 watNear.frustumCulled = watFar.frustumCulled = false; watNear.layers.set(1); scene.add(watNear); farScene.add(watFar);
+// EAU2.6 : gardé d'une reconstruction à l'autre (les mêmes nœuds reviennent à chaque saut de 2 km) ; vidé quand le relief change
+const BANKS = { rel: null, map: new Map() };
+function bankRise(x, z, y, nx, nz) {
+  if (BANKS.rel !== REL || BANKS.map.size > 20000) { BANKS.rel = REL; BANKS.map.clear(); }
+  const key = Math.round(x) + ',' + Math.round(z);
+  let v = BANKS.map.get(key);
+  if (v === undefined) BANKS.map.set(key, v = Math.min(160, Math.max(0, REL.heightMacro(x + nx * 200, z + nz * 200) - y, REL.heightMacro(x - nx * 200, z - nz * 200) - y) + 6));
+  return v;
+}
 function buildWaters(cam) {
-  const t0 = performance.now(), W = REL.waters(cam.x, cam.z, WAT_R), pos = [], flow = [], sa = [], wa = [], idx = [], ribbons = [];
+  const t0 = performance.now(), W = REL.waters(cam.x, cam.z, WAT_R), pos = [], flow = [], sa = [], wa = [], ma = [], idx = [], ribbons = [];
   const ox = Math.round(cam.x / 100) * 100, oz = Math.round(cam.z / 100) * 100;     // origine locale (précision loin de l'origine)
   // aW : rivière (κ·hw signé, poids de confluent, 0, pente) ; lac (centre − origine, rayon, −1 − h ; h : tirage propre au lac)
-  let w0 = 0, w1 = 0, w2 = 0, w3 = 0;
-  const V = (x, y, z, fx, fz, sp, s, o, hw, dep) => { pos.push(x - ox, y, z - oz); flow.push(fx, fz, sp); sa.push(s, o, hw, dep); wa.push(w0, w1, w2, w3); return pos.length / 3 - 1; };
+  let w0 = 0, w1 = 0, w2 = 0, w3 = 0, m0 = 0, m1 = 0;   // aM : vers l'arc sans méandres
+  const V = (x, y, z, fx, fz, sp, s, o, hw, dep) => { pos.push(x - ox, y, z - oz); flow.push(fx, fz, sp); sa.push(s, o, hw, dep); wa.push(w0, w1, w2, w3); ma.push(m0, m1); return pos.length / 3 - 1; };
   const riverW = (A, k, hw) => { w0 = Math.max(-1, Math.min(1, A[k * 3] * hw)); w1 = A[k * 3 + 2]; w2 = 0; w3 = A[k * 3 + 1]; };
+  // VEG1.14 : sous l'eau d'un lac (le relief affiché y est sous son niveau), le ruban passe sous la nappe et n'est pas tiré vers la
+  // caméra, sinon il se trace par-dessus le lac (les rivières finissent au nœud de la cuvette, au milieu du lac)
+  const drowned = (x, z) => { for (const L of W.lakes) if (Math.hypot(x - L.x, z - L.z) < L.r && REL.heightMacro(x, z) < L.level - .1) return L.level - 1.5; return null; };
   // un bout arrondi : un éventail autour de (x, z), du côté (dx, dz)
-  const cap = (x, y, z, dx, dz, hr, fx, fz, sp, s, hw) => {
-    const c = V(x, y, z, fx, fz, sp, s, 0, hw, -1), K = 8, a0 = Math.atan2(dz, dx) - Math.PI / 2;
+  const cap = (x, y, z, dx, dz, hr, fx, fz, sp, s, hw, cs = 1) => {
+    const under = drowned(x, z), vd = under === null ? -1 : 0;
+    if (under !== null) y = Math.min(y, under);
+    const c = V(x, y, z, fx, fz, sp, s, 0, hw, vd), K = 8, a0 = Math.atan2(dz, dx) - Math.PI / 2;
     let prev = -1;
-    for (let k = 0; k <= K; k++) { const a = a0 + k / K * Math.PI, i = V(x + Math.cos(a) * hr, y, z + Math.sin(a) * hr, fx, fz, sp, s + (Math.cos(a) * dx + Math.sin(a) * dz) * hr, (Math.cos(a) * -dz + Math.sin(a) * dx) * hr, hw, -1);
+    for (let k = 0; k <= K; k++) { const a = a0 + k / K * Math.PI, i = V(x + Math.cos(a) * hr, y, z + Math.sin(a) * hr, fx, fz, sp, s + (Math.cos(a) * dx + Math.sin(a) * dz) * hr, (Math.cos(a) * -dz + Math.sin(a) * dx) * hr * cs, hw, vd);
       if (prev >= 0) idx.push(c, prev, i); prev = i; }
   };
   for (const C of W.chains) {
     const P = C.pts, n = P.length / 5; if (n < 2) continue;
     const b0 = pos.length / 3; let s = 0;
     ribbons.push([b0, n]);
+    let vd = -1;
     for (let k = 0; k < n; k++) {
       const a = Math.max(0, k - 1) * 5, b = Math.min(n - 1, k + 1) * 5, dx = P[b] - P[a], dz = P[b + 1] - P[a + 1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
       if (k) s += Math.hypot(P[k * 5] - P[k * 5 - 5], P[k * 5 + 1] - P[k * 5 - 4]);
       const x = P[k * 5], z = P[k * 5 + 1], hw = P[k * 5 + 3] / 2, hr = hw + 2 + .2 * (25 + P[k * 5 + 3]), sp = P[k * 5 + 4];
-      const y = P[k * 5 + 2] - (C.joins && k > n - 4 ? .06 : 0);                       // un affluent passe sous le bras principal
-      riverW(C.aux, k, hw);
-      V(x + nx * hr, y, z + nz * hr, dx / l, dz / l, sp, s, hr, hw, -1); V(x - nx * hr, y, z - nz * hr, dx / l, dz / l, sp, s, -hr, hw, -1);
+      let y = P[k * 5 + 2] - (C.joins && k > n - 4 ? .06 : 0);                         // un affluent passe sous le bras principal
+      const under = drowned(x, z); if (under !== null) y = Math.min(y, under);
+      riverW(C.aux, k, hw); m0 = C.off[k * 2]; m1 = C.off[k * 2 + 1];
+      // EAU2.6 : au-delà de 500 m, de combien le relief grossier des deux berges (à 200 m en travers, un sommet sur trois : heightMacro est cher) dépasse
+      // le lit : le tirage vers la caméra du matériau ne dépasse pas cette hauteur (160 m au plus), une crête plus basse devant la rivière la cache
+      if (k % 3 === 0) vd = Math.hypot(x - cam.x, z - cam.z) > 500 ? bankRise(x, z, y, nx, nz) : -1;
+      const v = under === null ? vd : 0;
+      V(x + nx * hr, y, z + nz * hr, dx / l, dz / l, sp, s, hr, hw, v); V(x - nx * hr, y, z - nz * hr, dx / l, dz / l, sp, s, -hr, hw, v);
     }
     for (let k = 0; k < n - 1; k++) { const i = b0 + k * 2; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); }
     const e = (k, sgn) => { const x = P[k * 5], z = P[k * 5 + 1], j = Math.min(n - 1, Math.max(0, k + sgn)) * 5, dx = x - P[j], dz = z - P[j + 1], l = Math.hypot(dx, dz) || 1, hw = P[k * 5 + 3] / 2;   // (dx, dz) : vers le dehors
-      riverW(C.aux, k, hw);
-      cap(x, P[k * 5 + 2] - (sgn < 0 && C.joins ? .06 : 0), z, dx / l, dz / l, hw + 2 + .2 * (25 + P[k * 5 + 3]), sgn > 0 ? -dx / l : dx / l, sgn > 0 ? -dz / l : dz / l, P[k * 5 + 4], sgn > 0 ? 0 : s, hw); };
+      riverW(C.aux, k, hw); m0 = C.off[k * 2]; m1 = C.off[k * 2 + 1];
+      cap(x, P[k * 5 + 2] - (sgn < 0 && C.joins ? .06 : 0), z, dx / l, dz / l, hw + 2 + .2 * (25 + P[k * 5 + 3]), sgn > 0 ? -dx / l : dx / l, sgn > 0 ? -dz / l : dz / l, P[k * 5 + 4], sgn > 0 ? 0 : s, hw, sgn > 0 ? -1 : 1); };
     e(0, 1); e(n - 1, -1);
   }
   // les lacs : anneaux resserrés vers le bord ; la profondeur vient du relief à moins de 4 km, d'un profil en cuvette au-delà
   const RINGS = [0, .3, .55, .7, .8, .87, .92, .96, 1];
+  m0 = m1 = 0;
   for (const L of W.lakes) {
     const b0 = pos.length / 3, S = 56, near = Math.hypot(L.x - cam.x, L.z - cam.z) < 3000 + L.r;
     const h = (Math.imul(Math.imul(Math.round(L.x), 374761393) ^ Math.imul(Math.round(L.z), 668265263), 1274126177) >>> 8) / 16777216;
@@ -13066,7 +13337,7 @@ function buildWaters(cam) {
     }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(sa, 4)); g.setAttribute('aW', new THREE.Float32BufferAttribute(wa, 4));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(sa, 4)); g.setAttribute('aW', new THREE.Float32BufferAttribute(wa, 4)); g.setAttribute('aM', new THREE.Float32BufferAttribute(ma, 2));
   g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
   watNear.geometry.dispose(); watNear.geometry = g; watFar.geometry = g;
   watNear.position.set(ox, 0, oz); watFar.position.set(ox, 0, oz);
@@ -13616,7 +13887,8 @@ function forestStats() {
   const n = LAND.n, imp = TREE_IMP ? LAND.imp : 0;
   return { lod0: n[0] + n[1], imp, sunk: LAND.sunk, rocks: n[2], tufts: n[3],
     tris: n[0] * LGEO_TRIS.decid + n[1] * LGEO_TRIS.conif + n[2] * LGEO_TRIS.rock + n[3] * LGEO_TRIS.tuft + imp * 2,
-    regatherMs: Math.max(LAND.ms, LAND.ims), lodMs: LAND.ms, impMs: LAND.ims, igathers: LAND.igathers, bakeMs: IMP.bakeMs, atlasBytes: IMP.bytes, baked: IMP.baked };
+    regatherMs: Math.max(LAND.ms, LAND.ims), lodMs: LAND.ms, impMs: LAND.ims, igathers: LAND.igathers, bakeMs: IMP.bakeMs, atlasBytes: IMP.bytes, baked: IMP.baked,
+    veg: { on: VEG_ST.on, K: VEG_ST.K, coverMs: VEG_ST.coverMs, coverAvg: VEG_ST.coverAvg, tiles: VEG_ST.tiles, expectMs: VEG_ST.expectMs, expectAvg: VEG_ST.expectAvg, coarse: VEG_ST.coarse } };
 }
 /* Le plan du territoire (SPEC-022 § 10.3) : 48 × 48 km autour de la ville, 200 m par pixel, les classes de sol en couleurs
    (steppe, prairie, forêt, roche, neige, eaux ; la ville transparente), construit par lignes dans le budget du territoire quand
@@ -13643,7 +13915,7 @@ const _terFr = new THREE.Frustum(), _terPM = new THREE.Matrix4();
 function updateTerrain(dt, budget = 2.5) {
   const on = TERF.on && !REL.flat;
   terMesh.visible = on; coarseMesh.visible = on; farcMesh.visible = on; for (const m of landMeshes) m.visible = on; impMesh.visible = on && TREE_IMP;
-  FOREST_K.value = TERF.forests;
+  FOREST_K.value = TERF.forests; VEG_U.uVegR.value.z = TERF.rocks ? 1 : 0;
   CROWN_U.uSeed.value = worldSeed | 0; CROWN_U.uConif.value = REL.profile ? REL.profile.conif : 350;   // FOR1.5 : le jumeau de h01, l'essence
   { const c = camera.position, agl = c.y - Math.max(0, REL.heightAt(c.x, c.z)), k = sstep((agl - 25) / 45);   // de 25 à 70 m au-dessus du sol
     CANOPY_R.value.set(110 * (1 - k), 110 * (1 - k) + 170 * (1 - .75 * k)); }
@@ -13697,28 +13969,27 @@ function updateTerrain(dt, budget = 2.5) {
   landMat.uniforms.uWindK.value = Math.min(1, wind.length() / 18);
   { const wl = Math.hypot(wind.x, wind.z) || 1; for (const m of [terMat, coarseMat]) m.uniforms.uWindDir.value.set(wind.x / wl, wind.z / wl); }
   TERS.ms = performance.now() - t0;
-  // carrés chargés autour de la caméra, pour la prairie plate
+  // VEG1.12 : un carré proche se fond (aT.w) : sortie de TER_NEAR à + 400 m, arrivée au loin en 0,6 s ; uTiled : 128 + 127 × fondu
   const bx = Math.floor(cam.x / T) - TILED_N / 2, bz = Math.floor(cam.z / T) - TILED_N / 2, img = TILED_U.uTiled.value.image.data;
-  const tk = bx + ',' + bz + ',' + TERS.tiles.size + ',' + TERS.built;
-  if (tk !== TERS.tiledKey) {
-    TERS.tiledKey = tk; img.fill(0);
-    for (const e of TERS.tiles.values()) { const i = e.t.cx - bx, j = e.t.cz - bz; if (i >= 0 && j >= 0 && i < TILED_N && j < TILED_N) img[j * TILED_N + i] = 255; }
-    TILED_U.uTiled.value.needsUpdate = true; TILED_U.uTiledBox.value.set(bx, bz, 1);
-  }
+  img.fill(0);
   // les carrés dans le champ, relatifs à la caméra (précision loin de l'origine) : la tranche proche
   U.uTerRef.value.set(cam.x, 0, cam.z);
   _terFr.setFromProjectionMatrix(_terPM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   let A = terInst.array, k = 0;
   for (const e of TERS.tiles.values()) {
-    if (!_terFr.intersectsBox(e.box)) continue;
-    A[4 * k] = e.t.x0 - cam.x; A[4 * k + 1] = e.t.z0 - cam.z; A[4 * k + 2] = e.slot; A[4 * k + 3] = TER_STEP; terBirth.array[k] = e.birth; k++;
+    const d = Math.hypot((e.t.cx + .5) * T - cam.x, (e.t.cz + .5) * T - cam.z), i = e.t.cx - bx, j = e.t.cz - bz;
+    const f = LANDSCAPE || d < TER_NEAR - 400 ? 1 : Math.min(sstep((U.uTime.value - e.birth) / .6), 1 - sstep((d - TER_NEAR) / 400));
+    if (f && i >= 0 && j >= 0 && i < TILED_N && j < TILED_N) img[j * TILED_N + i] = 128 + 127 * f;
+    if (!f || !_terFr.intersectsBox(e.box)) continue;
+    A[4 * k] = e.t.x0 - cam.x; A[4 * k + 1] = e.t.z0 - cam.z; A[4 * k + 2] = e.slot; A[4 * k + 3] = f; terBirth.array[k] = e.birth; k++;
   }
+  TILED_U.uTiled.value.needsUpdate = true; TILED_U.uTiledBox.value.set(bx, bz, 1);
   terGeo.instanceCount = k; TERS.drawn = k;
   terInst.clearUpdateRanges(); terInst.addUpdateRange(0, k * 4); terInst.needsUpdate = true;
   terBirth.clearUpdateRanges(); terBirth.addUpdateRange(0, k); terBirth.needsUpdate = true;
   if (LANDSCAPE) return;                                              // mode paysage : pas de tranche lointaine
   // la tranche lointaine : même champ (la caméra jumelle a la même direction) ; un lointain couvert par ses seize moyens est sauté
-  farCam.copy(camera, false); farCam.near = FAR_NEAR; farCam.far = FAR_FAR; farCam.updateProjectionMatrix(); farCam.updateMatrixWorld();
+  farCam.copy(camera, false); farCam.near = FAR_CAM_NEAR; farCam.far = FAR_FAR; farCam.updateProjectionMatrix(); farCam.updateMatrixWorld();
   _terFr.setFromProjectionMatrix(_terPM.multiplyMatrices(farCam.projectionMatrix, farCam.matrixWorldInverse));
   const cov = new Map();
   for (const e of TERS.coarse.values()) if (!e.lvl) { const kk = Math.floor(e.cx / 4) + ',' + Math.floor(e.cz / 4); cov.set(kk, (cov.get(kk) || 0) + 1); }
@@ -14503,10 +14774,12 @@ function updateWeather(dt, rdt) {
   }
   U.uWet.value = wx.wet * (1 - wx.cover);
   U.uSnow.value = smooth01(wx.cover);
-  // la brume de la ville reste près du sol : de moitié quand la caméra s'élève (SPEC-022, décision R1 ; pas pour la ville infinie)
-  const fa = Math.min(1, Math.max(0, (camera.position.y - 80) / 420)), fogAltK = TER.infinite ? 1 : 1 - .5 * fa * fa * (3 - 2 * fa);
-  U.uFogDensity.value = FOG * wx.fogMul * (1 - .42 * SKY.day * (1 - .6 * wx.cloud)) * fogAltK;   // l'air est plus clair le jour
+  // la brume de la ville reste près du sol (SPEC-022, décision R1) : allégée jusqu'à CITY_FOG_ALOFT quand la caméra s'élève ou
+  // s'éloigne de la lisière, sans quoi l'emprise vue de haut prenait la couleur de la brume, « comme un lac » (EAU2 ; pas pour la
+  // ville infinie)
   U.uFogOut.value = TER.infinite ? 0 : Math.max(0, -TER.dist(camera.position.x, camera.position.z));
+  const fa = Math.min(1, Math.max((camera.position.y - 80) / 420, U.uFogOut.value / 1500, 0)), fogAltK = TER.infinite ? 1 : 1 - (1 - CITY_FOG_ALOFT) * fa * fa * (3 - 2 * fa);
+  U.uFogDensity.value = FOG * wx.fogMul * (1 - .42 * SKY.day * (1 - .6 * wx.cloud)) * fogAltK;   // l'air est plus clair le jour
   { const fm = Math.max(.3, wx.fogMul); U.uRho.value = 1.1e-4 * fm * (1 - .3 * SKY.day * (1 - .6 * wx.cloud)); U.uHb.value = 650 / Math.sqrt(fm); }
   U.uCloud.value = wx.cloud;
   U.uCloudOff.value.x += (wind.x * .0016 + .0012) * dt; U.uCloudOff.value.y += (wind.z * .0016 + .0005) * dt;
@@ -22626,7 +22899,7 @@ if (host.pageConfig === false && host.config) applyHostConfig(host.config);   //
 
 return {
   applyHostConfig, hostStart, hostRespawn, hostView, hostFrame, prepare, ready, dispose, LINEAR_OUT, bigReady, altAt, maxHeightAlong, LOOK,
-  landScene, landscapeFrame, landscapeRender, landscapePrepare, landscapeReady: landPrime, landscapeSettled, forestStats, IMP, LANDSCAPE, LAND_NEAR, TERS, treeLod: TQ, forest: FOREST, uTreeLod,
+  landScene, landscapeFrame, landscapeRender, landscapePrepare, landscapeReady: landPrime, landscapeSettled, forestStats, IMP, LANDSCAPE, LAND_NEAR, TERS, treeLod: TQ, forest: FOREST, uTreeLod, veg: VEG_ST,
   AIRF, BS, BUS, CAB, CAM_SPEED, CARS, CAR_BASE, CFG_BOOT, CFG_PRESETS, CFG_TYPES, CFG_VERSION, CH, CITY, DRONES, EM,
   GRP, HOST, INC, KID, MET, MISC, NET_MODES, P, PET, PHD, PK, PLAN_AHEAD, PROD_LOCK, REFL_SCALE, ROUTE, S0, SHOP,
   SHOT_LABEL, SHOT_MODES, SKY, SKY_PRESETS, SKY_SPEEDS, SOC, SPC, SPCF, BIG, SPCR, SPC_PLAY, SPC_HOLD, spcCell, SPL, THEME_KEYS, TR, TRN, U,
@@ -22668,7 +22941,7 @@ return {
   /*@CITY_DEBUG@*/
 };
 }
-return { createCity, createCitySync, territoire: { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade }, eau: { EAU_K, waveSpeed, rippleTexels, riverSpeed, fetchAt, fetchAmp, swirlAt, runup, sprayHeight, classifyCoast, createShoreBaker, LAYOUT, createPhases, toUniforms, uvAt, flowAt, GLSL }, hash: '9365a45f4ef0e492' };
+return { createCity, createCitySync, territoire: { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade, VEG, vegCrownR, vegCover, vegExpect, terPackW, terUnpackW, VEG_GLSL }, eau: { EAU_K, waveSpeed, rippleTexels, riverSpeed, fetchAt, fetchAmp, swirlAt, runup, sprayHeight, classifyCoast, createShoreBaker, LAYOUT, createPhases, toUniforms, uvAt, flowAt, GLSL }, hash: '19a62e4930341664' };
 })();
 /* ==== shared/ville-inc.js ==== */
 /* =========================================================================
@@ -24393,6 +24666,18 @@ const ERG_SRC = (X) => X && X.rel ? X.rel.erg('vF.x', 'vF.z') : '0.0';
 /* GP-L3.3b : crochet grain (texte GLSL du type, ou rien) ; le plan du repli basse ne porte pas le gradient des dunes : il déclare lui-même uSpRel */
 const GRAIN_SRC = (X, plane) => X && X.grain ? 'uniform sampler2D uSpGrain;' + (plane ? ' uniform vec4 uSpRel;' : '') + '\n' + X.grain : '';
 const GRAIN_CALL = (X, mic) => X && X.grain ? `alb = spGrain(alb, N, vF, ${ERG_SRC(X)}, q, vec4(dFdx(vW.xz), dFdy(vW.xz)), ${mic});` : '';
+/* VEG1.6 / A2 : sable teinté par la couverture des rochers que les instances ne montrent pas : cover × (1 − thin·s²), s = facteur de taille des rochers (rkFade,
+   surface-planete-decor.js : « près » en distance 3D, « loin » horizontal × altitude) ; rel = point − caméra ; m = là où le semis en pose (ni erg ni playa, ni pente
+   raide). Seuls les types à rochers reçoivent ce texte (uSpCamG vient de LIGHT_GLSL). */
+const ROCK_TINT_SRC = (X) => X && X.rocks ? `
+uniform vec4 uSpRockCov; uniform vec4 uSpRockAlb;
+vec3 spRockTint(vec3 alb, vec3 rel, float m){
+  vec2 R = max(uSpRockCov.zw, vec2(1.0));
+  vec2 s = vec2(1.0) - smoothstep(0.8*R, R, vec2(length(rel), length(rel.xz)));
+  s.y *= 1.0 - smoothstep(1.2*R.y, 1.5*R.y, cameraPosition.y - uSpCamG);
+  return mix(alb, uSpRockAlb.rgb, dot(uSpRockCov.xy, vec2(1.0) - uSpRockAlb.w*s*s)*m);
+}` : '';
+const ROCK_TINT_CALL = (X, rel, slope) => X && X.rocks ? `alb = spRockTint(alb, ${rel}, (1.0 - smoothstep(0.3, 0.7, ${ERG_SRC(X)}))*smoothstep(-0.004, 0.004, vF.x)${slope});` : '';
 /* GP-L3.8b (J5) : empreinte anisotrope bornée du pixel (m) : l'axe long de l'ellipse de dérivées d'écran de vW.xz, ramené d'au plus SP_ANI fois (4 haute, 3 moyenne, 2 basse),
    jamais sous l'axe court (|det J|/axe long) : le détail fin survit en vue rasante, le scintillement reste borné */
 const FPE_SRC = (X) => `\n#define SP_ANI ${lit(X && X.ani || 3)}
@@ -24411,6 +24696,7 @@ float spHash(float ix, float iz, float off){
 }
 ${X && X.rel ? X.rel.grad : ''}
 ${GRAIN_SRC(X, false)}
+${ROCK_TINT_SRC(X)}
 float spMicV = 0.0;   // GP-L3.3b : variation de valeur des octaves de spMicro (couleur moyenne fréquence du grain)
 vec2 spMicro(vec2 q, float fpx){
   spMicV = 0.0;
@@ -24444,6 +24730,7 @@ void main(){
   N = normalize(vec3(N.x - gm.x*N.y, N.y, N.z - gm.y*N.y));
   vec3 emis; vec3 alb = spSoil(spAlbedo(vF, emis), vF, ${ERG_SRC(X)});
   ${GRAIN_CALL(X, 'spMicV')}
+  ${ROCK_TINT_CALL(X, 'vW - cameraPosition','*smoothstep(0.82, 0.9, Ng.y)')}
   float lit = spShadowAt(vW.xz);
   vec3 c = spLight(N, vW, alb, lit) + emis;
   vec3 vv = normalize(vW - cameraPosition);
@@ -24530,11 +24817,13 @@ uniform vec2 uSpDetOff;
 ${SP_ALBEDO}
 ${SOIL_SRC(X)}
 ${GRAIN_SRC(X, true)}
+${ROCK_TINT_SRC(X)}
 void main(){
   vec3 N = normalize(vN);
   vec2 q = vW.xz + uSpDetOff + spHeat(vW); q -= ${lit(DET_P)}*floor(q/${lit(DET_P)});   // GP-L3.8c-A : ondulation de chaleur
   vec3 emis; vec3 alb = spSoil(spAlbedo(vF, emis), vF, ${ERG_SRC(X)});
   ${GRAIN_CALL(X, '0.0')}
+  ${ROCK_TINT_CALL(X, 'vW - cameraPosition','*smoothstep(0.82, 0.9, normalize(vN).y)')}
   vec3 c = spLight(N, vW, alb, 1.0) + emis;
   vec3 vv = normalize(vW - cameraPosition);
   c = spMirage(c, vD, vv, vec3(0.0, 1.0, 0.0)); c = spHazeD(c, vD, vv);
@@ -24548,11 +24837,13 @@ uniform sampler2D tBand1; uniform sampler2D tBand2; uniform float uBandOn;
 varying vec2 vUv;
 ${SP_ALBEDO}
 ${SOIL_SRC(X)}
+${ROCK_TINT_SRC(X)}
 void main(){
   vec4 b2 = texture2D(tBand2, vUv);
   if(uBandOn < 0.5 || b2.b < 0.5) discard;
   vec4 vF = texture2D(tBand1, vUv);
   vec3 emis; vec3 alb = spSoil(spAlbedo(vF, emis), vF, ${ERG_SRC(X)});
+  ${ROCK_TINT_CALL(X, 'vec3(b2.r*250000.0, 0.0, 0.0)', '')}
   vec3 c = spLightRaw(alb, b2.g, 1.0, uAmbSky) + emis;
   c = spHazeD(c, b2.r*250000.0, vec3(0.0));
   gl_FragColor = vec4(c, 1.0);
@@ -24625,7 +24916,8 @@ SP.create = function(ctx, opts){
     uDust: { value: 0 }, uSpCamG: { value: 0 }, uSkyMix: { value: 0 }, uMirage: { value: new THREE.Vector4(0, 0, 0, 0) },
     uSpVeil: { value: new THREE.Vector4(1, 0, 0, 0) },   // GP-L3.8c-A : voile de poussière (H m, ρ₀·air 1/m, 1/L 1/m) ; ρ₀ = 0 : rien ; w = ondulation de chaleur (heat × jour × air)
     uWind: { value: new THREE.Vector2(0, 0) },   // GP-L3.8c-A : déclaré dès ici (les matériaux du sol sont créés avant le complément plus bas), valeur posée plus bas
-    uSpCloudTex: { value: null }, uSpCloud: { value: new THREE.Vector4(0, 0, 0, 0) }, uSpCloudP: { value: new THREE.Vector4(K.cloudY, curvK, 0, 0) } };   // GP-L3.8d : nuages (éteints : z = w = 0)
+    uSpCloudTex: { value: null }, uSpCloud: { value: new THREE.Vector4(0, 0, 0, 0) }, uSpCloudP: { value: new THREE.Vector4(K.cloudY, curvK, 0, 0) },   // GP-L3.8d : nuages (éteints : z = w = 0)
+    uSpRockCov: { value: new THREE.Vector4(0, 0, 0, 0) }, uSpRockAlb: { value: new THREE.Vector4(0, 0, 0, 1) } };   // VEG1.6 : couverture des rochers (près, loin, portées) et (albédo, part montrée) ; posés par le décor « rochers »
   const sunCol = lU.uSunCol.value;
   /* GP-L3.8d : nuages 2D (ciel + ombre au sol) pour les types à atmosphère, sauf le volcanique ; la gazeuse garde son pont. La texture est créée ici (une fois), libérée par dispose(). */
   const hasCloud = !!air && key !== 'volcanic' && key !== 'gas';
@@ -25111,7 +25403,7 @@ SP.create = function(ctx, opts){
   const ringGeos = new Map(), ringGeo = (ox, oz) => { const id = ox + ',' + oz; let g = ringGeos.get(id); if(!g){ g = ringGeometry(GR, ox, oz, true); ringGeos.set(id, g); } return g; };
   const levels = [], ringMeshes = [];
   let skirt = null, waterN = null, waterF = null, nearG = null, farG = null, planeM = null, bandM = null, bandU = null, bandTex = null, bandCol = -1, bandEye = 0;
-  const SOILX = { soil: K.soil || null, rel: REL, grain: K.grain && K.hasGround ? K.grain({ hi: quality === 'haute', two: !BASSE }) : null, ani: opts.ani >= 1 ? +opts.ani : ({ haute: 4, moyenne: 3, basse: 2 }[quality] || 3) };   // opts.ani : crochet de banc (SP_ANI)
+  const SOILX = { soil: K.soil || null, rel: REL, rocks: (K.decor || []).some((p) => p.use === 'rochers'), grain: K.grain && K.hasGround ? K.grain({ hi: quality === 'haute', two: !BASSE }) : null, ani: opts.ani >= 1 ? +opts.ani : ({ haute: 4, moyenne: 3, basse: 2 }[quality] || 3) };   // opts.ani : crochet de banc (SP_ANI)
   let grainTex = null, grainBytes = 0;   // GP-L3.3b : texture 256² du grain (générée ici, 0 octet dans le HTML), créée une fois, libérée par dispose()
   if(SOILX.grain){
     grainTex = new THREE.DataTexture(grainTexels().texels, GRAIN_N, GRAIN_N, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -25504,18 +25796,29 @@ float rkDelta(float fp){
   float l = floor(log2(min(fp, 63.999))), q = exp2(l); int j = int(l) + 2;
   return mix(rkK(j), rkK(j + 1), (fp - q)/q);
 }`;
-const ROCK_VS = (curve) => curve + SP.core.RINGFP_GLSL + RK_DELTA + `
+/* VEG1.6 / A2 : facteur de taille (courbure comprise) : 1 jusqu'à 0,8·portée, 0 à la portée. cls = 0 « près » : distance 3D à la caméra ; cls = 1 « loin » : produit
+   d'un fondu horizontal (portée) et d'un fondu en altitude (caméra au-dessus du sol, uSpCamG ; portée 1,5·far, celle de la mise en sommeil). Mêmes seuils que la teinte
+   du sable (spRockTint, surface-planete.js). Portée atteinte : le rocher se réduit à un point (rien de dessiné). */
+const RK_FADE = `uniform vec2 uRockFade; uniform float uSpCamG;
+float rkFade(vec3 c, float cls){
+  vec3 rel = vec3(c.x, c.y - spCurve(c.xz), c.z) - cameraPosition;
+  if(cls < 0.5) return 1.0 - smoothstep(0.8*uRockFade.x, uRockFade.x, length(rel));
+  float R = uRockFade.y;
+  return (1.0 - smoothstep(0.8*R, R, length(rel.xz)))*(1.0 - smoothstep(1.2*R, 1.5*R, cameraPosition.y - uSpCamG));
+}`;
+const ROCK_VS = (curve) => curve + SP.core.RINGFP_GLSL + RK_DELTA + RK_FADE + `
 varying vec3 vN; varying vec3 vW; varying vec2 vC; varying float vTint; varying float vAO; varying float vH;
 void main(){
   mat3 R = mat3(instanceMatrix); float s = length(R[0]);
   vec3 ctr = instanceMatrix[3].xyz; float sink = instanceMatrix[0][3];
   float dl = rkDelta(spRingFp(ctr.xz));
+  float f = rkFade(vec3(ctr.x, ctr.y + dl, ctr.z), instanceMatrix[1][3]);   // rang 3 : [0] enfoncement, [1] classe
   vec3 lp = vec3(position.x, position.y - (position.y < 0.05 ? 0.4 : 0.0), position.z);   // racine
-  vec3 wp = R*lp + ctr; wp.y += dl - sink;
+  vec3 wp = R*(lp*f) + ctr; wp.y += dl - sink*f;
   vC = ctr.xz; vN = normalize(R*normal);
   vTint = fract(sin(dot(R[0].xz/s, vec2(12.9898, 78.233)))*43758.5453);
   vAO = clamp(0.4 + position.y*1.2, 0.4, 1.0);
-  vH = (wp.y - ctr.y - dl)/s;   // hauteur au-dessus du sol calé, en tailles
+  vH = (wp.y - ctr.y - dl)/max(s*f, 1e-4);   // hauteur au-dessus du sol calé, en tailles
   vW = vec3(wp.x, wp.y - spCurve(wp.xz), wp.z);
   gl_Position = projectionMatrix*viewMatrix*vec4(vW, 1.0);
 }`;
@@ -25533,18 +25836,18 @@ void main(){
   ${out}
 }`;
 /* ombre portée (une InstancedMesh de quads au sol, 1 appel) : étirée selon −uSun sur s·min(cot h, 4), noyau de contact ; mélange multiplicatif ; intensité 0,55·(1 − uSkyMix)·ombre du relief·spCloudShade·(1 − brume) */
-const RS_VS = (curve) => curve + SP.core.RINGFP_GLSL + RK_DELTA + `
+const RS_VS = (curve) => curve + SP.core.RINGFP_GLSL + RK_DELTA + RK_FADE + `
 uniform vec3 uSun;
-attribute vec4 aP; attribute vec2 aSl;
+attribute vec4 aP; attribute vec3 aSl;   // aSl : pente (x, z), classe
 varying vec2 vL; varying vec3 vWp; varying vec2 vC; varying float vLs;
 void main(){
-  float s = aP.w;
+  float dl = rkDelta(spRingFp(aP.xz));
+  float s = aP.w*rkFade(vec3(aP.x, aP.y + dl, aP.z), aSl.z);
   vec2 l = -uSun.xz; float ll = length(l); l = ll > 1e-4 ? l/ll : vec2(1.0, 0.0);
   float cot = min(ll/max(uSun.y, 1e-3), 4.0), Ls = cot;   // en tailles
   float u = mix(-0.7, Ls + 0.7, position.y), v = position.x*0.75;
   vec2 dxz = (l*u + vec2(-l.y, l.x)*v)*s;
-  float dl = rkDelta(spRingFp(aP.xz));
-  vec3 wp = vec3(aP.x + dxz.x, aP.y + dl + dot(aSl, dxz) + 0.03 + 0.03*s, aP.z + dxz.y);
+  vec3 wp = vec3(aP.x + dxz.x, aP.y + dl + dot(aSl.xy, dxz) + 0.03 + 0.03*s, aP.z + dxz.y);
   vL = vec2(u, v); vLs = Ls; vC = aP.xz;
   vWp = vec3(wp.x, wp.y - spCurve(wp.xz), wp.z);
   gl_Position = projectionMatrix*viewMatrix*vec4(vWp, 1.0);
@@ -25561,6 +25864,37 @@ void main(){
   gl_FragColor = vec4(vec3(1.0 - I*g), 1.0);
 }`;
 
+/* VEG1.6 · couverture des rochers : part du sol (vue de dessus, sol plat) couverte par tous les rochers (qualité haute, thin = 1), par classe, et leur albédo
+   linéaire moyen. Mesurée sur les mêmes fonctions que le semis (candidate, clump : hachage pur, aucun flux ni tirage) avec une graine fixe ; en cache. */
+function hullArea(pos){   // aire de l'enveloppe convexe des sommets en (x, z)
+  const P = []; for(let i = 0; i < pos.length; i += 3) P.push([pos[i], pos[i + 2]]);
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0])*(b[1] - o[1]) - (a[1] - o[1])*(b[0] - o[0]);
+  const half = (list) => { const h = []; for(const p of list){ while(h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+  const H = half(P).concat(half(P.slice().reverse()));
+  let a = 0; for(let i = 0; i < H.length; i++){ const p = H[i], q = H[(i + 1) % H.length]; a += p[0]*q[1] - q[0]*p[1]; }
+  return Math.abs(a)/2;
+}
+const coverCache = Object.create(null);
+function rockCover(kind){
+  const T = ROCKS[kind]; if(!T) return null;
+  if(coverCache[kind]) return coverCache[kind];
+  const foot = [0, 1, 2].reduce((t, f) => t + hullArea(shapeData(f).pos), 0)/3, c = {}, N = 24;
+  const part = [0, 1].map((cls) => {
+    let area = 0;
+    for(let ix = 0; ix < N; ix++) for(let iz = 0; iz < N; iz++) for(let k = 0; k < T.cand[cls]; k++){
+      candidate(0, cls, ix, iz, k, c);
+      if(c.u >= T.dens || c.u/T.dens >= Math.min(1, (0.25 + 1.5*clump(0, c.x, c.z, cls === 0 ? 48 : 220))*0.9)) continue;
+      area += c.size*c.size;
+    }
+    return area*foot/(N*N*TILE[cls]*TILE[cls]);
+  });
+  // teinte moyenne vue : milieu des deux albédos, occlusion moyenne ≈ 0,85, puis ≈ 30 % de poussière (ROCK_FS)
+  const alb = [0, 1, 2].map((i) => 0.7*0.85*(T.colors[0][i] + T.colors[1][i])/2 + 0.3*(T.dust || [0.4, 0.26, 0.14])[i]);
+  return (coverCache[kind] = { near: part[0], far: part[1], alb });
+}
+DEC.rockCover = rockCover;
+
 DEC.register('rochers', function(S, ctx, param, opts){
   const THREE = window.THREE, quality = (opts && opts.quality) || (S.stats && S.stats().quality) || 'moyenne';
   const key = ctx.kindKey || ctx.kind, T = Object.assign({}, ROCKS[key], param), Q = Object.assign({}, ROCK_Q[quality] || ROCK_Q.moyenne, param.Q && param.Q[quality]);
@@ -25568,7 +25902,10 @@ DEC.register('rochers', function(S, ctx, param, opts){
   const AT = window.__ATMOSPHERE, GL_OUT = (AT && AT.GL_OUT) || '#include <tonemapping_fragment>\n#include <colorspace_fragment>';
   const lin = (c) => new THREE.Vector3(c[0], c[1], c[2]);
   const group = new THREE.Group(); group.name = 'decor-rochers';
-  const uni = Object.assign({}, S.lightUniforms, { uRock0: { value: lin(T.colors[0]) }, uRock1: { value: lin(T.colors[1]) }, uRockDust: { value: lin(T.dust || [0.4, 0.26, 0.14]) } });
+  const fade = { value: new THREE.Vector2(Q.near, Q.far) };
+  const uni = Object.assign({}, S.lightUniforms, { uRockFade: fade, uRock0: { value: lin(T.colors[0]) }, uRock1: { value: lin(T.colors[1]) }, uRockDust: { value: lin(T.dust || [0.4, 0.26, 0.14]) } });
+  const cov = rockCover(key), LU = S.lightUniforms;   // VEG1.6 : le sable porte ce que les instances ne montrent pas (part écartée par la qualité, et tout au-delà des portées)
+  if(cov && LU.uSpRockCov){ LU.uSpRockCov.value.set(cov.near, cov.far, Q.near, Q.far); LU.uSpRockAlb.value.set(cov.alb[0], cov.alb[1], cov.alb[2], Q.thin); }
   const mat = new THREE.ShaderMaterial({ uniforms: uni, vertexShader: ROCK_VS(SP.core.CURVE_GLSL), fragmentShader: ROCK_FS(SP.LIGHT_GLSL, GL_OUT) });
   const shapes = [0, 1, 2].map(shapeData), geos = [], meshes = [], cap = Q.cap, counts = [0, 0, 0];
   for(let f = 0; f < 3; f++){
@@ -25628,16 +25965,16 @@ DEC.register('rochers', function(S, ctx, param, opts){
   const FILL_MS = 0.45;
   /* ombres portées : un quad par rocher gardé (tampon d'instances propre, rempli dans rebuild) */
   const shCap = cap, shGeo = new THREE.InstancedBufferGeometry(), shP = new THREE.InstancedBufferAttribute(new Float32Array(shCap*4), 4), shA = new THREE.InstancedBufferAttribute(new Float32Array(shCap*4), 4),
-    shB = new THREE.InstancedBufferAttribute(new Float32Array(shCap*4), 4), shS = new THREE.InstancedBufferAttribute(new Float32Array(shCap*2), 2);
+    shB = new THREE.InstancedBufferAttribute(new Float32Array(shCap*4), 4), shS = new THREE.InstancedBufferAttribute(new Float32Array(shCap*3), 3);
   for(const a of [shP, shA, shB, shS]) a.setUsage(THREE.DynamicDrawUsage);
   shGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); shGeo.setIndex([0, 1, 2, 0, 2, 3]);
   shGeo.setAttribute('aP', shP); shGeo.setAttribute('aDa', shA); shGeo.setAttribute('aDb', shB); shGeo.setAttribute('aSl', shS); shGeo.instanceCount = 0; shGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
-  const shMat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, S.lightUniforms), vertexShader: RS_VS(SP.core.CURVE_GLSL), fragmentShader: RS_FS(SP.LIGHT_GLSL),
+  const shMat = new THREE.ShaderMaterial({ uniforms: Object.assign({ uRockFade: fade }, S.lightUniforms), vertexShader: RS_VS(SP.core.CURVE_GLSL), fragmentShader: RS_FS(SP.LIGHT_GLSL),
     transparent: true, depthWrite: false, depthTest: true, blending: 5, blendEquation: 100, blendSrc: 208, blendDst: 200, blendSrcAlpha: 200, blendDstAlpha: 201,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });   // blending : CustomBlending, AddEquation, DstColor × Zero (alpha conservé) ; constantes de three, absentes du sous-ensemble vendu
   shMat.userData.sttOut = false;   // produit de radiance dans la cible HDR linéaire : pas de conversion d'affichage
   const shMesh = new THREE.Mesh(shGeo, shMat); shMesh.name = 'rochers-ombres'; shMesh.frustumCulled = false; shMesh.matrixAutoUpdate = false; shMesh.renderOrder = 4; group.add(shMesh);
-  let nSh = 0; let rebMs = 0, since = 0, built = false, isReady = false, dirty = false, dormant = true, lastOx = NaN, lastOz = NaN, nShown = 0, lastMs = 0, fillMs = 0;
+  let nSh = 0; let rebMs = 0, since = 0, built = false, isReady = false, dirty = false, dormant = true, lastOx = NaN, lastOz = NaN, nShown = 0, lastMs = 0, fillMs = 0, rx = NaN, rz = NaN;
   const tris = shapes.map((s) => s.tris);
   function enqueue(w, cix, ciz){
     w.cx = cix; w.cz = ciz; w.qn = 0; w.qh = 0;
@@ -25651,6 +25988,7 @@ DEC.register('rochers', function(S, ctx, param, opts){
     }
   }
   function rebuild(ox, oz, wx, wz){
+    rx = wx; rz = wz;
     counts[0] = counts[1] = counts[2] = 0; nSh = 0; let yLo = 1e9, yHi = -1e9;
     for(const w of win){
       const r2 = (w.range*1.05)*(w.range*1.05), hf = w.half;
@@ -25664,13 +26002,13 @@ DEC.register('rochers', function(S, ctx, param, opts){
           const f = w.form[base + k], i = counts[f]; if(i >= cap) continue;
           const A = meshes[f].instanceMatrix.array, a = i*16;
           A[a] = D[o]; A[a + 1] = D[o + 1]; A[a + 2] = D[o + 2]; A[a + 3] = D[o + 12];   // A[3] : enfoncement (rang 3 libre de la matrice)
-          A[a + 4] = D[o + 3]; A[a + 5] = D[o + 4]; A[a + 6] = D[o + 5]; A[a + 7] = 0;
+          A[a + 4] = D[o + 3]; A[a + 5] = D[o + 4]; A[a + 6] = D[o + 5]; A[a + 7] = w.cls;   // A[7] : classe (portée du fondu)
           A[a + 8] = D[o + 6]; A[a + 9] = D[o + 7]; A[a + 10] = D[o + 8]; A[a + 11] = 0;
           A[a + 12] = D[o + 9] - ox; A[a + 13] = D[o + 10]; A[a + 14] = D[o + 11] - oz; A[a + 15] = 1;
           const ga = geos[f].attributes.aDa.array, gb = geos[f].attributes.aDb.array, q = i*4;
           ga[q] = D[o + 16]; ga[q + 1] = D[o + 17]; ga[q + 2] = D[o + 18]; ga[q + 3] = D[o + 19]; gb[q] = D[o + 20]; gb[q + 1] = D[o + 21]; gb[q + 2] = D[o + 22]; gb[q + 3] = D[o + 23];
           if(nSh < shCap){ const t = nSh*4, sa = shP.array; sa[t] = A[a + 12]; sa[t + 1] = A[a + 13]; sa[t + 2] = A[a + 14]; sa[t + 3] = D[o + 15];
-            const ha = shA.array, hb = shB.array; ha[t] = ga[q]; ha[t + 1] = ga[q + 1]; ha[t + 2] = ga[q + 2]; ha[t + 3] = ga[q + 3]; hb[t] = gb[q]; hb[t + 1] = gb[q + 1]; hb[t + 2] = gb[q + 2]; hb[t + 3] = gb[q + 3]; shS.array[nSh*2] = D[o + 13]; shS.array[nSh*2 + 1] = D[o + 14]; nSh++; }
+            const ha = shA.array, hb = shB.array; ha[t] = ga[q]; ha[t + 1] = ga[q + 1]; ha[t + 2] = ga[q + 2]; ha[t + 3] = ga[q + 3]; hb[t] = gb[q]; hb[t + 1] = gb[q + 1]; hb[t + 2] = gb[q + 2]; hb[t + 3] = gb[q + 3]; shS.array[nSh*3] = D[o + 13]; shS.array[nSh*3 + 1] = D[o + 14]; shS.array[nSh*3 + 2] = w.cls; nSh++; }
           counts[f] = i + 1; const yy = D[o + 10]; if(yy < yLo) yLo = yy; if(yy > yHi) yHi = yy;
         }
       }
@@ -25715,6 +26053,9 @@ DEC.register('rochers', function(S, ctx, param, opts){
         if(!fin) break;
       }
       let jump = false; if(o.x !== lastOx || o.z !== lastOz){ lastOx = o.x; lastOz = o.z; dirty = true; jump = true; }   // échange d'origine : reconstruction dans la même image (B3)
+      // VEG1.6 : le tampon coupe à 1,05 × portée autour du point de la dernière réécriture : au-delà de 5 % de la portée parcourue (celle des « près » tant qu'ils
+      // peuvent se voir), des rochers à portée manqueraient puis surgiraient
+      if(Math.hypot(wx - rx, wz - rz) > 0.05*(alt < Q.near ? Q.near : Q.far)) dirty = true;
       // réécriture des matrices : au plus une fois par 3 images tant que la file travaille (au plus ≈ 0,5 ms), tout de suite quand elle est vide
       if(dirty && (jump || fin || ++since >= 3 || !built)){ dirty = false; built = true; const tr = performance.now(); rebuild(o.x, o.z, wx, wz); rebMs = performance.now() - tr; }
       fillMs = performance.now() - t0; lastMs = fillMs;
@@ -26102,6 +26443,946 @@ for(const k of Object.keys(ROCKS)){   // GP-L3.6 : la base de forage (fabrique s
 }
 })();
 
+/* ==== shared/clip.js ==== */
+/* @provides __CLIP */
+/* =====================================================================
+   EXPORT DE CLIP (lot P4) — window.__CLIP.create(canvas) → C
+   1. Image par image (WebCodecs) : C.encoder({ width, height, bitrate, fps }) → E ; E.add(canvas) après chaque rendu,
+      horodatage exact n/fps ; E.finish() → { blob, bytes, frames, ms }. Le rendu peut être plus lent que le temps réel :
+      le clip reste fluide (30 i/s). Conteneur WebM écrit ici (en-tête EBML, durée, grappes, index).
+   2. Repli temps réel (MediaRecorder sur captureStream(0)) : C.live.start({ bitrate }) · C.live.frame() · C.live.stop().
+   Voir docs/SPEC-P4-lecteur.md.
+   ===================================================================== */
+(function(){
+'use strict';
+const CL = window.__CLIP = {};
+
+/* ---------- WebM (EBML) minimal : une piste vidéo, grappes à chaque image clé, index ---------- */
+const u8 = a => a instanceof Uint8Array ? a : new Uint8Array(a);
+const total = parts => parts.reduce((s, p) => s + p.length, 0);
+function idBytes(id){ const b = []; while(id > 0){ b.unshift(id & 0xff); id = Math.floor(id/256); } return b; }
+function vint(n){
+  let len = 1; while(len < 8 && n >= Math.pow(2, 7*len) - 1) len++;
+  const b = new Array(len); let x = n;
+  for(let i = len - 1; i >= 0; i--){ b[i] = x % 256; x = Math.floor(x/256); }
+  b[0] |= 1 << (8 - len); return b;
+}
+function el(id, parts){ parts = [].concat(parts || []).map(u8); return [u8(idBytes(id)), u8(vint(total(parts))), ...parts]; }
+function uint(id, v){ const b = []; v = Math.max(0, Math.round(v)); do { b.unshift(v % 256); v = Math.floor(v/256); } while(v > 0); return el(id, [b]); }
+function float(id, v){ const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, v); return el(id, [b]); }
+function str(id, s){ return el(id, [Array.from(s, c => c.charCodeAt(0) & 0x7f)]); }
+CL.mux = function(chunks, o){
+  const head = el(0x1A45DFA3, [...uint(0x4286, 1), ...uint(0x42F7, 1), ...uint(0x42F2, 4), ...uint(0x42F3, 8), ...str(0x4282, 'webm'), ...uint(0x4287, 4), ...uint(0x4285, 2)]);
+  const info = el(0x1549A966, [...uint(0x2AD7B1, 1e6), ...float(0x4489, o.durationMs), ...str(0x4D80, 'voyage-spatial'), ...str(0x5741, 'voyage-spatial')]);
+  const tracks = el(0x1654AE6B, el(0xAE, [...uint(0xD7, 1), ...uint(0x73C5, 1), ...uint(0x83, 1), ...str(0x86, o.codecId), ...uint(0x23E383, 1e9/o.fps),
+    ...el(0xE0, [...uint(0xB0, o.width), ...uint(0xBA, o.height)])]));
+  const clusters = [], cues = []; let pos = total(info) + total(tracks), cur = null;
+  const flush = () => { if(!cur) return; const c = el(0x1F43B675, cur.parts); cues.push({ t: cur.t, pos }); pos += total(c); clusters.push(...c); cur = null; };
+  chunks.forEach(ch => {
+    const t = Math.round(ch.ts/1000);
+    if(ch.key || !cur || t - cur.t > 30000){ flush(); cur = { t, parts: [...uint(0xE7, t)] }; }
+    const rel = t - cur.t;
+    cur.parts.push(...el(0xA3, [u8([0x81, (rel >> 8) & 0xff, rel & 0xff, ch.key ? 0x80 : 0]), ch.data]));
+  });
+  flush();
+  const cuesEl = el(0x1C53BB6B, cues.flatMap(c => el(0xBB, [...uint(0xB3, c.t), ...el(0xB7, [...uint(0xF7, 1), ...uint(0xF1, c.pos)])])));
+  return new Blob([...head, ...el(0x18538067, [...info, ...tracks, ...clusters, ...cuesEl])], { type: 'video/webm' });
+};
+
+CL.create = function(canvas){
+  const MIMES = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  const liveOK = !!(canvas.captureStream && window.MediaRecorder);
+  const C = { offline: false, live: { supported: false, mime: '' }, frames: 0 };
+  if(liveOK){ C.live.mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || ''; C.live.supported = !!C.live.mime; }
+  C.supported = C.live.supported;
+
+  /* ---------- 1) image par image (WebCodecs) ---------- */
+  const CODECS = h => [[h > 720 ? 'vp09.00.40.08' : 'vp09.00.31.08', 'V_VP9'], ['vp8', 'V_VP8']];
+  async function pick(o){
+    if(!window.VideoEncoder || !window.VideoFrame) return null;
+    for(const [codec, codecId] of CODECS(o.height)){
+      const cfg = { codec, width: o.width, height: o.height, bitrate: o.bitrate, framerate: o.fps, latencyMode: 'quality', bitrateMode: 'variable' };
+      try{ const r = await VideoEncoder.isConfigSupported(cfg); if(r && r.supported) return { cfg, codecId }; }catch(e){}
+    }
+    return null;
+  }
+  C.ready = pick({ width: 1280, height: 720, bitrate: 5e6, fps: 30 }).then(p => { C.offline = !!p; C.supported = C.offline || C.live.supported; return C; });
+  C.encoder = async function(o){
+    o = Object.assign({ fps: 30, bitrate: 6e6 }, o);
+    const p = await pick(o); if(!p) throw new Error('encodeur vidéo indisponible');
+    const chunks = []; let err = null, n = 0, key = -Infinity;
+    const enc = new VideoEncoder({ output: (ch) => { const d = new Uint8Array(ch.byteLength); ch.copyTo(d); chunks.push({ data: d, ts: ch.timestamp, key: ch.type === 'key' }); },
+      error: e => { err = e; } });
+    enc.configure(p.cfg);
+    const step = 1e6/o.fps;
+    return {
+      get queue(){ return enc.encodeQueueSize; },
+      get frames(){ return n; },
+      /* at (facultatif) : case n/fps de l'image ; les cases sautées gardent l'image précédente */
+      add(cv, at){
+        if(err) throw err;
+        if(at > n) n = at;
+        const keyFrame = n - key >= 2*o.fps; if(keyFrame) key = n;
+        const f = new VideoFrame(cv || canvas, { timestamp: Math.round(n*step), duration: Math.round(step) });
+        enc.encode(f, { keyFrame }); f.close(); n++;
+      },
+      async finish(){
+        await enc.flush(); enc.close(); if(err) throw err;
+        const durationMs = n*1000/o.fps;
+        const blob = CL.mux(chunks, { width: o.width, height: o.height, fps: o.fps, codecId: p.codecId, durationMs });
+        return { blob, bytes: blob.size, frames: n, ms: durationMs, mime: 'video/webm;codecs=' + (p.codecId === 'V_VP9' ? 'vp9' : 'vp8') };
+      },
+      abort(){ try{ enc.close(); }catch(e){} }
+    };
+  };
+
+  /* ---------- 2) repli temps réel (MediaRecorder) ---------- */
+  let rec = null, track = null, parts = [], t0 = 0;
+  C.live.start = function(o){
+    if(!C.live.supported) throw new Error('export vidéo non pris en charge par ce navigateur');
+    const stream = canvas.captureStream(0); track = stream.getVideoTracks()[0];
+    rec = new MediaRecorder(stream, { mimeType: C.live.mime, videoBitsPerSecond: (o && o.bitrate) || 6e6 });
+    parts = []; rec.ondataavailable = e => { if(e.data && e.data.size) parts.push(e.data); };
+    rec.start();                         /* d'un seul bloc : Chrome écrit alors la durée et l'index */
+    C.frames = 0; t0 = performance.now();
+  };
+  C.live.frame = function(){ if(rec && track){ (track.requestFrame || (() => {})).call(track); C.frames++; } };
+  C.live.stop = function(){
+    return new Promise((resolve, reject) => {
+      if(!rec) return reject(new Error('aucun enregistrement'));
+      const ms = performance.now() - t0;
+      rec.onstop = () => {
+        const blob = new Blob(parts, { type: C.live.mime.split(';')[0] });
+        track.stop(); rec = null; track = null;
+        resolve({ blob, bytes: blob.size, mime: C.live.mime, ms, frames: C.frames });
+      };
+      rec.onerror = e => reject(e.error || e);
+      rec.stop();
+    });
+  };
+  return C;
+};
+})();
+
+/* ==== shared/capture.js ==== */
+/* @provides __CAPTURE */
+/* Capture photo et vidéo commune (SPEC-031, lot CAP1) : noyau pur, panneau, photo ; l'exécution vidéo est dans capture-video.js.
+   Le rendu reste à l'hôte (objet passé à attach) : ni moteur 3D ni hasard ici. Au chargement, rien n'est créé ni écouté. */
+(function(){
+'use strict';
+
+/*@CORE@*/
+const DUR = [3, 5, 8, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300], FOCUS = [2, 50000];
+const FREE_MAX = { A: 300, B: 600, C: 300 };            /* secondes : le muxeur garde tout en mémoire */
+const REASONS = ['noApi', 'noStream', 'busy', 'refused', 'audioDead', 'musicFile', 'memory', 'sizeChanged', 'encoder', 'lost'];
+
+const KEYS = ('label|title|photo|video|look|std|n|images|size|screen|dof|none|focus|auto|go|cancel|save|share|close|ready|dev|saved|notSaved|noSave|hint|limited|mem|' +
+  'kind|frames|live|mode|fixed|free|dur|audio|subs|file|rec|stop|recording|noteA|noteB|noteC|noteFree|' + REASONS.join('|')).split('|');
+const table = s => { const v = s.split('|'), o = {}; KEYS.forEach((k, i) => { o[k] = v[i]; }); return o; };
+const TXT = {
+  fr: table('Capture|CAPTURE|Photo|Vidéo|Ambiance|Standard|Qualité|images|Résolution|Écran|Flou d\'arrière-plan|aucun|Mise au point|Point sur le sujet|Développer|Annuler|Enregistrer PNG|Partager|Fermer|prête|développement…|enregistrée|non enregistrée|enregistrement impossible ici|' +
+    'Glisser : tourner · molette : distance · Échap : fermer|limité par la carte|Mo|Prise|Image par image|Temps réel|Durée|Fixe|Libre|Secondes|Avec le son|Sous-titres|Fichier|Enregistrer|Arrêter|enregistrement…|' +
+    'Image calculée une à une, sans son.|Temps réel, enregistreur du navigateur.|Temps réel, encodage direct, sans son.|Durée libre : {s} s au plus.|' +
+    'Ce navigateur ne sait pas enregistrer de vidéo.|Ce navigateur ne sait pas filmer l\'image.|Une autre capture est en cours.|Capture refusée.|Son indisponible.|Musique non enregistrable depuis un fichier local.|Mémoire insuffisante.|La taille de l\'image a changé : arrêt.|L\'encodeur vidéo a échoué.|L\'affichage 3D a été perdu.'),
+  en: table('Capture|CAPTURE|Photo|Video|Look|Standard|Quality|frames|Resolution|Screen|Background blur|none|Focus|Focus on subject|Develop|Cancel|Save PNG|Share|Close|ready|developing…|saved|not saved|cannot save here|' +
+    'Drag: orbit · wheel: distance · Esc: close|limited by the GPU|MB|Take|Frame by frame|Real time|Duration|Fixed|Free|Seconds|With sound|Subtitles|File|Record|Stop|recording…|' +
+    'Computed one frame at a time, without sound.|Real time, browser recorder.|Real time, direct encoding, without sound.|Free duration: {s} s at most.|' +
+    'This browser cannot record video.|This browser cannot film the image.|Another capture is running.|Capture refused.|Sound unavailable.|The music cannot be recorded from a local file.|Not enough memory.|The image size changed: stopped.|The video encoder failed.|The 3D display was lost.'),
+  es: table('Captura|CAPTURA|Foto|Vídeo|Estilo|Estándar|Calidad|imágenes|Resolución|Pantalla|Desenfoque de fondo|ninguno|Enfoque|Enfocar el sujeto|Revelar|Cancelar|Guardar PNG|Compartir|Cerrar|lista|revelando…|guardada|no guardada|no se puede guardar aquí|' +
+    'Arrastrar: girar · rueda: distancia · Esc: cerrar|limitado por la GPU|MB|Toma|Imagen por imagen|Tiempo real|Duración|Fija|Libre|Segundos|Con sonido|Subtítulos|Archivo|Grabar|Parar|grabando…|' +
+    'Imagen a imagen, sin sonido.|Tiempo real, grabadora del navegador.|Tiempo real, codificación directa, sin sonido.|Duración libre: {s} s como máximo.|' +
+    'Este navegador no puede grabar vídeo.|Este navegador no puede filmar la imagen.|Hay otra captura en curso.|Captura rechazada.|Sonido no disponible.|La música no se puede grabar desde un archivo local.|Memoria insuficiente.|El tamaño de la imagen cambió: parada.|El codificador de vídeo ha fallado.|Se perdió la pantalla 3D.'),
+  de: table('Aufnahme|AUFNAHME|Foto|Video|Stil|Standard|Qualität|Bilder|Auflösung|Bildschirm|Hintergrundunschärfe|keine|Fokus|Fokus auf Motiv|Entwickeln|Abbrechen|PNG speichern|Teilen|Schließen|bereit|Entwicklung…|gespeichert|nicht gespeichert|Speichern hier nicht möglich|' +
+    'Ziehen: drehen · Rad: Abstand · Esc: schließen|durch die GPU begrenzt|MB|Dreh|Bild für Bild|Echtzeit|Dauer|Fest|Frei|Sekunden|Mit Ton|Untertitel|Datei|Aufnehmen|Stopp|Aufnahme läuft…|' +
+    'Bild für Bild berechnet, ohne Ton.|Echtzeit, Rekorder des Browsers.|Echtzeit, direkte Kodierung, ohne Ton.|Freie Dauer: höchstens {s} s.|' +
+    'Dieser Browser kann keine Videos aufnehmen.|Dieser Browser kann das Bild nicht filmen.|Eine andere Aufnahme läuft.|Aufnahme abgelehnt.|Kein Ton verfügbar.|Die Musik kann aus einer lokalen Datei nicht aufgenommen werden.|Nicht genug Speicher.|Die Bildgröße hat sich geändert: Stopp.|Der Videokodierer ist ausgefallen.|Die 3D-Anzeige ging verloren.')
+};
+function t(lang, key, vars){
+  let s = (TXT[lang] || TXT.fr)[key] || TXT.fr[key] || key;
+  for(const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  return s;
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function halton(i, b){ let f = 1, r = 0; while(i > 0){ f /= b; r += f*(i % b); i = Math.floor(i/b); } return r; }
+/* image i de N : décalage sous le pixel (Halton) et point de l'ouverture (spirale de Vogel), en mètres */
+function sample(i, N, dof, focus){
+  const r = Math.sqrt((i + .5)/N)*(dof*focus*.012), th = i*2.399963;
+  return { jitter: [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5], aperture: [Math.cos(th)*r || 0, Math.sin(th)*r || 0] };
+}
+const rotate = ([x, y, z, w], [a, b, c]) => {
+  const u = 2*(y*c - z*b), v = 2*(z*a - x*c), s = 2*(x*b - y*a);
+  return [a + w*u + y*s - z*v, b + w*v + z*u - x*s, c + w*s + x*v - y*u];
+};
+const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+const unit = a => { const n = Math.hypot(...a) || 1; return a.map(v => v/n); };
+/* quaternion de la rotation donnée par les colonnes x, y, z */
+function fromBasis([a, d, g], [b, e, h], [c, f, i]){
+  const tr = a + e + i;
+  let s;
+  if(tr > 0){ s = .5/Math.sqrt(tr + 1); return [(h - f)*s, (c - g)*s, (d - b)*s, .25/s]; }
+  if(a > e && a > i){ s = 2*Math.sqrt(1 + a - e - i); return [.25*s, (b + d)/s, (c + g)/s, (h - f)/s]; }
+  if(e > i){ s = 2*Math.sqrt(1 + e - a - i); return [(b + d)/s, .25*s, (f + h)/s, (c - g)/s]; }
+  s = 2*Math.sqrt(1 + i - a - e); return [(c + g)/s, (f + h)/s, .25*s, (d - b)/s];
+}
+/* point de vue décalé sur l'ouverture, qui vise le point de mise au point */
+function pose(p, q, [u, v], focus){
+  if(!u && !v) return { p: p.slice(), q: q.slice() };
+  const f = rotate(q, [0, 0, -1]), r = rotate(q, [1, 0, 0]), up = rotate(q, [0, 1, 0]);
+  const e = p.map((c, k) => c + r[k]*u + up[k]*v), z = unit(e.map((c, k) => c - (p[k] + f[k]*focus))), x = unit(cross(up, z));
+  return { p: e, q: fromBasis(x, cross(z, x), z) };
+}
+const focusAt = (v, [a, b] = FOCUS) => a*Math.pow(b/a, v/100);
+const focusSlider = (m, [a, b] = FOCUS) => 100*Math.log(clamp(m, a, b)/a)/Math.log(b/a);
+/* taille du tampon : largeur choisie (0 = écran), bornée par la carte ; o.even (vidéo) : côtés pairs, 4 096 au plus */
+function dims(sel, view, maxSize, o = {}){
+  const W = view.w, H = o.aspect ? W/o.aspect : view.h, max = o.even ? Math.min(maxSize, 4096) : maxSize;
+  let pr = sel ? sel/W : view.pr, clamped = false;
+  if(Math.max(W, H)*pr > max){ pr = max/Math.max(W, H); clamped = true; }
+  pr = Math.max(.5, pr);
+  let w = Math.round(W*pr), h = Math.round(H*pr);
+  if(o.even){ w -= w % 2; h -= h % 2; }
+  return { w, h, pr, clamped };
+}
+function accumulate(acc, rgba, px){ for(let i = 0, o = 0, m = 0; i < px; i++, o += 3, m += 4){ acc[o] += rgba[m]; acc[o + 1] += rgba[m + 1]; acc[o + 2] += rgba[m + 2]; } }
+/* moyenne, lignes retournées (la carte lit de bas en haut), opaque */
+function average(acc, N, w, h, out){
+  const d = out || new Uint8ClampedArray(w*h*4);
+  for(let y = 0; y < h; y++){
+    let o = (h - 1 - y)*w*3, m = y*w*4;
+    for(let x = 0; x < w; x++, o += 3, m += 4){ d[m] = acc[o]/N + .5; d[m + 1] = acc[o + 1]/N + .5; d[m + 2] = acc[o + 2]/N + .5; d[m + 3] = 255; }
+  }
+  return d;
+}
+const bitrate = (w, h) => Math.round(clamp(12e6*w*h/2.07e6, 6e6, 45e6));
+/* chemin vidéo (SPEC-031 § 7) : A image par image, B enregistreur du navigateur, C encodage en temps réel */
+function videoPath(caps, want){
+  const wc = caps.webcodecs || {}, codec = wc.vp9 ? 'vp9' : wc.vp8 ? 'vp8' : null, rec = caps.recorder || {}, any = !!(rec.webm || rec.mp4);
+  const B = any && !!caps.stream, frames = want.kind === 'frames' && !!caps.step, sound = !frames && !!(want.audio && caps.audio);
+  const res = (path, ext, mime, audio, reason = null) => ({ path, ext, mime, audio, reason });
+  const b = () => { const mp4 = !!rec.mp4 && (!!caps.ios || !rec.webm); return res('B', mp4 ? 'mp4' : 'webm', mp4 ? 'video/mp4' : 'video/webm', sound); };
+  const wcp = path => res(path, 'webm', 'video/webm;codecs=' + codec, false);
+  if(B && caps.ios && rec.mp4) return b();
+  if(codec && (frames || !sound)) return wcp(frames ? 'A' : 'C');
+  if(B) return b();
+  if(codec) return wcp('C');                                    /* son demandé sans enregistreur : muet */
+  return res(null, null, null, false, any && !caps.stream ? 'noStream' : 'noApi');
+}
+const isIOS = (ua, platform, touchPoints) => /iPad|iPhone|iPod/.test(ua || '') || (platform === 'MacIntel' && touchPoints > 1);
+function fileName(base, ext, date){
+  const two = x => String(x).padStart(2, '0');
+  const stem = String(base || 'capture').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'capture';
+  return stem + '-' + date.getFullYear() + two(date.getMonth() + 1) + two(date.getDate()) + '-' + two(date.getHours()) + two(date.getMinutes()) + two(date.getSeconds()) + '.' + ext;
+}
+const core = { halton, sample, pose, focusAt, focusSlider, dims, accumulate, average, bitrate, DUR, FREE_MAX, FOCUS, videoPath, isIOS, fileName, TXT, t, REASONS };
+/*@/CORE@*/
+
+/* ---------- panneau et photo ---------- */
+const P_ = '#capture ', CSS = '#capture{position:fixed;top:12px;right:12px;z-index:2147483000;width:min(330px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;padding:12px;background:#0a0e16f0;color:#e8eef7;border:1px solid #3a475c;border-radius:6px;font:13px/1.35 system-ui,sans-serif;text-align:left}' +
+  '#capture[hidden],#capture [hidden],#photo-view[hidden],#recbadge[hidden]{display:none!important}' +
+  [['.g', 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0'], ['.r', 'display:grid;grid-template-columns:38% minmax(0,1fr) auto;gap:6px;align-items:center;margin:6px 0'],
+   ['button,' + P_ + 'select', 'font:inherit;color:inherit;background:#18202e;border:1px solid #3a475c;border-radius:4px;padding:5px 9px;cursor:pointer'], ['button:disabled', 'opacity:.4;cursor:default'],
+   ['[aria-selected=true],' + P_ + '[aria-pressed=true]', 'border-color:#ffb347;color:#ffb347'], ['[type=checkbox]', 'justify-self:start'], ['[type=range],' + P_ + 'progress', 'width:100%'],
+   ['.s', 'font-size:12px;color:#9fb0c8;margin:4px 0']].map(([s, c]) => P_ + s + '{' + c + '}').join('') +
+  '#photo-view{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2147482999;cursor:zoom-out}' +
+  '#recbadge{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483001;font:600 13px monospace;color:#fff;background:#b3261e;border:0;border-radius:14px;padding:5px 14px;cursor:pointer}' +
+  '#recbadge i{display:block;height:2px;background:#fff;width:0}';
+const SIZES = [[0], [1280, 'HD 1 280'], [1920, 'Full HD 1 920'], [2560, 'QHD 2 560'], [3840, '4K 3 840'], [5120, '5K 5 120']];
+let current = null, downloads = null;
+
+const on = (node, type, fn, opt) => node.addEventListener(type, fn, opt);
+function el(tag, parent, attrs, cls){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  for(const k in attrs){ if(k.indexOf('-') > 0 || k === 'role') e.setAttribute(k, attrs[k]); else e[k] = attrs[k]; }
+  if(parent) parent.appendChild(e);
+  return e;
+}
+const opts = (select, list) => { const v = select.value; select.textContent = ''; list.forEach(([value, label]) => el('option', select, { value, textContent: label })); select.value = v; };
+/* en artifact claude.ai, la page ne peut pas télécharger seule : capacité « downloads » ; ailleurs, un lien */
+async function deliver(blob, name){
+  const C = window.claude;
+  if(!downloads) downloads = C && typeof C.use === 'function' ? C.use('downloads').catch(() => null) : Promise.resolve(null);
+  const dl = await downloads;
+  if(dl){ try { await dl.save({ filename: name, data: blob }); return 'saved'; } catch(e){ return e && e.code === 'declined' ? 'declined' : 'error'; } }
+  const a = el('a', null, { href: URL.createObjectURL(blob), download: name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return 'saved';
+}
+const ios = () => isIOS(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
+/* « Partager » : iPhone et iPad, quand le navigateur accepte le fichier */
+function shareable(blob, name){
+  if(!ios() || !navigator.canShare || typeof File !== 'function') return null;
+  const file = new File([blob], name, { type: blob.type });
+  return navigator.canShare({ files: [file] }) ? file : null;
+}
+const share = file => { if(file) navigator.share({ files: [file] }).catch(() => {}); };
+
+function attach(host){
+  if(current) current.detach();
+  const canvas = host.canvas, E = {}, extras = [], pointers = new Map();
+  const S = { open: false, tab: 'photo', frozen: false, job: null, done: false, shots: 0, last: null, recording: false, caps: null, path: null, subs: false };
+  let shot = null, clip = null, orbiting = false, detached = false, running = false, seen = null, seenR = false, noteKey = null, prefs = {};
+  try { prefs = JSON.parse(window.localStorage.getItem('stt.capture')) || {}; } catch(e){ /* stockage refusé */ }
+
+  const lang = () => host.lang() || 'fr';
+  const tx = (k, v) => t(lang(), k, v);
+  const isProd = () => !!(typeof host.prod === 'function' ? host.prod() : host.prod);
+  const view = () => { const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight; return { w, h, pr: canvas.width/w }; };
+  const sizeFor = sel => dims(sel, view(), host.maxSize, { aspect: typeof host.aspect === 'function' ? host.aspect() : host.aspect });
+  const focusM = () => E.focus ? focusAt(+E.focus.value, host.focusRange) : 100;
+
+  const button = el('button', null, { type: 'button', id: 'capture-btn' });
+  on(button, 'click', () => { if(S.open) close(); else open('photo'); });
+  function syncButton(){
+    const off = isProd();
+    button.hidden = off; button.style.display = off ? 'none' : '';
+    button.textContent = tx('label'); button.title = tx('label') + ' (F8)';
+  }
+
+  /* ---------- construction, à la première ouverture ---------- */
+  function row(parent, key, control, id){
+    const r = el('div', parent, id && { id }, 'r'), l = el('label', r, key && { 'data-t': key });
+    if(control.id) l.htmlFor = control.id;
+    r.appendChild(control);
+    return r;
+  }
+  const btn = (parent, id, key) => el('button', parent, { type: 'button', id, 'data-t': key });
+  const select = (parent, key, id) => { const s = el('select', null, { id }); row(parent, key, s); return s; };
+  const check = (parent, key, id, checked) => { const c = el('input', null, { id, type: 'checkbox', checked }); row(parent, key, c); return c; };
+  function segment(parent, key, id, attr, keys){
+    const box = el('div', null, { id, role: 'group' }, 'g');
+    keys.forEach(k => on(el('button', box, { type: 'button', 'data-t': k, ['data-' + attr]: k }), 'click', () => { box.dataset.value = k; videoUi(); keep(); }));
+    row(parent, key, box);
+    return box;
+  }
+  function slider(parent, key, id, max){
+    const input = el('input', null, { id, type: 'range', min: 0, max, step: 1 });
+    E[id] = el('output', row(parent, key, input, id === 'rec-dur' && 'rec-dur-row'), { id: id + '-v' });
+    return input;
+  }
+  function addExtra(x){
+    const type = x.type === 'select' ? 'select' : 'input', c = el(type, null, { id: x.id });
+    if(x.type === 'check') c.type = 'checkbox';
+    else if(type === 'input') Object.assign(c, { type: 'range', min: x.min, max: x.max, step: x.step || 1 });
+    const line = row(x.tab === 'video' ? E.extraVideo : E.extraPhoto, null, c), item = { x, c, label: line.firstChild, out: el('output', line, { id: x.id + '-v' }) };
+    on(c, x.type === 'range' ? 'input' : 'change', () => { x.set(x.type === 'check' ? c.checked : x.type === 'range' ? +c.value : c.value); extraUi(item); changed(); });
+    extras.push(item);
+  }
+  function build(){
+    if(E.panel) return;
+    if(!document.getElementById('capture-css')) el('style', document.head, { id: 'capture-css', textContent: CSS });
+    const P = E.panel = el('div', document.body, { id: 'capture', role: 'dialog', 'aria-labelledby': 'capture-title', hidden: true });
+    const head = el('div', P, null, 'g');
+    el('strong', head, { id: 'capture-title', 'data-t': 'title' }).style.flex = '1';
+    E.close = el('button', head, { type: 'button', id: 'photo-close', textContent: '×' });
+    const tabs = el('div', P, { role: 'tablist' }, 'g');
+    ['photo', 'video'].forEach(n => { E[n + 'Tab'] = el('button', tabs, { type: 'button', id: 'capture-tab-' + n, role: 'tab', 'data-t': n }); on(E[n + 'Tab'], 'click', () => open(n)); });
+    const F = E.photo = el('div', P, { id: 'photo', role: 'tabpanel' }), V = E.video = el('div', P, { id: 'video', role: 'tabpanel', hidden: true });
+
+    E.look = el('select', null, { id: 'photo-look' }); E.lookRow = row(F, 'look', E.look);
+    E.n = select(F, 'n', 'photo-n');
+    E.size = select(F, 'size', 'photo-size');
+    E.dims = el('div', F, { id: 'photo-dims' }, 's');
+    E.extraPhoto = el('div', F);
+    E.dof = slider(F, 'dof', 'photo-dof', 100);
+    E.focus = slider(F, 'focus', 'photo-focus', 100);
+    const b = el('div', F, null, 'g');
+    E.go = btn(b, 'photo-go', 'go'); E.auto = btn(b, 'photo-auto', 'auto'); E.save = btn(b, 'photo-save', 'save'); E.share = btn(b, 'photo-share', 'share');
+    E.save.disabled = E.share.hidden = true;
+    E.prog = el('progress', F, { id: 'photo-prog', max: 1, value: 0, hidden: true });
+    E.state = el('div', F, { id: 'photo-state', 'aria-live': 'polite' }, 's');
+    el('div', F, { 'data-t': 'hint' }, 's');
+
+    const r = prefs.rec || {};
+    E.kind = segment(V, 'kind', 'rec-kind', 'k', ['frames', 'live']);
+    E.kind.dataset.value = host.step && r.kind !== 'live' ? 'frames' : 'live';
+    E.mode = segment(V, 'mode', 'rec-mode', 'r', ['fixed', 'free']);
+    E.mode.dataset.value = r.mode === 'free' ? 'free' : 'fixed';
+    E.dur = slider(V, 'dur', 'rec-dur', DUR.length - 1);
+    E.dur.value = DUR.indexOf(DUR.includes(r.dur) ? r.dur : 10);
+    E.vsize = select(V, 'size', 'rec-size');
+    E.audio = check(V, 'audio', 'rec-audio', !!r.audio);
+    E.subs = check(V, 'subs', 'rec-subs', r.subs !== false); E.subs.parentNode.hidden = !host.subtitle;
+    E.extraVideo = el('div', V);
+    E.path = el('output', null, { id: 'rec-path' }); row(V, 'file', E.path);
+    const vb = el('div', V, null, 'g');
+    E.rec = btn(vb, 'rec-go', 'rec'); E.vshare = btn(vb, 'rec-share', 'share'); E.vshare.hidden = true;
+    E.rstate = el('div', V, { id: 'rec-state', 'aria-live': 'polite' }, 's');
+    E.note = el('div', V, { id: 'rec-note' }, 's');
+
+    E.view = el('canvas', document.body, { id: 'photo-view', hidden: true });
+    E.badge = el('button', document.body, { type: 'button', id: 'recbadge', hidden: true });
+    el('span', E.badge, { textContent: '● REC ' }); E.recT = el('span', E.badge, { id: 'rec-t' }); E.recBar = el('i', E.badge, { id: 'rec-bar' });
+
+    (host.extras || []).forEach(addExtra);
+    opts(E.n, [16, 32, 64, 128].map(n => [n, n])); E.n.value = prefs.n || 32;
+    applyLanguage();
+    E.size.value = (host.begin && prefs.size) || 0; E.vsize.value = (host.begin && r.size) || 0; E.dof.value = prefs.dof >= 0 ? prefs.dof : 0; E.focus.value = 50;
+
+    on(E.close, 'click', () => close());
+    on(E.look, 'change', () => { if(host.look) host.look(E.look.value || null); changed(); });
+    [E.n, E.size, E.dof, E.focus].forEach(c => on(c, c.type === 'range' ? 'input' : 'change', () => { changed(); keep(); }));
+    [E.dur, E.vsize, E.audio, E.subs].forEach(c => on(c, c === E.dur ? 'input' : 'change', () => { videoUi(); keep(); }));
+    on(E.auto, 'click', () => { autoFocus(); changed(); });
+    on(E.go, 'click', () => { if(S.job) cancel(); else develop(); });
+    on(E.save, 'click', save);
+    on(E.share, 'click', () => share(shot && shot.file));
+    on(E.vshare, 'click', () => share(clip));
+    on(E.view, 'click', () => { clearView(); setState('ready'); });
+    on(E.rec, 'click', () => { if(S.recording) stop(); else record(panelTake()); });
+    on(E.badge, 'click', () => stop());
+  }
+  function keep(){
+    prefs = { n: +E.n.value, size: +E.size.value, dof: +E.dof.value, rec: { kind: E.kind.dataset.value, mode: E.mode.dataset.value, dur: DUR[+E.dur.value], size: +E.vsize.value, audio: E.audio.checked, subs: E.subs.checked } };
+    try { window.localStorage.setItem('stt.capture', JSON.stringify(prefs)); } catch(e){ /* les réglages durent la visite */ }
+  }
+
+  /* ---------- textes et valeurs ---------- */
+  function extraUi({ x, c, out }){
+    const v = x.get();
+    if(x.type === 'check') c.checked = !!v; else c.value = v;
+    out.textContent = x.fmt ? x.fmt(v, lang()) : x.type === 'range' ? String(v) : '';
+  }
+  function applyLanguage(){
+    if(!E.panel) return;
+    [E.panel, E.badge].forEach(root => root.querySelectorAll('[data-t]').forEach(e => { e.textContent = tx(e.getAttribute('data-t')); }));
+    E.close.setAttribute('aria-label', tx('close'));
+    if(host.focusLabel) E.auto.textContent = host.focusLabel(lang());
+    const sizes = list => (host.begin ? list : list.slice(0, 1)).map(([v, l]) => [v, v ? l : tx('screen')]);
+    opts(E.size, sizes(SIZES));
+    opts(E.vsize, sizes(SIZES.filter(s => s[0] <= 4096)));
+    Array.from(E.n.options).forEach(o => { o.textContent = o.value + ' ' + tx('images'); });
+    const looks = host.looks && host.looks();
+    E.lookRow.hidden = !looks;
+    if(looks) opts(E.look, [['', tx('std')]].concat(looks.list.filter(l => l[0] !== 'standard')));
+    extras.forEach(item => {
+      const x = item.x; item.label.textContent = x.label[lang()] || x.label.fr;
+      if(x.type === 'select') opts(item.c, x.options.map(o => Array.isArray(o) ? o : [o, o]));
+      extraUi(item);
+    });
+    ui();
+  }
+  function ui(){
+    if(!E.panel) return;
+    ['photo', 'video'].forEach(n => { E[n + 'Tab'].setAttribute('aria-selected', S.tab === n); E[n].hidden = S.tab !== n; });
+    E.auto.hidden = !host.focusAuto;
+    if(!S.job){
+      const d = host.begin ? sizeFor(+E.size.value) : { w: canvas.width, h: canvas.height }, mp = d.w*d.h/1e6;
+      E.dims.textContent = '→ ' + d.w + ' × ' + d.h + ' px · ' + mp.toFixed(1) + ' Mpx · ≈ ' + Math.round(mp*10) + ' ' + tx('mem') + (d.clamped ? ' · ' + tx('limited') + ' (' + host.maxSize + ' px)' : '');
+    }
+    const f = +E.dof.value, m = focusM();
+    E['photo-dof'].textContent = f ? f + ' %' : tx('none');
+    E['photo-focus'].textContent = m >= 1000 ? (m/1000).toFixed(m >= 10000 ? 0 : 1) + ' km' : Math.round(m) + ' m';
+    E.go.textContent = tx(S.job ? 'cancel' : 'go');
+    videoUi();
+  }
+  function videoUi(){
+    if(!E.panel) return;
+    const kind = E.kind.dataset.value, free = E.mode.dataset.value === 'free';
+    E.kind.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.getAttribute('data-k') === kind); b.hidden = b.getAttribute('data-k') === 'frames' && !host.step; });
+    E.mode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-r') === E.mode.dataset.value));
+    E.dur.parentNode.hidden = free;
+    E['rec-dur'].textContent = DUR[+E.dur.value] + ' s';
+    E.audio.disabled = !host.audio || kind === 'frames';
+    const plan = planFor(kind, E.audio.checked && !E.audio.disabled);
+    S.path = plan.path; S.subs = !!(host.subtitle && E.subs.checked);
+    E.path.textContent = !plan.path ? '—' : (plan.ext === 'mp4' ? 'MP4' : 'WebM') + ' · ' + (plan.path === 'B' ? 'MediaRecorder' : 'WebCodecs ' + plan.mime.split('=')[1].toUpperCase());
+    E.note.textContent = noteKey ? tx(noteKey) : !plan.path ? (plan.reason ? tx(plan.reason) : '') : tx('note' + plan.path) + (free ? ' ' + tx('noteFree', { s: FREE_MAX[plan.path] }) : '');
+    E.rec.textContent = tx(S.recording ? 'stop' : 'rec');
+    E.rec.disabled = !S.recording && (!plan.path || !!S.job);
+  }
+  function setState(k, text){ if(E.state) E.state.textContent = text || tx(k); }
+  function changed(){ if(S.done){ clearView(); setState('ready'); } ui(); }
+  function autoFocus(){ if(host.focusAuto) E.focus.value = Math.round(focusSlider(host.focusAuto(), host.focusRange)); }
+  function clearView(){ if(!E.view) return; E.view.hidden = true; S.done = false; shot = null; E.save.disabled = E.share.hidden = true; }
+
+  /* ---------- cadrage à la souris ou au doigt ---------- */
+  const spread = () => { const [a, b] = Array.from(pointers.values()); return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  const onDown = e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch(err){ /* déjà relâché */ } };
+  const onUp = e => { pointers.delete(e.pointerId); };
+  function onMove(e){
+    const p = pointers.get(e.pointerId); if(!p) return;
+    const before = pointers.size > 1 ? spread() : 0, dx = e.clientX - p[0], dy = e.clientY - p[1];
+    p[0] = e.clientX; p[1] = e.clientY;
+    if(S.job) return;
+    if(pointers.size > 1) host.orbit(0, 0, (before - spread())*3); else host.orbit(dx, dy, 0);
+  }
+  const onWheel = e => { e.preventDefault(); if(!S.job) host.orbit(0, 0, e.deltaY); };
+  function orbitListeners(active){
+    if(!host.orbit || active === orbiting) return;
+    orbiting = active; pointers.clear();
+    const f = (active ? 'add' : 'remove') + 'EventListener';
+    [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['wheel', onWheel]].forEach(([type, fn]) => canvas[f](type, fn, { passive: false }));
+    canvas.style.touchAction = active ? 'none' : '';
+  }
+
+  /* ---------- ouverture et fermeture ---------- */
+  function enterPhoto(){
+    if(S.frozen) return;
+    S.frozen = true; host.freeze(true); host.hideUi(true); orbitListeners(true);
+    autoFocus(); setState('ready');
+    const looks = host.looks && host.looks();
+    if(looks){ E.look.value = looks.list.some(l => l[0] === looks.current && l[0] !== 'standard') ? looks.current : ''; if(host.look) host.look(E.look.value || null); }
+  }
+  function leavePhoto(){
+    if(!S.frozen) return;
+    cancel(); clearView(); orbitListeners(false);
+    S.frozen = false; if(host.look) host.look(undefined); host.hideUi(false); host.freeze(false);
+  }
+  function open(tab){
+    tab = tab === 'video' ? 'video' : 'photo';
+    if(detached || isProd() || (tab === 'photo' && S.recording)) return false;
+    if(!S.open && host.canOpen && !host.canOpen()) return false;
+    build();
+    S.open = true; S.tab = tab; E.panel.hidden = false;
+    if(tab === 'video') leavePhoto();
+    applyLanguage();
+    if(tab === 'photo') enterPhoto(); else detect();
+    ui();
+    return true;
+  }
+  function close(){
+    if(!S.open) return;
+    leavePhoto();
+    S.open = false; E.panel.hidden = true;
+  }
+
+  /* ---------- développement de la photo ---------- */
+  const onLost = () => fail('lost');
+  const frameAt = (J, jitter, aperture, read) => host.render({ jitter, aperture, focus: J ? J.focus : focusM(), width: (J && J.w) || canvas.width, height: (J && J.h) || canvas.height, read });
+  function develop(){
+    if(S.job) return S.job.promise;
+    if(!(S.open && S.tab === 'photo') && !open('photo')) return Promise.resolve(null);
+    clearView(); setState('dev');
+    const J = { N: +E.n.value, n: 0, warm: 3, w: 0, h: 0, acc: null, t0: performance.now(), focus: focusM(), dof: +E.dof.value/100, begun: false };
+    if(host.begin){
+      const d = sizeFor(+E.size.value);
+      if(host.begin('photo', { width: d.w, height: d.h, path: null }) === false){ setState('refused'); return Promise.resolve(null); }
+      J.begun = true;
+    }
+    J.promise = new Promise(resolve => { J.resolve = resolve; });
+    S.job = J; on(canvas, 'webglcontextlost', onLost);
+    E.prog.hidden = false; E.prog.value = 0; ui();
+    return J.promise;
+  }
+  /* fin du travail, réussi ou non : l'hôte reprend sa taille */
+  function release(){
+    const J = S.job; if(!J) return null;
+    S.job = null; canvas.removeEventListener('webglcontextlost', onLost);
+    if(J.begun && host.end) host.end('photo');
+    E.prog.hidden = true;
+    return J;
+  }
+  function fail(reason){ const J = release(); if(!J) return; setState(reason); ui(); J.resolve(null); }
+  const cancel = () => fail('cancel');
+  function step(){
+    const J = S.job;
+    try {
+      if(J.warm > 0){ frameAt(J, [0, 0], [0, 0], false); J.warm--; return; }    /* les tampons prennent la taille */
+      const t0 = performance.now(); let k = 0;
+      while(J.n < J.N && (k === 0 || performance.now() - t0 < 60) && k < 8){
+        const s = sample(J.n, J.N, J.dof, J.focus), r = frameAt(J, s.jitter, s.aperture, true);
+        if(!r) return fail('lost');
+        if(!J.acc){
+          J.w = r.width; J.h = r.height;
+          try { J.acc = new Uint16Array(J.w*J.h*3); } catch(e){ return fail('memory'); }
+        } else if(r.width !== J.w || r.height !== J.h) return fail('sizeChanged');
+        accumulate(J.acc, r.data, J.w*J.h);
+        J.n++; k++;
+      }
+      E.prog.value = J.n/J.N; setState('dev', J.n + ' / ' + J.N);
+      if(J.n >= J.N) finish();
+    } catch(e){ console.error(e); fail('lost'); }
+  }
+  function finish(){
+    const J = S.job, v = E.view;
+    try {
+      v.width = J.w; v.height = J.h;
+      const g = v.getContext('2d'), im = g.createImageData(J.w, J.h);
+      average(J.acc, J.N, J.w, J.h, im.data); g.putImageData(im, 0, 0);
+    } catch(e){ return fail('memory'); }
+    release();
+    v.hidden = false; S.done = true; S.shots++; S.last = { w: J.w, h: J.h, n: J.N, ms: Math.round(performance.now() - J.t0) };
+    /* le PNG est prêt d'avance : « Partager » exige d'agir dans le geste même */
+    const mine = shot = { name: fileName(host.name, 'png', new Date()), file: null, blob: new Promise(resolve => v.toBlob(resolve, 'image/png')) };
+    mine.blob.then(b => { if(b && shot === mine){ mine.file = shareable(b, mine.name); E.share.hidden = !mine.file; } });
+    E.save.disabled = false;
+    setState('ready', J.w + ' × ' + J.h + ' · ' + (S.last.ms/1000).toFixed(1) + ' s');
+    ui(); J.resolve(S.last);
+  }
+  async function save(){
+    const mine = shot; if(!mine) return 'error';
+    let r = 'error';
+    try { const b = await mine.blob; if(b) r = await deliver(b, mine.name); } catch(e){ console.error(e); }
+    setState(r === 'saved' ? 'saved' : r === 'declined' ? 'notSaved' : 'noSave');
+    return r;
+  }
+
+  /* ---------- vidéo : le chemin est choisi ici, l'exécution est dans __CAPTURE.video ---------- */
+  const fullCaps = () => Object.assign({ webcodecs: null, recorder: null, stream: false }, S.caps, { step: !!host.step, audio: !!host.audio, ios: ios() });
+  function planFor(kind, audio){
+    if(!window.__CAPTURE.video) return { path: null, reason: 'noApi' };
+    return S.caps ? videoPath(fullCaps(), { kind, audio }) : { path: null };
+  }
+  async function detect(){
+    const V = window.__CAPTURE.video;
+    if(V && !S.caps){
+      try { S.caps = await V.detect(canvas); } catch(e){ console.error(e); S.caps = {}; }
+      videoUi();
+    }
+  }
+  const panelTake = () => ({ kind: E.kind.dataset.value, seconds: E.mode.dataset.value === 'free' ? 0 : DUR[+E.dur.value], width: +E.vsize.value, audio: E.audio.checked && !E.audio.disabled, subs: S.subs });
+  function progress(seconds, total){
+    if(!E.badge) return;
+    E.recT.textContent = Math.floor(seconds) + ' s';
+    E.recBar.style.width = total ? Math.min(100, 100*seconds/total) + '%' : '0';
+  }
+  function note(code){ noteKey = code || null; videoUi(); }
+  async function record(o){
+    const V = window.__CAPTURE.video;
+    o = Object.assign({ kind: host.step ? 'frames' : 'live', seconds: 0, width: 0, audio: false, subs: false }, o);
+    if(!V || detached || isProd()) return null;
+    if(S.job || S.recording){ note('busy'); return null; }
+    build(); leavePhoto();
+    S.recording = true; noteKey = null; clip = null; E.vshare.hidden = true;
+    let result = null;
+    try {
+      await detect();
+      const plan = planFor(o.kind, o.audio);
+      if(!plan.path) noteKey = plan.reason;
+      else if(S.recording){                                   /* pas arrêté pendant la détection */
+        E.badge.hidden = false; progress(0, o.seconds); E.rstate.textContent = tx('recording'); videoUi();
+        running = true;
+        result = await V.start(cap, Object.assign(o, { path: plan.path, ext: plan.ext, mime: plan.mime, audio: plan.audio }));
+      }
+    } catch(e){ console.error(e); noteKey = 'encoder'; }
+    S.recording = running = false; E.badge.hidden = true; E.rstate.textContent = '';
+    if(result && result.blob){
+      clip = shareable(result.blob, result.name); E.vshare.hidden = !clip;
+      E.rstate.textContent = result.name + ' · ' + (result.bytes/1e6).toFixed(1) + ' ' + tx('mem');
+      if(o.download !== false) await deliver(result.blob, result.name);
+    }
+    videoUi();
+    return result;
+  }
+  function stop(){
+    cancel();
+    if(!S.recording) return;
+    if(running) window.__CAPTURE.video.stop(); else S.recording = false;      /* pas encore lancé : abandon */
+  }
+
+  /* ---------- boucle de l'hôte ---------- */
+  function frame(dt){
+    if(S.recording) return !!window.__CAPTURE.video.frame(dt);
+    if(!S.open || S.tab !== 'photo') return false;
+    if(S.job) step(); else if(!S.done) frameAt(null, [0, 0], [0, 0], false);
+    return true;
+  }
+  function after(){ if(S.recording) window.__CAPTURE.video.after(); }
+
+  /* ---------- clavier : F8, Maj+F8, alias, Échap ---------- */
+  function handle(e){
+    if(isProd()) return false;
+    const tg = e.target, inside = !!(E.panel && tg && tg.nodeType && E.panel.contains(tg));   /* window n'est pas un nœud */
+    const typing = !inside && !!tg && (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || !!tg.isContentEditable);
+    const eat = prevent => { if(prevent) e.preventDefault(); e.stopImmediatePropagation(); return true; };
+    if(e.code === 'Escape' && S.open){ close(); return eat(true); }
+    const f8 = e.code === 'F8';
+    if((f8 || (!e.shiftKey && (host.alias || []).includes(e.code))) && !typing && !e.ctrlKey && !e.metaKey && !e.altKey){
+      let done = true;
+      if(!e.repeat){
+        if(f8 && e.shiftKey){
+          if(S.recording) stop(); else if(S.open && S.tab === 'video') record(panelTake()); else done = open('video');
+        } else if(S.open && (S.tab === 'photo' || S.recording)) close();
+        else done = open(S.recording ? 'video' : 'photo');
+      }
+      return done && eat(true);
+    }
+    if(!S.open || /^(Tab|F\d+)$/.test(e.code)) return false;
+    return !inside && !typing && S.tab === 'photo' && eat(false);   /* hors du panneau, le produit ne reçoit pas ces touches */
+  }
+  /* un hôte peut aiguiller lui-même le clavier : un même événement n'est traité qu'une fois */
+  function key(e){ if(e !== seen){ seen = e; seenR = handle(e); } return seenR; }
+
+  const onResize = () => { if(S.open) ui(); };
+  function refresh(){
+    syncButton();
+    if(isProd()){ stop(); close(); return; }
+    applyLanguage();
+  }
+  function detach(){
+    if(detached) return;
+    stop(); close(); detached = true;
+    window.removeEventListener('keydown', key, true); window.removeEventListener('resize', onResize);
+    [button, E.panel, E.view, E.badge].forEach(n => { if(n) n.remove(); });
+    if(current === cap) current = null;
+  }
+
+  const cap = {
+    open, close, isOpen: () => S.open, button, frame, after, develop, save, record, stop, key, refresh, detach,
+    state: () => ({ open: S.open, tab: S.tab, frozen: S.frozen, busy: !!S.job, recording: S.recording, done: S.done, shots: S.shots, last: S.last, path: S.path, caps: S.caps && fullCaps(), subs: S.subs }),
+    /* pour __CAPTURE.video : hôte, taille affichée, avancement du badge, raison d'un échec (code de core.REASONS) */
+    host, view, progress, note
+  };
+  on(window, 'keydown', key, true);
+  on(window, 'resize', onResize);
+  syncButton();
+  current = cap;
+  return cap;
+}
+
+window.__CAPTURE = { core, attach, version: '1.0.0' };
+})();
+
+/* ==== shared/capture-video.js ==== */
+/* @provides __CAPTURE.video @requires __CAPTURE, __CLIP */
+/* Exécution vidéo de la capture commune (SPEC-031 § 7, lot CAP1), appelée par la poignée de capture.js seulement.
+   A : image par image (host.step), encodeur de __CLIP · B : MediaRecorder sur la toile · C : encodeur de __CLIP au rythme
+   de l'horloge. Replis : A → B sans son, C → B. Au chargement, rien n'est créé ni écouté. */
+(function(){
+'use strict';
+const core = window.__CAPTURE.core, FPS = 30, WARM = 3, STALL = 10000;   /* STALL : ms sans image avant de couper (chemin C) */
+const WEBM = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'], MP4 = ['video/mp4'];
+let probed = null, known = null, job = null;
+
+const recorderType = list => (window.MediaRecorder && list.find(m => MediaRecorder.isTypeSupported(m))) || '';
+const ios = () => core.isIOS(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
+
+/* ---------- ce que sait le navigateur ---------- */
+async function probe(canvas){
+  let webcodecs = null;
+  if(window.__CLIP && window.VideoEncoder && window.VideoFrame){
+    webcodecs = { vp9: false, vp8: false };
+    for(const [name, codec] of [['vp9', 'vp09.00.31.08'], ['vp8', 'vp8']]){
+      try { const r = await VideoEncoder.isConfigSupported({ codec, width: 1280, height: 720, bitrate: 5e6, framerate: FPS }); webcodecs[name] = !!(r && r.supported); }
+      catch(e){ /* configuration refusée */ }
+    }
+  }
+  const webm = !!recorderType(WEBM), mp4 = !!recorderType(MP4);
+  return (known = { webcodecs, recorder: webm || mp4 ? { webm, mp4 } : null, stream: !!canvas.captureStream });
+}
+const detect = canvas => probed || (probed = probe(canvas));
+
+/* ---------- image : la toile, ou sa copie sous-titrée ---------- */
+function caption(g, text, w, h){
+  const size = Math.max(12, Math.round(h/22)), words = text.split(/\s+/), lines = [''];
+  g.font = '600 ' + size + 'px system-ui,sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineJoin = 'round';
+  g.lineWidth = size/4; g.strokeStyle = '#000'; g.fillStyle = '#fff';
+  words.forEach(word => {
+    const last = lines[lines.length - 1], next = last ? last + ' ' + word : word;
+    if(last && g.measureText(next).width > w*.9) lines.push(word); else lines[lines.length - 1] = next;
+  });
+  if(lines.length > 2){ lines.length = 2; lines[1] += '…'; }
+  lines.forEach((line, i) => {
+    const y = h - size*.8 - (lines.length - 1 - i)*size*1.25;
+    g.strokeText(line, w/2, y, w*.96); g.fillText(line, w/2, y, w*.96);
+  });
+}
+/* à appeler dans la tâche même du rendu : la toile 3D n'est pas conservée au-delà */
+function source(J){
+  if(!J.mix) return J.host.canvas;
+  J.g.drawImage(J.host.canvas, 0, 0, J.w, J.h);
+  const text = String(J.host.subtitle() || '').trim();
+  if(text) caption(J.g, text, J.w, J.h);
+  return J.mix;
+}
+
+/* ---------- fin ---------- */
+/* l'hôte reprend sa taille et son son dès que les images sont prises, avant la fin de l'encodage */
+function release(J){
+  if(J.released) return;
+  J.released = true; clearTimeout(J.timer); clearInterval(J.clock);
+  if(J.onLost) J.host.canvas.removeEventListener('webglcontextlost', J.onLost);
+  if(J.track) J.track.stop();
+  try {
+    if(J.begun && J.host.end) J.host.end('video');
+    if(J.heard) J.host.audio(false);
+  } catch(e){ console.error(e); }
+}
+function settle(J, result){
+  release(J);
+  if(job === J) job = null;
+  J.resolve(result);
+}
+function fail(J, code){
+  if(J.ending) return;
+  J.ending = true;
+  if(code) J.cap.note(code);
+  if(J.enc) J.enc.abort();
+  settle(J, null);
+}
+function result(J, blob, mime, frames, seconds){
+  const ext = /mp4/.test(mime) ? 'mp4' : 'webm';
+  return { blob, name: core.fileName(J.host.name, ext, new Date()), mime, bytes: blob.size, frames, seconds, path: J.path, audio: !!(J.path === 'B' && J.tracks.length) };
+}
+/* fin demandée (durée atteinte, arrêt, incident) : ce qui est filmé est gardé */
+async function finish(J){
+  if(J.ending) return;
+  if(J.path === 'B'){
+    if(!J.rec){ fail(J); return; }
+    J.ending = true; clearTimeout(J.timer); clearInterval(J.clock);
+    requestFrame(J);
+    if(J.rec.state !== 'inactive') J.rec.stop();                  /* la suite dans onstop */
+    return;
+  }
+  if(!J.n){ fail(J); return; }
+  J.ending = true; release(J);
+  try {
+    const r = await J.enc.finish();
+    settle(J, result(J, r.blob, r.mime, r.frames, r.frames/FPS));
+  } catch(e){
+    console.error(e); J.cap.note(e instanceof RangeError ? 'memory' : 'encoder');
+    J.enc.abort(); settle(J, null);
+  }
+}
+
+/* ---------- B : MediaRecorder ---------- */
+const requestFrame = J => { if(J.track && J.track.requestFrame) try { J.track.requestFrame(); } catch(e){ /* les images viennent du rendu */ } };
+function record(J, tracks){
+  const stream = source(J).captureStream(FPS);
+  J.track = stream.getVideoTracks()[0];
+  tracks.forEach(t => stream.addTrack(t));
+  const ext = core.videoPath({ recorder: known.recorder, stream: true, ios: ios() }, { kind: 'live' }).ext;
+  const mimeType = recorderType(ext === 'mp4' ? MP4 : WEBM), rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: core.bitrate(J.w, J.h) });
+  const parts = [];
+  rec.ondataavailable = e => { if(e.data && e.data.size) parts.push(e.data); };
+  rec.onerror = e => { console.error(e.error || e); J.cap.note('encoder'); finish(J); };
+  rec.onstop = () => {
+    J.ending = true;
+    const mime = rec.mimeType || mimeType, blob = new Blob(parts, { type: mime.split(';')[0] });
+    if(!blob.size) J.cap.note('encoder');
+    settle(J, blob.size ? result(J, blob, mime, J.n, (performance.now() - J.t0)/1000) : null);
+  };
+  rec.start();                                                    /* d'un seul bloc, comme __CLIP */
+  J.rec = rec;
+}
+function startRecorder(J){
+  try { record(J, J.tracks); }
+  catch(e){
+    if(!J.tracks.length) throw e;
+    console.error(e); J.tracks = []; J.track.stop(); J.cap.note('audioDead');
+    record(J, J.tracks);                                          /* la piste son est refusée : sans elle */
+  }
+  requestFrame(J);
+}
+/* prise en temps réel : départ après les images de chauffe, arrêt à l'horloge */
+function go(J){
+  J.t0 = performance.now();
+  const limit = J.max/FPS;
+  if(J.path === 'B') startRecorder(J); else add(J, 1);
+  /* C s'arrête au compte d'images dans after() ; la minuterie ne sert que si l'hôte ne rend plus (réarmée à chaque image) */
+  J.timer = setTimeout(() => finish(J), limit*1000 + (J.path === 'B' ? 0 : STALL));
+  J.clock = setInterval(() => J.cap.progress((performance.now() - J.t0)/1000, J.total), 200);
+}
+/* l'image courante à la case n − 1 (30 i/s) ; J.n compte les cases, encodées ou sautées */
+function add(J, n){ J.enc.add(source(J), n - 1); J.n = n; }
+
+/* ---------- départ ---------- */
+/* repli vers l'enregistreur du navigateur, sans son */
+function toRecorder(J){
+  if(!known.recorder || !J.host.canvas.captureStream) return false;
+  J.path = 'B'; J.tracks = [];
+  return true;
+}
+async function setup(J, o){
+  const { host, cap } = J, canvas = host.canvas;
+  await detect(canvas);
+  if(o.audio && host.audio){
+    J.heard = true;
+    let a = null;
+    try { a = await host.audio(true); } catch(e){ console.error(e); }
+    J.tracks = a && a.stream ? a.stream.getAudioTracks() : [];
+    if(a && a.note) cap.note(a.note); else if(!J.tracks.length) cap.note('audioDead');
+  }
+  if(J.stopped) return fail(J);
+  if(host.begin){
+    const aspect = typeof host.aspect === 'function' ? host.aspect() : host.aspect;
+    const d = core.dims(o.width, cap.view(), host.maxSize, { aspect, even: true });
+    if(host.begin('video', { width: d.w, height: d.h, path: J.path }) === false) return fail(J, 'refused');
+    J.begun = true;
+  }
+  J.w = canvas.width; J.h = canvas.height;
+  if(o.subs && host.subtitle){
+    J.mix = document.createElement('canvas'); J.mix.width = J.w; J.mix.height = J.h;
+    J.g = J.mix.getContext('2d');
+  }
+  J.onLost = () => { cap.note('lost'); finish(J); };
+  canvas.addEventListener('webglcontextlost', J.onLost);
+  if(J.path !== 'B'){
+    try {
+      J.enc = await window.__CLIP.create(canvas).encoder({ width: J.w - J.w % 2, height: J.h - J.h % 2, bitrate: core.bitrate(J.w, J.h), fps: FPS });
+    } catch(e){
+      console.error(e);
+      if(!toRecorder(J)) return fail(J, 'encoder');
+    }
+    if(J.ending){ if(J.enc) J.enc.abort(); return; }              /* perdu pendant la préparation */
+  }
+  if(J.stopped) return fail(J);
+  const limit = o.seconds || core.FREE_MAX[J.path];
+  J.total = o.seconds; J.max = Math.max(1, Math.round(limit*FPS));
+  J.ready = true;
+}
+function start(cap, o){
+  if(job){ cap.note('busy'); return Promise.resolve(null); }
+  const J = job = { cap, host: cap.host, path: o.path, tracks: [], n: 0, warm: WARM, ready: false };
+  return new Promise(resolve => {
+    J.resolve = resolve;
+    setup(J, o).catch(e => { console.error(e); fail(J, 'encoder'); });
+  });
+}
+function stop(){
+  const J = job; if(!J) return;
+  J.stopped = true;
+  if(J.ready) finish(J);
+}
+
+/* ---------- boucle de l'hôte ---------- */
+/* A seulement : le module avance le temps et rend ; vrai = l'hôte ne rend pas */
+function frame(){
+  const J = job;
+  if(!J || !J.ready || J.ending || J.path !== 'A') return false;
+  if(J.enc.queue > 8) return true;                                /* l'encodeur suit d'abord */
+  try {
+    if(J.warm > 0) J.warm--;
+    else if(J.host.step(1/FPS) === false){ finish(J); return false; }
+    else J.drawn = true;
+    const c = J.host.canvas;
+    J.host.render({ jitter: [0, 0], aperture: [0, 0], focus: J.host.focusAuto ? J.host.focusAuto() : 100, width: c.width, height: c.height, read: false });
+  } catch(e){ console.error(e); J.cap.note('lost'); finish(J); }
+  return true;
+}
+function after(){
+  const J = job;
+  if(!J || !J.ready || J.ending) return;
+  try {
+    const c = J.host.canvas;
+    if(c.width !== J.w || c.height !== J.h){ J.cap.note('sizeChanged'); finish(J); return; }
+    if(J.path === 'A'){
+      if(!J.drawn) return;
+      J.drawn = false; add(J, J.n + 1);
+      J.cap.progress(J.n/FPS, J.total);
+    } else if(J.warm > 0){
+      if(--J.warm === 0) go(J);
+      return;
+    } else if(J.path === 'C'){
+      /* 30 i/s à l'horloge : en avance, l'image est sautée ; en retard, elle est datée de sa case. Encodeur
+         débordé (file > 8) : sautée aussi, sauf la dernière, pour que l'arrêt reste court et la durée juste */
+      const due = Math.min(J.max, Math.floor((performance.now() - J.t0)*FPS/1000) + 1);
+      if(due > J.n && (J.enc.queue <= 8 || due === J.max)) add(J, due);
+      clearTimeout(J.timer); J.timer = setTimeout(() => finish(J), Math.max(0, J.max*1000/FPS - (performance.now() - J.t0)) + STALL);
+    } else {
+      source(J); requestFrame(J); J.n++;
+      return;
+    }
+    if(J.n >= J.max) finish(J);
+  } catch(e){ console.error(e); J.cap.note('encoder'); finish(J); }
+}
+
+window.__CAPTURE.video = { detect, start, frame, after, stop };
+})();
+
 /* ==== 00-params.js ==== */
 // Paramètres et état de l'app. L1.6 : lecture d'URL et de #config= (GP.CFG) ; schéma, validation et configure() au lot L1.8
 const PROD_LOCK = false;
@@ -26451,6 +27732,7 @@ GP.hud = (function () {
       b.addEventListener('click', () => act(n));
       H.btns[n] = b; bar.appendChild(b);
     }
+    if (GP.capture) bar.appendChild(GP.capture.button);   // texte et visibilité (PROD) tenus par le module
     root.appendChild(H.rows); root.appendChild(bar);
     if (!H.keys) {                                        // écouteur posé une seule fois, même si build() est rappelé (GP-D1.1)
       H.keys = true;
@@ -26466,6 +27748,7 @@ GP.hud = (function () {
   H.reset = function () { H.rows = null; H.btns = {}; H.hidden = false; H.text = ''; H.build(); };
   // textes des boutons, langue du document, visibilité (PROD, Masquer)
   H.refresh = function () {
+    if (GP.capture) GP.capture.refresh();   // langue et PROD : après la touche L, configure() et visit()
     const root = el(); if (!root || !H.rows) return;
     document.documentElement.lang = GP.CFG.lang;
     for (const n in H.btns) H.btns[n].textContent = GP.t('btn.' + n);
@@ -26519,6 +27802,80 @@ GP.hud = (function () {
   return H;
 })();
 
+/* ==== 80-capture.js ==== */
+// Hôte de la capture commune (lot CAP1, shared/capture.js et capture-video.js) : F8 photo, Maj+F8 vidéo.
+// GP.captureHost({ renderer, canvas, dessine }) → hôte de __CAPTURE.attach ; dessine() rend l'état courant à l'écran.
+// La photo fige la séquence (la boucle n'avance plus tant que le module rend lui-même) ; l'image par image l'avance de 1/30 s.
+// Caméra d'une prise : celle de la vue en cours (orbite ou sol), et sous la ville celle de l'anneau de la planète qui la suit.
+GP.captureHost = function (ctx) {
+  const renderer = ctx.renderer, canvas = ctx.canvas, V3 = THREE.Vector3;
+  let pixels = null;
+  const sol = () => GP.seq.mode === 'sol';
+  const camera = () => sol() ? GP.surf.S.cam : GP.esp.cam;
+  // sous la ville, SF.render recopie la pose de S.cam dans H.cam (pas son décalage de vue) : le même est posé sur les deux
+  const cameras = () => sol() && GP.surf.H ? [GP.surf.S.cam, GP.surf.H.cam] : [camera()];
+
+  // décale les caméras (ouverture, sous-pixel) le temps d'un rendu ; rend la fonction qui les rétablit, ou null
+  function decale(o) {
+    const [jx, jy] = o.jitter, ouvre = o.aperture[0] || o.aperture[1];
+    if (!jx && !jy && !ouvre) return null;
+    const c = camera(), liste = cameras(), p = c.position.clone(), q = c.quaternion.clone(), aspects = liste.map(k => k.aspect);
+    if (ouvre) {
+      const s = window.__CAPTURE.core.pose(p.toArray(), q.toArray(), o.aperture, o.focus);
+      c.position.fromArray(s.p); c.quaternion.fromArray(s.q);
+    }
+    const w = canvas.width, h = canvas.height;
+    for (const k of liste) if (jx || jy) k.setViewOffset(w, h, jx, jy, w, h);
+    c.updateMatrixWorld();
+    return () => {
+      liste.forEach((k, i) => { if (k.view) k.clearViewOffset(); k.aspect = aspects[i]; k.updateProjectionMatrix(); });
+      c.position.copy(p); c.quaternion.copy(q); c.updateMatrixWorld();
+    };
+  }
+
+  return {
+    get name() { return 'gen-planet-' + GP.CFG.seed; },
+    canvas,
+    lang: () => GP.CFG.lang,
+    prod: () => GP.isProd(),
+    get maxSize() { const gl = renderer.getContext(); return Math.min(renderer.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)); },
+    // ni sur une page en erreur, ni derrière le dialogue modal du configurateur (le panneau serait dessous)
+    canOpen: () => !!GP.seq && !GP.error && !document.querySelector('dialog[open]'),
+    freeze() {},
+    hideUi(on) { document.body.classList.toggle('gp-capture', on); },
+    focusRange: [2, 1e9],
+    focusAuto() {
+      if (!GP.seq) return 1000;
+      if (!sol()) return Math.max(2, GP.esp.cam.position.distanceTo(GP.p.position) - GP.p.radius);
+      const po = GP.surf.plan.pose(Math.min(GP.surf.t, GP.surf.plan.dur));
+      return Math.max(2, new V3().copy(po.look).distanceTo(po.pos));
+    },
+    begin(kind, o) {
+      if (!GP.seq) return false;
+      renderer.setPixelRatio(1); renderer.setSize(o.width, o.height, false);
+    },
+    end() {
+      renderer.setPixelRatio(__GPU.pixelRatio(Math.min(window.devicePixelRatio || 1, 2)));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+    },
+    step(dt) {
+      if (!GP.seq) return false;
+      GP.seq.update(dt); GP.hud.update();
+      return true;
+    },
+    render(o) {
+      if (!GP.seq) return null;
+      const rend = decale(o);
+      try { ctx.dessine(); } finally { if (rend) rend(); }
+      if (!o.read) return null;
+      const gl = renderer.getContext(), w = canvas.width, h = canvas.height;
+      if (!pixels || pixels.length !== w * h * 4) pixels = new Uint8Array(w * h * 4);
+      renderer.setRenderTarget(null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return { width: w, height: h, data: pixels };
+    }
+  };
+};
+
 /* ==== 90-main.js ==== */
 // Point d'entrée (GP-L1.6, GP-D1.1) : renderer, boucle (frameTarget() puis output(), jamais à l'écran) ; l'univers, la vue d'orbite,
 // la séquence et le HUD se construisent par GP.boot(cfg, U) et se libèrent par GP.teardown() : GenPlanet.visit(cfg) reconfigure sans rechargement.
@@ -26551,12 +27908,15 @@ GP.hud = (function () {
   };
   // libère la vue d'orbite, le sol et l'univers courants (cosmos, planète, textures) ; GP.U reste jusqu'au prochain boot
   GP.teardown = function () {
+    if (GP.capture) { GP.capture.stop(); GP.capture.close(); }   // une prise ne survit pas à la planète qu'elle filme
     if (GP.seq) GP.seq.toOrbit();
     if (GP.surf) GP.surf.dispose();
     if (GP.U && GP.U.W) GP.U.W.dispose();
     GP.surf = GP.seq = GP.esp = GP.W = GP.ctx = GP.p = null;
   };
   const cam = new THREE.PerspectiveCamera(60, 1, 0.1, 100), scene = new THREE.Scene();   // vue vide, tant qu'aucune planète n'est construite
+  // capture commune (F8, Maj+F8), une fois, avant le premier boot : le HUD y prend son bouton
+  GP.capture = window.__CAPTURE.attach(GP.captureHost({ renderer, canvas, dessine }));
   GP.boot(GP.CFG);
   // avis GPU (fast / integrated / switch) : 6 s, jamais en PROD ni sous automate (navigator.webdriver) sauf ?gpunote=1 ; ?gpunote=0 le coupe
   (function () {
@@ -26572,13 +27932,20 @@ GP.hud = (function () {
     }).catch(() => {});
   })();
   
-  function frame(dt) {
+  function dessine() {
     const rt = __RENDER_OUT.frameTarget(renderer);
     renderer.setRenderTarget(rt);
-    if (GP.seq) { GP.seq.update(dt); GP.seq.render(renderer); }
+    if (GP.seq) GP.seq.render(renderer);
     else { renderer.clear(); renderer.render(scene, cam); }
     __RENDER_OUT.output(renderer, rt.texture);
-    GP.hud.update();
+  }
+  function frame(dt) {
+    if (!GP.capture.frame(dt)) {   // vrai : la capture a avancé et rendu cette image
+      if (GP.seq) GP.seq.update(dt);
+      dessine();
+      GP.hud.update();
+    }
+    GP.capture.after();
     GP.frames = (GP.frames || 0) + 1;
   }
   GP.step = function (n, dt) { for (let i = 0; i < (n || 1); i++) frame(dt === undefined ? 1 / 60 : dt); };
@@ -26596,7 +27963,7 @@ GP.hud = (function () {
   requestAnimationFrame(loop);
 })();
 window.GenPlanet = {
-  version: '1.0.1',
+  version: '1.1.0',
   // configure(cfg) → { ok, refused[] } : valide chaque clé (GP.CFG_TYPES), applique les valides, refuse le reste. Refusé en entier en PROD.
   // Effet à chaud : lang, prod ; les autres clés sont retenues (getConfig) et valent à la prochaine visite (visit) ou au prochain chargement.
   configure(cfg) {
