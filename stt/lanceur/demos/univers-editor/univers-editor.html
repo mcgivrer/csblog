@@ -124,6 +124,13 @@ body #ue-panneau{ width:348px; }                                      /* Propri�
 
 /* surbrillance (53) : surimpression 2D posée par le module sur l'aperçu ; jamais en plein écran */
 #ue-surbrillance{ position:absolute; pointer-events:none; }
+body.ue-capture #ue-surbrillance, body.ue-capture #ue-message{ visibility:hidden; }
+#ue-zone-apercu > #capture-btn{ position:absolute; top:16px; right:16px; z-index:2; width:44px; height:44px; padding:0; font-size:0; cursor:pointer;
+  background:var(--panel); border:1px solid var(--line2); border-radius:6px; opacity:.8; }
+#ue-zone-apercu > #capture-btn:hover, #ue-zone-apercu > #capture-btn:focus-visible{ opacity:1; }
+#ue-zone-apercu > #capture-btn::before{ content:"\1F4F7"; font-size:18px; }
+body.ue-plein #capture-btn, #ue-zone-apercu:fullscreen #capture-btn{ display:none; }
+#ue-zone-apercu:-webkit-full-screen #capture-btn{ display:none; }
 #ue-surbrillance[hidden], body.ue-plein #ue-surbrillance, #ue-zone-apercu:fullscreen #ue-surbrillance{ display:none; }
 #ue-zone-apercu:-webkit-full-screen #ue-surbrillance{ display:none; }
 
@@ -7635,12 +7642,14 @@ CO.create = function(opts){
     const Rn = renderer, autoClear = Rn.autoClear;
     Rn.autoClear = false; Rn.clear(true, true, true);
     let calls = 0, tris = 0, n = 0;
+    /* décalage de vue de la caméra (setViewOffset : lissage de la photo, lot CAP1) recopié aux caméras de couche ; absent : rien */
+    galCam.view = camera.view; galCam.updateProjectionMatrix();
     if(window.__RENDER_OUT){ const g = window.__RENDER_OUT.renderDisplay(Rn, galScene, galCam); calls += g.calls; tris += g.triangles; }   /* natif : fond composé en affichage */
     else { Rn.render(galScene, galCam); calls += Rn.info.render.calls; tris += Rn.info.render.triangles; }
     if(W.leg){
       const cp = camera.position;
       rcam.position.set(0, 0, 0); rcam.quaternion.copy(camera.quaternion);
-      rcam.fov = camera.fov; rcam.aspect = camera.aspect; rcam.zoom = camera.zoom;
+      rcam.fov = camera.fov; rcam.aspect = camera.aspect; rcam.zoom = camera.zoom; rcam.view = camera.view;
       let used = 0;
       units(camera).forEach(u => { const dd = u[0].distanceTo(cp), lo = Math.max(dd - u[1], SLB[0]), hi = dd + u[1];
         for(let i = 0; i < SLB.length - 1; i++) if(hi > SLB[i] && lo < SLB[i + 1]) used |= 1 << i; });
@@ -8331,6 +8340,946 @@ QU.create = function(renderer, PH, opts){
   tiers(); apply(true);
   return Q;
 };
+})();
+
+/* ===== shared/clip.js ===== */
+/* @provides __CLIP */
+/* =====================================================================
+   EXPORT DE CLIP (lot P4) — window.__CLIP.create(canvas) → C
+   1. Image par image (WebCodecs) : C.encoder({ width, height, bitrate, fps }) → E ; E.add(canvas) après chaque rendu,
+      horodatage exact n/fps ; E.finish() → { blob, bytes, frames, ms }. Le rendu peut être plus lent que le temps réel :
+      le clip reste fluide (30 i/s). Conteneur WebM écrit ici (en-tête EBML, durée, grappes, index).
+   2. Repli temps réel (MediaRecorder sur captureStream(0)) : C.live.start({ bitrate }) · C.live.frame() · C.live.stop().
+   Voir docs/SPEC-P4-lecteur.md.
+   ===================================================================== */
+(function(){
+'use strict';
+const CL = window.__CLIP = {};
+
+/* ---------- WebM (EBML) minimal : une piste vidéo, grappes à chaque image clé, index ---------- */
+const u8 = a => a instanceof Uint8Array ? a : new Uint8Array(a);
+const total = parts => parts.reduce((s, p) => s + p.length, 0);
+function idBytes(id){ const b = []; while(id > 0){ b.unshift(id & 0xff); id = Math.floor(id/256); } return b; }
+function vint(n){
+  let len = 1; while(len < 8 && n >= Math.pow(2, 7*len) - 1) len++;
+  const b = new Array(len); let x = n;
+  for(let i = len - 1; i >= 0; i--){ b[i] = x % 256; x = Math.floor(x/256); }
+  b[0] |= 1 << (8 - len); return b;
+}
+function el(id, parts){ parts = [].concat(parts || []).map(u8); return [u8(idBytes(id)), u8(vint(total(parts))), ...parts]; }
+function uint(id, v){ const b = []; v = Math.max(0, Math.round(v)); do { b.unshift(v % 256); v = Math.floor(v/256); } while(v > 0); return el(id, [b]); }
+function float(id, v){ const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, v); return el(id, [b]); }
+function str(id, s){ return el(id, [Array.from(s, c => c.charCodeAt(0) & 0x7f)]); }
+CL.mux = function(chunks, o){
+  const head = el(0x1A45DFA3, [...uint(0x4286, 1), ...uint(0x42F7, 1), ...uint(0x42F2, 4), ...uint(0x42F3, 8), ...str(0x4282, 'webm'), ...uint(0x4287, 4), ...uint(0x4285, 2)]);
+  const info = el(0x1549A966, [...uint(0x2AD7B1, 1e6), ...float(0x4489, o.durationMs), ...str(0x4D80, 'voyage-spatial'), ...str(0x5741, 'voyage-spatial')]);
+  const tracks = el(0x1654AE6B, el(0xAE, [...uint(0xD7, 1), ...uint(0x73C5, 1), ...uint(0x83, 1), ...str(0x86, o.codecId), ...uint(0x23E383, 1e9/o.fps),
+    ...el(0xE0, [...uint(0xB0, o.width), ...uint(0xBA, o.height)])]));
+  const clusters = [], cues = []; let pos = total(info) + total(tracks), cur = null;
+  const flush = () => { if(!cur) return; const c = el(0x1F43B675, cur.parts); cues.push({ t: cur.t, pos }); pos += total(c); clusters.push(...c); cur = null; };
+  chunks.forEach(ch => {
+    const t = Math.round(ch.ts/1000);
+    if(ch.key || !cur || t - cur.t > 30000){ flush(); cur = { t, parts: [...uint(0xE7, t)] }; }
+    const rel = t - cur.t;
+    cur.parts.push(...el(0xA3, [u8([0x81, (rel >> 8) & 0xff, rel & 0xff, ch.key ? 0x80 : 0]), ch.data]));
+  });
+  flush();
+  const cuesEl = el(0x1C53BB6B, cues.flatMap(c => el(0xBB, [...uint(0xB3, c.t), ...el(0xB7, [...uint(0xF7, 1), ...uint(0xF1, c.pos)])])));
+  return new Blob([...head, ...el(0x18538067, [...info, ...tracks, ...clusters, ...cuesEl])], { type: 'video/webm' });
+};
+
+CL.create = function(canvas){
+  const MIMES = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  const liveOK = !!(canvas.captureStream && window.MediaRecorder);
+  const C = { offline: false, live: { supported: false, mime: '' }, frames: 0 };
+  if(liveOK){ C.live.mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || ''; C.live.supported = !!C.live.mime; }
+  C.supported = C.live.supported;
+
+  /* ---------- 1) image par image (WebCodecs) ---------- */
+  const CODECS = h => [[h > 720 ? 'vp09.00.40.08' : 'vp09.00.31.08', 'V_VP9'], ['vp8', 'V_VP8']];
+  async function pick(o){
+    if(!window.VideoEncoder || !window.VideoFrame) return null;
+    for(const [codec, codecId] of CODECS(o.height)){
+      const cfg = { codec, width: o.width, height: o.height, bitrate: o.bitrate, framerate: o.fps, latencyMode: 'quality', bitrateMode: 'variable' };
+      try{ const r = await VideoEncoder.isConfigSupported(cfg); if(r && r.supported) return { cfg, codecId }; }catch(e){}
+    }
+    return null;
+  }
+  C.ready = pick({ width: 1280, height: 720, bitrate: 5e6, fps: 30 }).then(p => { C.offline = !!p; C.supported = C.offline || C.live.supported; return C; });
+  C.encoder = async function(o){
+    o = Object.assign({ fps: 30, bitrate: 6e6 }, o);
+    const p = await pick(o); if(!p) throw new Error('encodeur vidéo indisponible');
+    const chunks = []; let err = null, n = 0, key = -Infinity;
+    const enc = new VideoEncoder({ output: (ch) => { const d = new Uint8Array(ch.byteLength); ch.copyTo(d); chunks.push({ data: d, ts: ch.timestamp, key: ch.type === 'key' }); },
+      error: e => { err = e; } });
+    enc.configure(p.cfg);
+    const step = 1e6/o.fps;
+    return {
+      get queue(){ return enc.encodeQueueSize; },
+      get frames(){ return n; },
+      /* at (facultatif) : case n/fps de l'image ; les cases sautées gardent l'image précédente */
+      add(cv, at){
+        if(err) throw err;
+        if(at > n) n = at;
+        const keyFrame = n - key >= 2*o.fps; if(keyFrame) key = n;
+        const f = new VideoFrame(cv || canvas, { timestamp: Math.round(n*step), duration: Math.round(step) });
+        enc.encode(f, { keyFrame }); f.close(); n++;
+      },
+      async finish(){
+        await enc.flush(); enc.close(); if(err) throw err;
+        const durationMs = n*1000/o.fps;
+        const blob = CL.mux(chunks, { width: o.width, height: o.height, fps: o.fps, codecId: p.codecId, durationMs });
+        return { blob, bytes: blob.size, frames: n, ms: durationMs, mime: 'video/webm;codecs=' + (p.codecId === 'V_VP9' ? 'vp9' : 'vp8') };
+      },
+      abort(){ try{ enc.close(); }catch(e){} }
+    };
+  };
+
+  /* ---------- 2) repli temps réel (MediaRecorder) ---------- */
+  let rec = null, track = null, parts = [], t0 = 0;
+  C.live.start = function(o){
+    if(!C.live.supported) throw new Error('export vidéo non pris en charge par ce navigateur');
+    const stream = canvas.captureStream(0); track = stream.getVideoTracks()[0];
+    rec = new MediaRecorder(stream, { mimeType: C.live.mime, videoBitsPerSecond: (o && o.bitrate) || 6e6 });
+    parts = []; rec.ondataavailable = e => { if(e.data && e.data.size) parts.push(e.data); };
+    rec.start();                         /* d'un seul bloc : Chrome écrit alors la durée et l'index */
+    C.frames = 0; t0 = performance.now();
+  };
+  C.live.frame = function(){ if(rec && track){ (track.requestFrame || (() => {})).call(track); C.frames++; } };
+  C.live.stop = function(){
+    return new Promise((resolve, reject) => {
+      if(!rec) return reject(new Error('aucun enregistrement'));
+      const ms = performance.now() - t0;
+      rec.onstop = () => {
+        const blob = new Blob(parts, { type: C.live.mime.split(';')[0] });
+        track.stop(); rec = null; track = null;
+        resolve({ blob, bytes: blob.size, mime: C.live.mime, ms, frames: C.frames });
+      };
+      rec.onerror = e => reject(e.error || e);
+      rec.stop();
+    });
+  };
+  return C;
+};
+})();
+
+/* ===== shared/capture.js ===== */
+/* @provides __CAPTURE */
+/* Capture photo et vidéo commune (SPEC-031, lot CAP1) : noyau pur, panneau, photo ; l'exécution vidéo est dans capture-video.js.
+   Le rendu reste à l'hôte (objet passé à attach) : ni moteur 3D ni hasard ici. Au chargement, rien n'est créé ni écouté. */
+(function(){
+'use strict';
+
+/*@CORE@*/
+const DUR = [3, 5, 8, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300], FOCUS = [2, 50000];
+const FREE_MAX = { A: 300, B: 600, C: 300 };            /* secondes : le muxeur garde tout en mémoire */
+const REASONS = ['noApi', 'noStream', 'busy', 'refused', 'audioDead', 'musicFile', 'memory', 'sizeChanged', 'encoder', 'lost'];
+
+const KEYS = ('label|title|photo|video|look|std|n|images|size|screen|dof|none|focus|auto|go|cancel|save|share|close|ready|dev|saved|notSaved|noSave|hint|limited|mem|' +
+  'kind|frames|live|mode|fixed|free|dur|audio|subs|file|rec|stop|recording|noteA|noteB|noteC|noteFree|' + REASONS.join('|')).split('|');
+const table = s => { const v = s.split('|'), o = {}; KEYS.forEach((k, i) => { o[k] = v[i]; }); return o; };
+const TXT = {
+  fr: table('Capture|CAPTURE|Photo|Vidéo|Ambiance|Standard|Qualité|images|Résolution|Écran|Flou d\'arrière-plan|aucun|Mise au point|Point sur le sujet|Développer|Annuler|Enregistrer PNG|Partager|Fermer|prête|développement…|enregistrée|non enregistrée|enregistrement impossible ici|' +
+    'Glisser : tourner · molette : distance · Échap : fermer|limité par la carte|Mo|Prise|Image par image|Temps réel|Durée|Fixe|Libre|Secondes|Avec le son|Sous-titres|Fichier|Enregistrer|Arrêter|enregistrement…|' +
+    'Image calculée une à une, sans son.|Temps réel, enregistreur du navigateur.|Temps réel, encodage direct, sans son.|Durée libre : {s} s au plus.|' +
+    'Ce navigateur ne sait pas enregistrer de vidéo.|Ce navigateur ne sait pas filmer l\'image.|Une autre capture est en cours.|Capture refusée.|Son indisponible.|Musique non enregistrable depuis un fichier local.|Mémoire insuffisante.|La taille de l\'image a changé : arrêt.|L\'encodeur vidéo a échoué.|L\'affichage 3D a été perdu.'),
+  en: table('Capture|CAPTURE|Photo|Video|Look|Standard|Quality|frames|Resolution|Screen|Background blur|none|Focus|Focus on subject|Develop|Cancel|Save PNG|Share|Close|ready|developing…|saved|not saved|cannot save here|' +
+    'Drag: orbit · wheel: distance · Esc: close|limited by the GPU|MB|Take|Frame by frame|Real time|Duration|Fixed|Free|Seconds|With sound|Subtitles|File|Record|Stop|recording…|' +
+    'Computed one frame at a time, without sound.|Real time, browser recorder.|Real time, direct encoding, without sound.|Free duration: {s} s at most.|' +
+    'This browser cannot record video.|This browser cannot film the image.|Another capture is running.|Capture refused.|Sound unavailable.|The music cannot be recorded from a local file.|Not enough memory.|The image size changed: stopped.|The video encoder failed.|The 3D display was lost.'),
+  es: table('Captura|CAPTURA|Foto|Vídeo|Estilo|Estándar|Calidad|imágenes|Resolución|Pantalla|Desenfoque de fondo|ninguno|Enfoque|Enfocar el sujeto|Revelar|Cancelar|Guardar PNG|Compartir|Cerrar|lista|revelando…|guardada|no guardada|no se puede guardar aquí|' +
+    'Arrastrar: girar · rueda: distancia · Esc: cerrar|limitado por la GPU|MB|Toma|Imagen por imagen|Tiempo real|Duración|Fija|Libre|Segundos|Con sonido|Subtítulos|Archivo|Grabar|Parar|grabando…|' +
+    'Imagen a imagen, sin sonido.|Tiempo real, grabadora del navegador.|Tiempo real, codificación directa, sin sonido.|Duración libre: {s} s como máximo.|' +
+    'Este navegador no puede grabar vídeo.|Este navegador no puede filmar la imagen.|Hay otra captura en curso.|Captura rechazada.|Sonido no disponible.|La música no se puede grabar desde un archivo local.|Memoria insuficiente.|El tamaño de la imagen cambió: parada.|El codificador de vídeo ha fallado.|Se perdió la pantalla 3D.'),
+  de: table('Aufnahme|AUFNAHME|Foto|Video|Stil|Standard|Qualität|Bilder|Auflösung|Bildschirm|Hintergrundunschärfe|keine|Fokus|Fokus auf Motiv|Entwickeln|Abbrechen|PNG speichern|Teilen|Schließen|bereit|Entwicklung…|gespeichert|nicht gespeichert|Speichern hier nicht möglich|' +
+    'Ziehen: drehen · Rad: Abstand · Esc: schließen|durch die GPU begrenzt|MB|Dreh|Bild für Bild|Echtzeit|Dauer|Fest|Frei|Sekunden|Mit Ton|Untertitel|Datei|Aufnehmen|Stopp|Aufnahme läuft…|' +
+    'Bild für Bild berechnet, ohne Ton.|Echtzeit, Rekorder des Browsers.|Echtzeit, direkte Kodierung, ohne Ton.|Freie Dauer: höchstens {s} s.|' +
+    'Dieser Browser kann keine Videos aufnehmen.|Dieser Browser kann das Bild nicht filmen.|Eine andere Aufnahme läuft.|Aufnahme abgelehnt.|Kein Ton verfügbar.|Die Musik kann aus einer lokalen Datei nicht aufgenommen werden.|Nicht genug Speicher.|Die Bildgröße hat sich geändert: Stopp.|Der Videokodierer ist ausgefallen.|Die 3D-Anzeige ging verloren.')
+};
+function t(lang, key, vars){
+  let s = (TXT[lang] || TXT.fr)[key] || TXT.fr[key] || key;
+  for(const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  return s;
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function halton(i, b){ let f = 1, r = 0; while(i > 0){ f /= b; r += f*(i % b); i = Math.floor(i/b); } return r; }
+/* image i de N : décalage sous le pixel (Halton) et point de l'ouverture (spirale de Vogel), en mètres */
+function sample(i, N, dof, focus){
+  const r = Math.sqrt((i + .5)/N)*(dof*focus*.012), th = i*2.399963;
+  return { jitter: [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5], aperture: [Math.cos(th)*r || 0, Math.sin(th)*r || 0] };
+}
+const rotate = ([x, y, z, w], [a, b, c]) => {
+  const u = 2*(y*c - z*b), v = 2*(z*a - x*c), s = 2*(x*b - y*a);
+  return [a + w*u + y*s - z*v, b + w*v + z*u - x*s, c + w*s + x*v - y*u];
+};
+const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+const unit = a => { const n = Math.hypot(...a) || 1; return a.map(v => v/n); };
+/* quaternion de la rotation donnée par les colonnes x, y, z */
+function fromBasis([a, d, g], [b, e, h], [c, f, i]){
+  const tr = a + e + i;
+  let s;
+  if(tr > 0){ s = .5/Math.sqrt(tr + 1); return [(h - f)*s, (c - g)*s, (d - b)*s, .25/s]; }
+  if(a > e && a > i){ s = 2*Math.sqrt(1 + a - e - i); return [.25*s, (b + d)/s, (c + g)/s, (h - f)/s]; }
+  if(e > i){ s = 2*Math.sqrt(1 + e - a - i); return [(b + d)/s, .25*s, (f + h)/s, (c - g)/s]; }
+  s = 2*Math.sqrt(1 + i - a - e); return [(c + g)/s, (f + h)/s, .25*s, (d - b)/s];
+}
+/* point de vue décalé sur l'ouverture, qui vise le point de mise au point */
+function pose(p, q, [u, v], focus){
+  if(!u && !v) return { p: p.slice(), q: q.slice() };
+  const f = rotate(q, [0, 0, -1]), r = rotate(q, [1, 0, 0]), up = rotate(q, [0, 1, 0]);
+  const e = p.map((c, k) => c + r[k]*u + up[k]*v), z = unit(e.map((c, k) => c - (p[k] + f[k]*focus))), x = unit(cross(up, z));
+  return { p: e, q: fromBasis(x, cross(z, x), z) };
+}
+const focusAt = (v, [a, b] = FOCUS) => a*Math.pow(b/a, v/100);
+const focusSlider = (m, [a, b] = FOCUS) => 100*Math.log(clamp(m, a, b)/a)/Math.log(b/a);
+/* taille du tampon : largeur choisie (0 = écran), bornée par la carte ; o.even (vidéo) : côtés pairs, 4 096 au plus */
+function dims(sel, view, maxSize, o = {}){
+  const W = view.w, H = o.aspect ? W/o.aspect : view.h, max = o.even ? Math.min(maxSize, 4096) : maxSize;
+  let pr = sel ? sel/W : view.pr, clamped = false;
+  if(Math.max(W, H)*pr > max){ pr = max/Math.max(W, H); clamped = true; }
+  pr = Math.max(.5, pr);
+  let w = Math.round(W*pr), h = Math.round(H*pr);
+  if(o.even){ w -= w % 2; h -= h % 2; }
+  return { w, h, pr, clamped };
+}
+function accumulate(acc, rgba, px){ for(let i = 0, o = 0, m = 0; i < px; i++, o += 3, m += 4){ acc[o] += rgba[m]; acc[o + 1] += rgba[m + 1]; acc[o + 2] += rgba[m + 2]; } }
+/* moyenne, lignes retournées (la carte lit de bas en haut), opaque */
+function average(acc, N, w, h, out){
+  const d = out || new Uint8ClampedArray(w*h*4);
+  for(let y = 0; y < h; y++){
+    let o = (h - 1 - y)*w*3, m = y*w*4;
+    for(let x = 0; x < w; x++, o += 3, m += 4){ d[m] = acc[o]/N + .5; d[m + 1] = acc[o + 1]/N + .5; d[m + 2] = acc[o + 2]/N + .5; d[m + 3] = 255; }
+  }
+  return d;
+}
+const bitrate = (w, h) => Math.round(clamp(12e6*w*h/2.07e6, 6e6, 45e6));
+/* chemin vidéo (SPEC-031 § 7) : A image par image, B enregistreur du navigateur, C encodage en temps réel */
+function videoPath(caps, want){
+  const wc = caps.webcodecs || {}, codec = wc.vp9 ? 'vp9' : wc.vp8 ? 'vp8' : null, rec = caps.recorder || {}, any = !!(rec.webm || rec.mp4);
+  const B = any && !!caps.stream, frames = want.kind === 'frames' && !!caps.step, sound = !frames && !!(want.audio && caps.audio);
+  const res = (path, ext, mime, audio, reason = null) => ({ path, ext, mime, audio, reason });
+  const b = () => { const mp4 = !!rec.mp4 && (!!caps.ios || !rec.webm); return res('B', mp4 ? 'mp4' : 'webm', mp4 ? 'video/mp4' : 'video/webm', sound); };
+  const wcp = path => res(path, 'webm', 'video/webm;codecs=' + codec, false);
+  if(B && caps.ios && rec.mp4) return b();
+  if(codec && (frames || !sound)) return wcp(frames ? 'A' : 'C');
+  if(B) return b();
+  if(codec) return wcp('C');                                    /* son demandé sans enregistreur : muet */
+  return res(null, null, null, false, any && !caps.stream ? 'noStream' : 'noApi');
+}
+const isIOS = (ua, platform, touchPoints) => /iPad|iPhone|iPod/.test(ua || '') || (platform === 'MacIntel' && touchPoints > 1);
+function fileName(base, ext, date){
+  const two = x => String(x).padStart(2, '0');
+  const stem = String(base || 'capture').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'capture';
+  return stem + '-' + date.getFullYear() + two(date.getMonth() + 1) + two(date.getDate()) + '-' + two(date.getHours()) + two(date.getMinutes()) + two(date.getSeconds()) + '.' + ext;
+}
+const core = { halton, sample, pose, focusAt, focusSlider, dims, accumulate, average, bitrate, DUR, FREE_MAX, FOCUS, videoPath, isIOS, fileName, TXT, t, REASONS };
+/*@/CORE@*/
+
+/* ---------- panneau et photo ---------- */
+const P_ = '#capture ', CSS = '#capture{position:fixed;top:12px;right:12px;z-index:2147483000;width:min(330px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;padding:12px;background:#0a0e16f0;color:#e8eef7;border:1px solid #3a475c;border-radius:6px;font:13px/1.35 system-ui,sans-serif;text-align:left}' +
+  '#capture[hidden],#capture [hidden],#photo-view[hidden],#recbadge[hidden]{display:none!important}' +
+  [['.g', 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0'], ['.r', 'display:grid;grid-template-columns:38% minmax(0,1fr) auto;gap:6px;align-items:center;margin:6px 0'],
+   ['button,' + P_ + 'select', 'font:inherit;color:inherit;background:#18202e;border:1px solid #3a475c;border-radius:4px;padding:5px 9px;cursor:pointer'], ['button:disabled', 'opacity:.4;cursor:default'],
+   ['[aria-selected=true],' + P_ + '[aria-pressed=true]', 'border-color:#ffb347;color:#ffb347'], ['[type=checkbox]', 'justify-self:start'], ['[type=range],' + P_ + 'progress', 'width:100%'],
+   ['.s', 'font-size:12px;color:#9fb0c8;margin:4px 0']].map(([s, c]) => P_ + s + '{' + c + '}').join('') +
+  '#photo-view{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2147482999;cursor:zoom-out}' +
+  '#recbadge{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483001;font:600 13px monospace;color:#fff;background:#b3261e;border:0;border-radius:14px;padding:5px 14px;cursor:pointer}' +
+  '#recbadge i{display:block;height:2px;background:#fff;width:0}';
+const SIZES = [[0], [1280, 'HD 1 280'], [1920, 'Full HD 1 920'], [2560, 'QHD 2 560'], [3840, '4K 3 840'], [5120, '5K 5 120']];
+let current = null, downloads = null;
+
+const on = (node, type, fn, opt) => node.addEventListener(type, fn, opt);
+function el(tag, parent, attrs, cls){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  for(const k in attrs){ if(k.indexOf('-') > 0 || k === 'role') e.setAttribute(k, attrs[k]); else e[k] = attrs[k]; }
+  if(parent) parent.appendChild(e);
+  return e;
+}
+const opts = (select, list) => { const v = select.value; select.textContent = ''; list.forEach(([value, label]) => el('option', select, { value, textContent: label })); select.value = v; };
+/* en artifact claude.ai, la page ne peut pas télécharger seule : capacité « downloads » ; ailleurs, un lien */
+async function deliver(blob, name){
+  const C = window.claude;
+  if(!downloads) downloads = C && typeof C.use === 'function' ? C.use('downloads').catch(() => null) : Promise.resolve(null);
+  const dl = await downloads;
+  if(dl){ try { await dl.save({ filename: name, data: blob }); return 'saved'; } catch(e){ return e && e.code === 'declined' ? 'declined' : 'error'; } }
+  const a = el('a', null, { href: URL.createObjectURL(blob), download: name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return 'saved';
+}
+const ios = () => isIOS(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
+/* « Partager » : iPhone et iPad, quand le navigateur accepte le fichier */
+function shareable(blob, name){
+  if(!ios() || !navigator.canShare || typeof File !== 'function') return null;
+  const file = new File([blob], name, { type: blob.type });
+  return navigator.canShare({ files: [file] }) ? file : null;
+}
+const share = file => { if(file) navigator.share({ files: [file] }).catch(() => {}); };
+
+function attach(host){
+  if(current) current.detach();
+  const canvas = host.canvas, E = {}, extras = [], pointers = new Map();
+  const S = { open: false, tab: 'photo', frozen: false, job: null, done: false, shots: 0, last: null, recording: false, caps: null, path: null, subs: false };
+  let shot = null, clip = null, orbiting = false, detached = false, running = false, seen = null, seenR = false, noteKey = null, prefs = {};
+  try { prefs = JSON.parse(window.localStorage.getItem('stt.capture')) || {}; } catch(e){ /* stockage refusé */ }
+
+  const lang = () => host.lang() || 'fr';
+  const tx = (k, v) => t(lang(), k, v);
+  const isProd = () => !!(typeof host.prod === 'function' ? host.prod() : host.prod);
+  const view = () => { const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight; return { w, h, pr: canvas.width/w }; };
+  const sizeFor = sel => dims(sel, view(), host.maxSize, { aspect: typeof host.aspect === 'function' ? host.aspect() : host.aspect });
+  const focusM = () => E.focus ? focusAt(+E.focus.value, host.focusRange) : 100;
+
+  const button = el('button', null, { type: 'button', id: 'capture-btn' });
+  on(button, 'click', () => { if(S.open) close(); else open('photo'); });
+  function syncButton(){
+    const off = isProd();
+    button.hidden = off; button.style.display = off ? 'none' : '';
+    button.textContent = tx('label'); button.title = tx('label') + ' (F8)';
+  }
+
+  /* ---------- construction, à la première ouverture ---------- */
+  function row(parent, key, control, id){
+    const r = el('div', parent, id && { id }, 'r'), l = el('label', r, key && { 'data-t': key });
+    if(control.id) l.htmlFor = control.id;
+    r.appendChild(control);
+    return r;
+  }
+  const btn = (parent, id, key) => el('button', parent, { type: 'button', id, 'data-t': key });
+  const select = (parent, key, id) => { const s = el('select', null, { id }); row(parent, key, s); return s; };
+  const check = (parent, key, id, checked) => { const c = el('input', null, { id, type: 'checkbox', checked }); row(parent, key, c); return c; };
+  function segment(parent, key, id, attr, keys){
+    const box = el('div', null, { id, role: 'group' }, 'g');
+    keys.forEach(k => on(el('button', box, { type: 'button', 'data-t': k, ['data-' + attr]: k }), 'click', () => { box.dataset.value = k; videoUi(); keep(); }));
+    row(parent, key, box);
+    return box;
+  }
+  function slider(parent, key, id, max){
+    const input = el('input', null, { id, type: 'range', min: 0, max, step: 1 });
+    E[id] = el('output', row(parent, key, input, id === 'rec-dur' && 'rec-dur-row'), { id: id + '-v' });
+    return input;
+  }
+  function addExtra(x){
+    const type = x.type === 'select' ? 'select' : 'input', c = el(type, null, { id: x.id });
+    if(x.type === 'check') c.type = 'checkbox';
+    else if(type === 'input') Object.assign(c, { type: 'range', min: x.min, max: x.max, step: x.step || 1 });
+    const line = row(x.tab === 'video' ? E.extraVideo : E.extraPhoto, null, c), item = { x, c, label: line.firstChild, out: el('output', line, { id: x.id + '-v' }) };
+    on(c, x.type === 'range' ? 'input' : 'change', () => { x.set(x.type === 'check' ? c.checked : x.type === 'range' ? +c.value : c.value); extraUi(item); changed(); });
+    extras.push(item);
+  }
+  function build(){
+    if(E.panel) return;
+    if(!document.getElementById('capture-css')) el('style', document.head, { id: 'capture-css', textContent: CSS });
+    const P = E.panel = el('div', document.body, { id: 'capture', role: 'dialog', 'aria-labelledby': 'capture-title', hidden: true });
+    const head = el('div', P, null, 'g');
+    el('strong', head, { id: 'capture-title', 'data-t': 'title' }).style.flex = '1';
+    E.close = el('button', head, { type: 'button', id: 'photo-close', textContent: '×' });
+    const tabs = el('div', P, { role: 'tablist' }, 'g');
+    ['photo', 'video'].forEach(n => { E[n + 'Tab'] = el('button', tabs, { type: 'button', id: 'capture-tab-' + n, role: 'tab', 'data-t': n }); on(E[n + 'Tab'], 'click', () => open(n)); });
+    const F = E.photo = el('div', P, { id: 'photo', role: 'tabpanel' }), V = E.video = el('div', P, { id: 'video', role: 'tabpanel', hidden: true });
+
+    E.look = el('select', null, { id: 'photo-look' }); E.lookRow = row(F, 'look', E.look);
+    E.n = select(F, 'n', 'photo-n');
+    E.size = select(F, 'size', 'photo-size');
+    E.dims = el('div', F, { id: 'photo-dims' }, 's');
+    E.extraPhoto = el('div', F);
+    E.dof = slider(F, 'dof', 'photo-dof', 100);
+    E.focus = slider(F, 'focus', 'photo-focus', 100);
+    const b = el('div', F, null, 'g');
+    E.go = btn(b, 'photo-go', 'go'); E.auto = btn(b, 'photo-auto', 'auto'); E.save = btn(b, 'photo-save', 'save'); E.share = btn(b, 'photo-share', 'share');
+    E.save.disabled = E.share.hidden = true;
+    E.prog = el('progress', F, { id: 'photo-prog', max: 1, value: 0, hidden: true });
+    E.state = el('div', F, { id: 'photo-state', 'aria-live': 'polite' }, 's');
+    el('div', F, { 'data-t': 'hint' }, 's');
+
+    const r = prefs.rec || {};
+    E.kind = segment(V, 'kind', 'rec-kind', 'k', ['frames', 'live']);
+    E.kind.dataset.value = host.step && r.kind !== 'live' ? 'frames' : 'live';
+    E.mode = segment(V, 'mode', 'rec-mode', 'r', ['fixed', 'free']);
+    E.mode.dataset.value = r.mode === 'free' ? 'free' : 'fixed';
+    E.dur = slider(V, 'dur', 'rec-dur', DUR.length - 1);
+    E.dur.value = DUR.indexOf(DUR.includes(r.dur) ? r.dur : 10);
+    E.vsize = select(V, 'size', 'rec-size');
+    E.audio = check(V, 'audio', 'rec-audio', !!r.audio);
+    E.subs = check(V, 'subs', 'rec-subs', r.subs !== false); E.subs.parentNode.hidden = !host.subtitle;
+    E.extraVideo = el('div', V);
+    E.path = el('output', null, { id: 'rec-path' }); row(V, 'file', E.path);
+    const vb = el('div', V, null, 'g');
+    E.rec = btn(vb, 'rec-go', 'rec'); E.vshare = btn(vb, 'rec-share', 'share'); E.vshare.hidden = true;
+    E.rstate = el('div', V, { id: 'rec-state', 'aria-live': 'polite' }, 's');
+    E.note = el('div', V, { id: 'rec-note' }, 's');
+
+    E.view = el('canvas', document.body, { id: 'photo-view', hidden: true });
+    E.badge = el('button', document.body, { type: 'button', id: 'recbadge', hidden: true });
+    el('span', E.badge, { textContent: '● REC ' }); E.recT = el('span', E.badge, { id: 'rec-t' }); E.recBar = el('i', E.badge, { id: 'rec-bar' });
+
+    (host.extras || []).forEach(addExtra);
+    opts(E.n, [16, 32, 64, 128].map(n => [n, n])); E.n.value = prefs.n || 32;
+    applyLanguage();
+    E.size.value = (host.begin && prefs.size) || 0; E.vsize.value = (host.begin && r.size) || 0; E.dof.value = prefs.dof >= 0 ? prefs.dof : 0; E.focus.value = 50;
+
+    on(E.close, 'click', () => close());
+    on(E.look, 'change', () => { if(host.look) host.look(E.look.value || null); changed(); });
+    [E.n, E.size, E.dof, E.focus].forEach(c => on(c, c.type === 'range' ? 'input' : 'change', () => { changed(); keep(); }));
+    [E.dur, E.vsize, E.audio, E.subs].forEach(c => on(c, c === E.dur ? 'input' : 'change', () => { videoUi(); keep(); }));
+    on(E.auto, 'click', () => { autoFocus(); changed(); });
+    on(E.go, 'click', () => { if(S.job) cancel(); else develop(); });
+    on(E.save, 'click', save);
+    on(E.share, 'click', () => share(shot && shot.file));
+    on(E.vshare, 'click', () => share(clip));
+    on(E.view, 'click', () => { clearView(); setState('ready'); });
+    on(E.rec, 'click', () => { if(S.recording) stop(); else record(panelTake()); });
+    on(E.badge, 'click', () => stop());
+  }
+  function keep(){
+    prefs = { n: +E.n.value, size: +E.size.value, dof: +E.dof.value, rec: { kind: E.kind.dataset.value, mode: E.mode.dataset.value, dur: DUR[+E.dur.value], size: +E.vsize.value, audio: E.audio.checked, subs: E.subs.checked } };
+    try { window.localStorage.setItem('stt.capture', JSON.stringify(prefs)); } catch(e){ /* les réglages durent la visite */ }
+  }
+
+  /* ---------- textes et valeurs ---------- */
+  function extraUi({ x, c, out }){
+    const v = x.get();
+    if(x.type === 'check') c.checked = !!v; else c.value = v;
+    out.textContent = x.fmt ? x.fmt(v, lang()) : x.type === 'range' ? String(v) : '';
+  }
+  function applyLanguage(){
+    if(!E.panel) return;
+    [E.panel, E.badge].forEach(root => root.querySelectorAll('[data-t]').forEach(e => { e.textContent = tx(e.getAttribute('data-t')); }));
+    E.close.setAttribute('aria-label', tx('close'));
+    if(host.focusLabel) E.auto.textContent = host.focusLabel(lang());
+    const sizes = list => (host.begin ? list : list.slice(0, 1)).map(([v, l]) => [v, v ? l : tx('screen')]);
+    opts(E.size, sizes(SIZES));
+    opts(E.vsize, sizes(SIZES.filter(s => s[0] <= 4096)));
+    Array.from(E.n.options).forEach(o => { o.textContent = o.value + ' ' + tx('images'); });
+    const looks = host.looks && host.looks();
+    E.lookRow.hidden = !looks;
+    if(looks) opts(E.look, [['', tx('std')]].concat(looks.list.filter(l => l[0] !== 'standard')));
+    extras.forEach(item => {
+      const x = item.x; item.label.textContent = x.label[lang()] || x.label.fr;
+      if(x.type === 'select') opts(item.c, x.options.map(o => Array.isArray(o) ? o : [o, o]));
+      extraUi(item);
+    });
+    ui();
+  }
+  function ui(){
+    if(!E.panel) return;
+    ['photo', 'video'].forEach(n => { E[n + 'Tab'].setAttribute('aria-selected', S.tab === n); E[n].hidden = S.tab !== n; });
+    E.auto.hidden = !host.focusAuto;
+    if(!S.job){
+      const d = host.begin ? sizeFor(+E.size.value) : { w: canvas.width, h: canvas.height }, mp = d.w*d.h/1e6;
+      E.dims.textContent = '→ ' + d.w + ' × ' + d.h + ' px · ' + mp.toFixed(1) + ' Mpx · ≈ ' + Math.round(mp*10) + ' ' + tx('mem') + (d.clamped ? ' · ' + tx('limited') + ' (' + host.maxSize + ' px)' : '');
+    }
+    const f = +E.dof.value, m = focusM();
+    E['photo-dof'].textContent = f ? f + ' %' : tx('none');
+    E['photo-focus'].textContent = m >= 1000 ? (m/1000).toFixed(m >= 10000 ? 0 : 1) + ' km' : Math.round(m) + ' m';
+    E.go.textContent = tx(S.job ? 'cancel' : 'go');
+    videoUi();
+  }
+  function videoUi(){
+    if(!E.panel) return;
+    const kind = E.kind.dataset.value, free = E.mode.dataset.value === 'free';
+    E.kind.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.getAttribute('data-k') === kind); b.hidden = b.getAttribute('data-k') === 'frames' && !host.step; });
+    E.mode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-r') === E.mode.dataset.value));
+    E.dur.parentNode.hidden = free;
+    E['rec-dur'].textContent = DUR[+E.dur.value] + ' s';
+    E.audio.disabled = !host.audio || kind === 'frames';
+    const plan = planFor(kind, E.audio.checked && !E.audio.disabled);
+    S.path = plan.path; S.subs = !!(host.subtitle && E.subs.checked);
+    E.path.textContent = !plan.path ? '—' : (plan.ext === 'mp4' ? 'MP4' : 'WebM') + ' · ' + (plan.path === 'B' ? 'MediaRecorder' : 'WebCodecs ' + plan.mime.split('=')[1].toUpperCase());
+    E.note.textContent = noteKey ? tx(noteKey) : !plan.path ? (plan.reason ? tx(plan.reason) : '') : tx('note' + plan.path) + (free ? ' ' + tx('noteFree', { s: FREE_MAX[plan.path] }) : '');
+    E.rec.textContent = tx(S.recording ? 'stop' : 'rec');
+    E.rec.disabled = !S.recording && (!plan.path || !!S.job);
+  }
+  function setState(k, text){ if(E.state) E.state.textContent = text || tx(k); }
+  function changed(){ if(S.done){ clearView(); setState('ready'); } ui(); }
+  function autoFocus(){ if(host.focusAuto) E.focus.value = Math.round(focusSlider(host.focusAuto(), host.focusRange)); }
+  function clearView(){ if(!E.view) return; E.view.hidden = true; S.done = false; shot = null; E.save.disabled = E.share.hidden = true; }
+
+  /* ---------- cadrage à la souris ou au doigt ---------- */
+  const spread = () => { const [a, b] = Array.from(pointers.values()); return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  const onDown = e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch(err){ /* déjà relâché */ } };
+  const onUp = e => { pointers.delete(e.pointerId); };
+  function onMove(e){
+    const p = pointers.get(e.pointerId); if(!p) return;
+    const before = pointers.size > 1 ? spread() : 0, dx = e.clientX - p[0], dy = e.clientY - p[1];
+    p[0] = e.clientX; p[1] = e.clientY;
+    if(S.job) return;
+    if(pointers.size > 1) host.orbit(0, 0, (before - spread())*3); else host.orbit(dx, dy, 0);
+  }
+  const onWheel = e => { e.preventDefault(); if(!S.job) host.orbit(0, 0, e.deltaY); };
+  function orbitListeners(active){
+    if(!host.orbit || active === orbiting) return;
+    orbiting = active; pointers.clear();
+    const f = (active ? 'add' : 'remove') + 'EventListener';
+    [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['wheel', onWheel]].forEach(([type, fn]) => canvas[f](type, fn, { passive: false }));
+    canvas.style.touchAction = active ? 'none' : '';
+  }
+
+  /* ---------- ouverture et fermeture ---------- */
+  function enterPhoto(){
+    if(S.frozen) return;
+    S.frozen = true; host.freeze(true); host.hideUi(true); orbitListeners(true);
+    autoFocus(); setState('ready');
+    const looks = host.looks && host.looks();
+    if(looks){ E.look.value = looks.list.some(l => l[0] === looks.current && l[0] !== 'standard') ? looks.current : ''; if(host.look) host.look(E.look.value || null); }
+  }
+  function leavePhoto(){
+    if(!S.frozen) return;
+    cancel(); clearView(); orbitListeners(false);
+    S.frozen = false; if(host.look) host.look(undefined); host.hideUi(false); host.freeze(false);
+  }
+  function open(tab){
+    tab = tab === 'video' ? 'video' : 'photo';
+    if(detached || isProd() || (tab === 'photo' && S.recording)) return false;
+    if(!S.open && host.canOpen && !host.canOpen()) return false;
+    build();
+    S.open = true; S.tab = tab; E.panel.hidden = false;
+    if(tab === 'video') leavePhoto();
+    applyLanguage();
+    if(tab === 'photo') enterPhoto(); else detect();
+    ui();
+    return true;
+  }
+  function close(){
+    if(!S.open) return;
+    leavePhoto();
+    S.open = false; E.panel.hidden = true;
+  }
+
+  /* ---------- développement de la photo ---------- */
+  const onLost = () => fail('lost');
+  const frameAt = (J, jitter, aperture, read) => host.render({ jitter, aperture, focus: J ? J.focus : focusM(), width: (J && J.w) || canvas.width, height: (J && J.h) || canvas.height, read });
+  function develop(){
+    if(S.job) return S.job.promise;
+    if(!(S.open && S.tab === 'photo') && !open('photo')) return Promise.resolve(null);
+    clearView(); setState('dev');
+    const J = { N: +E.n.value, n: 0, warm: 3, w: 0, h: 0, acc: null, t0: performance.now(), focus: focusM(), dof: +E.dof.value/100, begun: false };
+    if(host.begin){
+      const d = sizeFor(+E.size.value);
+      if(host.begin('photo', { width: d.w, height: d.h, path: null }) === false){ setState('refused'); return Promise.resolve(null); }
+      J.begun = true;
+    }
+    J.promise = new Promise(resolve => { J.resolve = resolve; });
+    S.job = J; on(canvas, 'webglcontextlost', onLost);
+    E.prog.hidden = false; E.prog.value = 0; ui();
+    return J.promise;
+  }
+  /* fin du travail, réussi ou non : l'hôte reprend sa taille */
+  function release(){
+    const J = S.job; if(!J) return null;
+    S.job = null; canvas.removeEventListener('webglcontextlost', onLost);
+    if(J.begun && host.end) host.end('photo');
+    E.prog.hidden = true;
+    return J;
+  }
+  function fail(reason){ const J = release(); if(!J) return; setState(reason); ui(); J.resolve(null); }
+  const cancel = () => fail('cancel');
+  function step(){
+    const J = S.job;
+    try {
+      if(J.warm > 0){ frameAt(J, [0, 0], [0, 0], false); J.warm--; return; }    /* les tampons prennent la taille */
+      const t0 = performance.now(); let k = 0;
+      while(J.n < J.N && (k === 0 || performance.now() - t0 < 60) && k < 8){
+        const s = sample(J.n, J.N, J.dof, J.focus), r = frameAt(J, s.jitter, s.aperture, true);
+        if(!r) return fail('lost');
+        if(!J.acc){
+          J.w = r.width; J.h = r.height;
+          try { J.acc = new Uint16Array(J.w*J.h*3); } catch(e){ return fail('memory'); }
+        } else if(r.width !== J.w || r.height !== J.h) return fail('sizeChanged');
+        accumulate(J.acc, r.data, J.w*J.h);
+        J.n++; k++;
+      }
+      E.prog.value = J.n/J.N; setState('dev', J.n + ' / ' + J.N);
+      if(J.n >= J.N) finish();
+    } catch(e){ console.error(e); fail('lost'); }
+  }
+  function finish(){
+    const J = S.job, v = E.view;
+    try {
+      v.width = J.w; v.height = J.h;
+      const g = v.getContext('2d'), im = g.createImageData(J.w, J.h);
+      average(J.acc, J.N, J.w, J.h, im.data); g.putImageData(im, 0, 0);
+    } catch(e){ return fail('memory'); }
+    release();
+    v.hidden = false; S.done = true; S.shots++; S.last = { w: J.w, h: J.h, n: J.N, ms: Math.round(performance.now() - J.t0) };
+    /* le PNG est prêt d'avance : « Partager » exige d'agir dans le geste même */
+    const mine = shot = { name: fileName(host.name, 'png', new Date()), file: null, blob: new Promise(resolve => v.toBlob(resolve, 'image/png')) };
+    mine.blob.then(b => { if(b && shot === mine){ mine.file = shareable(b, mine.name); E.share.hidden = !mine.file; } });
+    E.save.disabled = false;
+    setState('ready', J.w + ' × ' + J.h + ' · ' + (S.last.ms/1000).toFixed(1) + ' s');
+    ui(); J.resolve(S.last);
+  }
+  async function save(){
+    const mine = shot; if(!mine) return 'error';
+    let r = 'error';
+    try { const b = await mine.blob; if(b) r = await deliver(b, mine.name); } catch(e){ console.error(e); }
+    setState(r === 'saved' ? 'saved' : r === 'declined' ? 'notSaved' : 'noSave');
+    return r;
+  }
+
+  /* ---------- vidéo : le chemin est choisi ici, l'exécution est dans __CAPTURE.video ---------- */
+  const fullCaps = () => Object.assign({ webcodecs: null, recorder: null, stream: false }, S.caps, { step: !!host.step, audio: !!host.audio, ios: ios() });
+  function planFor(kind, audio){
+    if(!window.__CAPTURE.video) return { path: null, reason: 'noApi' };
+    return S.caps ? videoPath(fullCaps(), { kind, audio }) : { path: null };
+  }
+  async function detect(){
+    const V = window.__CAPTURE.video;
+    if(V && !S.caps){
+      try { S.caps = await V.detect(canvas); } catch(e){ console.error(e); S.caps = {}; }
+      videoUi();
+    }
+  }
+  const panelTake = () => ({ kind: E.kind.dataset.value, seconds: E.mode.dataset.value === 'free' ? 0 : DUR[+E.dur.value], width: +E.vsize.value, audio: E.audio.checked && !E.audio.disabled, subs: S.subs });
+  function progress(seconds, total){
+    if(!E.badge) return;
+    E.recT.textContent = Math.floor(seconds) + ' s';
+    E.recBar.style.width = total ? Math.min(100, 100*seconds/total) + '%' : '0';
+  }
+  function note(code){ noteKey = code || null; videoUi(); }
+  async function record(o){
+    const V = window.__CAPTURE.video;
+    o = Object.assign({ kind: host.step ? 'frames' : 'live', seconds: 0, width: 0, audio: false, subs: false }, o);
+    if(!V || detached || isProd()) return null;
+    if(S.job || S.recording){ note('busy'); return null; }
+    build(); leavePhoto();
+    S.recording = true; noteKey = null; clip = null; E.vshare.hidden = true;
+    let result = null;
+    try {
+      await detect();
+      const plan = planFor(o.kind, o.audio);
+      if(!plan.path) noteKey = plan.reason;
+      else if(S.recording){                                   /* pas arrêté pendant la détection */
+        E.badge.hidden = false; progress(0, o.seconds); E.rstate.textContent = tx('recording'); videoUi();
+        running = true;
+        result = await V.start(cap, Object.assign(o, { path: plan.path, ext: plan.ext, mime: plan.mime, audio: plan.audio }));
+      }
+    } catch(e){ console.error(e); noteKey = 'encoder'; }
+    S.recording = running = false; E.badge.hidden = true; E.rstate.textContent = '';
+    if(result && result.blob){
+      clip = shareable(result.blob, result.name); E.vshare.hidden = !clip;
+      E.rstate.textContent = result.name + ' · ' + (result.bytes/1e6).toFixed(1) + ' ' + tx('mem');
+      if(o.download !== false) await deliver(result.blob, result.name);
+    }
+    videoUi();
+    return result;
+  }
+  function stop(){
+    cancel();
+    if(!S.recording) return;
+    if(running) window.__CAPTURE.video.stop(); else S.recording = false;      /* pas encore lancé : abandon */
+  }
+
+  /* ---------- boucle de l'hôte ---------- */
+  function frame(dt){
+    if(S.recording) return !!window.__CAPTURE.video.frame(dt);
+    if(!S.open || S.tab !== 'photo') return false;
+    if(S.job) step(); else if(!S.done) frameAt(null, [0, 0], [0, 0], false);
+    return true;
+  }
+  function after(){ if(S.recording) window.__CAPTURE.video.after(); }
+
+  /* ---------- clavier : F8, Maj+F8, alias, Échap ---------- */
+  function handle(e){
+    if(isProd()) return false;
+    const tg = e.target, inside = !!(E.panel && tg && tg.nodeType && E.panel.contains(tg));   /* window n'est pas un nœud */
+    const typing = !inside && !!tg && (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || !!tg.isContentEditable);
+    const eat = prevent => { if(prevent) e.preventDefault(); e.stopImmediatePropagation(); return true; };
+    if(e.code === 'Escape' && S.open){ close(); return eat(true); }
+    const f8 = e.code === 'F8';
+    if((f8 || (!e.shiftKey && (host.alias || []).includes(e.code))) && !typing && !e.ctrlKey && !e.metaKey && !e.altKey){
+      let done = true;
+      if(!e.repeat){
+        if(f8 && e.shiftKey){
+          if(S.recording) stop(); else if(S.open && S.tab === 'video') record(panelTake()); else done = open('video');
+        } else if(S.open && (S.tab === 'photo' || S.recording)) close();
+        else done = open(S.recording ? 'video' : 'photo');
+      }
+      return done && eat(true);
+    }
+    if(!S.open || /^(Tab|F\d+)$/.test(e.code)) return false;
+    return !inside && !typing && S.tab === 'photo' && eat(false);   /* hors du panneau, le produit ne reçoit pas ces touches */
+  }
+  /* un hôte peut aiguiller lui-même le clavier : un même événement n'est traité qu'une fois */
+  function key(e){ if(e !== seen){ seen = e; seenR = handle(e); } return seenR; }
+
+  const onResize = () => { if(S.open) ui(); };
+  function refresh(){
+    syncButton();
+    if(isProd()){ stop(); close(); return; }
+    applyLanguage();
+  }
+  function detach(){
+    if(detached) return;
+    stop(); close(); detached = true;
+    window.removeEventListener('keydown', key, true); window.removeEventListener('resize', onResize);
+    [button, E.panel, E.view, E.badge].forEach(n => { if(n) n.remove(); });
+    if(current === cap) current = null;
+  }
+
+  const cap = {
+    open, close, isOpen: () => S.open, button, frame, after, develop, save, record, stop, key, refresh, detach,
+    state: () => ({ open: S.open, tab: S.tab, frozen: S.frozen, busy: !!S.job, recording: S.recording, done: S.done, shots: S.shots, last: S.last, path: S.path, caps: S.caps && fullCaps(), subs: S.subs }),
+    /* pour __CAPTURE.video : hôte, taille affichée, avancement du badge, raison d'un échec (code de core.REASONS) */
+    host, view, progress, note
+  };
+  on(window, 'keydown', key, true);
+  on(window, 'resize', onResize);
+  syncButton();
+  current = cap;
+  return cap;
+}
+
+window.__CAPTURE = { core, attach, version: '1.0.0' };
+})();
+
+/* ===== shared/capture-video.js ===== */
+/* @provides __CAPTURE.video @requires __CAPTURE, __CLIP */
+/* Exécution vidéo de la capture commune (SPEC-031 § 7, lot CAP1), appelée par la poignée de capture.js seulement.
+   A : image par image (host.step), encodeur de __CLIP · B : MediaRecorder sur la toile · C : encodeur de __CLIP au rythme
+   de l'horloge. Replis : A → B sans son, C → B. Au chargement, rien n'est créé ni écouté. */
+(function(){
+'use strict';
+const core = window.__CAPTURE.core, FPS = 30, WARM = 3, STALL = 10000;   /* STALL : ms sans image avant de couper (chemin C) */
+const WEBM = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'], MP4 = ['video/mp4'];
+let probed = null, known = null, job = null;
+
+const recorderType = list => (window.MediaRecorder && list.find(m => MediaRecorder.isTypeSupported(m))) || '';
+const ios = () => core.isIOS(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
+
+/* ---------- ce que sait le navigateur ---------- */
+async function probe(canvas){
+  let webcodecs = null;
+  if(window.__CLIP && window.VideoEncoder && window.VideoFrame){
+    webcodecs = { vp9: false, vp8: false };
+    for(const [name, codec] of [['vp9', 'vp09.00.31.08'], ['vp8', 'vp8']]){
+      try { const r = await VideoEncoder.isConfigSupported({ codec, width: 1280, height: 720, bitrate: 5e6, framerate: FPS }); webcodecs[name] = !!(r && r.supported); }
+      catch(e){ /* configuration refusée */ }
+    }
+  }
+  const webm = !!recorderType(WEBM), mp4 = !!recorderType(MP4);
+  return (known = { webcodecs, recorder: webm || mp4 ? { webm, mp4 } : null, stream: !!canvas.captureStream });
+}
+const detect = canvas => probed || (probed = probe(canvas));
+
+/* ---------- image : la toile, ou sa copie sous-titrée ---------- */
+function caption(g, text, w, h){
+  const size = Math.max(12, Math.round(h/22)), words = text.split(/\s+/), lines = [''];
+  g.font = '600 ' + size + 'px system-ui,sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineJoin = 'round';
+  g.lineWidth = size/4; g.strokeStyle = '#000'; g.fillStyle = '#fff';
+  words.forEach(word => {
+    const last = lines[lines.length - 1], next = last ? last + ' ' + word : word;
+    if(last && g.measureText(next).width > w*.9) lines.push(word); else lines[lines.length - 1] = next;
+  });
+  if(lines.length > 2){ lines.length = 2; lines[1] += '…'; }
+  lines.forEach((line, i) => {
+    const y = h - size*.8 - (lines.length - 1 - i)*size*1.25;
+    g.strokeText(line, w/2, y, w*.96); g.fillText(line, w/2, y, w*.96);
+  });
+}
+/* à appeler dans la tâche même du rendu : la toile 3D n'est pas conservée au-delà */
+function source(J){
+  if(!J.mix) return J.host.canvas;
+  J.g.drawImage(J.host.canvas, 0, 0, J.w, J.h);
+  const text = String(J.host.subtitle() || '').trim();
+  if(text) caption(J.g, text, J.w, J.h);
+  return J.mix;
+}
+
+/* ---------- fin ---------- */
+/* l'hôte reprend sa taille et son son dès que les images sont prises, avant la fin de l'encodage */
+function release(J){
+  if(J.released) return;
+  J.released = true; clearTimeout(J.timer); clearInterval(J.clock);
+  if(J.onLost) J.host.canvas.removeEventListener('webglcontextlost', J.onLost);
+  if(J.track) J.track.stop();
+  try {
+    if(J.begun && J.host.end) J.host.end('video');
+    if(J.heard) J.host.audio(false);
+  } catch(e){ console.error(e); }
+}
+function settle(J, result){
+  release(J);
+  if(job === J) job = null;
+  J.resolve(result);
+}
+function fail(J, code){
+  if(J.ending) return;
+  J.ending = true;
+  if(code) J.cap.note(code);
+  if(J.enc) J.enc.abort();
+  settle(J, null);
+}
+function result(J, blob, mime, frames, seconds){
+  const ext = /mp4/.test(mime) ? 'mp4' : 'webm';
+  return { blob, name: core.fileName(J.host.name, ext, new Date()), mime, bytes: blob.size, frames, seconds, path: J.path, audio: !!(J.path === 'B' && J.tracks.length) };
+}
+/* fin demandée (durée atteinte, arrêt, incident) : ce qui est filmé est gardé */
+async function finish(J){
+  if(J.ending) return;
+  if(J.path === 'B'){
+    if(!J.rec){ fail(J); return; }
+    J.ending = true; clearTimeout(J.timer); clearInterval(J.clock);
+    requestFrame(J);
+    if(J.rec.state !== 'inactive') J.rec.stop();                  /* la suite dans onstop */
+    return;
+  }
+  if(!J.n){ fail(J); return; }
+  J.ending = true; release(J);
+  try {
+    const r = await J.enc.finish();
+    settle(J, result(J, r.blob, r.mime, r.frames, r.frames/FPS));
+  } catch(e){
+    console.error(e); J.cap.note(e instanceof RangeError ? 'memory' : 'encoder');
+    J.enc.abort(); settle(J, null);
+  }
+}
+
+/* ---------- B : MediaRecorder ---------- */
+const requestFrame = J => { if(J.track && J.track.requestFrame) try { J.track.requestFrame(); } catch(e){ /* les images viennent du rendu */ } };
+function record(J, tracks){
+  const stream = source(J).captureStream(FPS);
+  J.track = stream.getVideoTracks()[0];
+  tracks.forEach(t => stream.addTrack(t));
+  const ext = core.videoPath({ recorder: known.recorder, stream: true, ios: ios() }, { kind: 'live' }).ext;
+  const mimeType = recorderType(ext === 'mp4' ? MP4 : WEBM), rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: core.bitrate(J.w, J.h) });
+  const parts = [];
+  rec.ondataavailable = e => { if(e.data && e.data.size) parts.push(e.data); };
+  rec.onerror = e => { console.error(e.error || e); J.cap.note('encoder'); finish(J); };
+  rec.onstop = () => {
+    J.ending = true;
+    const mime = rec.mimeType || mimeType, blob = new Blob(parts, { type: mime.split(';')[0] });
+    if(!blob.size) J.cap.note('encoder');
+    settle(J, blob.size ? result(J, blob, mime, J.n, (performance.now() - J.t0)/1000) : null);
+  };
+  rec.start();                                                    /* d'un seul bloc, comme __CLIP */
+  J.rec = rec;
+}
+function startRecorder(J){
+  try { record(J, J.tracks); }
+  catch(e){
+    if(!J.tracks.length) throw e;
+    console.error(e); J.tracks = []; J.track.stop(); J.cap.note('audioDead');
+    record(J, J.tracks);                                          /* la piste son est refusée : sans elle */
+  }
+  requestFrame(J);
+}
+/* prise en temps réel : départ après les images de chauffe, arrêt à l'horloge */
+function go(J){
+  J.t0 = performance.now();
+  const limit = J.max/FPS;
+  if(J.path === 'B') startRecorder(J); else add(J, 1);
+  /* C s'arrête au compte d'images dans after() ; la minuterie ne sert que si l'hôte ne rend plus (réarmée à chaque image) */
+  J.timer = setTimeout(() => finish(J), limit*1000 + (J.path === 'B' ? 0 : STALL));
+  J.clock = setInterval(() => J.cap.progress((performance.now() - J.t0)/1000, J.total), 200);
+}
+/* l'image courante à la case n − 1 (30 i/s) ; J.n compte les cases, encodées ou sautées */
+function add(J, n){ J.enc.add(source(J), n - 1); J.n = n; }
+
+/* ---------- départ ---------- */
+/* repli vers l'enregistreur du navigateur, sans son */
+function toRecorder(J){
+  if(!known.recorder || !J.host.canvas.captureStream) return false;
+  J.path = 'B'; J.tracks = [];
+  return true;
+}
+async function setup(J, o){
+  const { host, cap } = J, canvas = host.canvas;
+  await detect(canvas);
+  if(o.audio && host.audio){
+    J.heard = true;
+    let a = null;
+    try { a = await host.audio(true); } catch(e){ console.error(e); }
+    J.tracks = a && a.stream ? a.stream.getAudioTracks() : [];
+    if(a && a.note) cap.note(a.note); else if(!J.tracks.length) cap.note('audioDead');
+  }
+  if(J.stopped) return fail(J);
+  if(host.begin){
+    const aspect = typeof host.aspect === 'function' ? host.aspect() : host.aspect;
+    const d = core.dims(o.width, cap.view(), host.maxSize, { aspect, even: true });
+    if(host.begin('video', { width: d.w, height: d.h, path: J.path }) === false) return fail(J, 'refused');
+    J.begun = true;
+  }
+  J.w = canvas.width; J.h = canvas.height;
+  if(o.subs && host.subtitle){
+    J.mix = document.createElement('canvas'); J.mix.width = J.w; J.mix.height = J.h;
+    J.g = J.mix.getContext('2d');
+  }
+  J.onLost = () => { cap.note('lost'); finish(J); };
+  canvas.addEventListener('webglcontextlost', J.onLost);
+  if(J.path !== 'B'){
+    try {
+      J.enc = await window.__CLIP.create(canvas).encoder({ width: J.w - J.w % 2, height: J.h - J.h % 2, bitrate: core.bitrate(J.w, J.h), fps: FPS });
+    } catch(e){
+      console.error(e);
+      if(!toRecorder(J)) return fail(J, 'encoder');
+    }
+    if(J.ending){ if(J.enc) J.enc.abort(); return; }              /* perdu pendant la préparation */
+  }
+  if(J.stopped) return fail(J);
+  const limit = o.seconds || core.FREE_MAX[J.path];
+  J.total = o.seconds; J.max = Math.max(1, Math.round(limit*FPS));
+  J.ready = true;
+}
+function start(cap, o){
+  if(job){ cap.note('busy'); return Promise.resolve(null); }
+  const J = job = { cap, host: cap.host, path: o.path, tracks: [], n: 0, warm: WARM, ready: false };
+  return new Promise(resolve => {
+    J.resolve = resolve;
+    setup(J, o).catch(e => { console.error(e); fail(J, 'encoder'); });
+  });
+}
+function stop(){
+  const J = job; if(!J) return;
+  J.stopped = true;
+  if(J.ready) finish(J);
+}
+
+/* ---------- boucle de l'hôte ---------- */
+/* A seulement : le module avance le temps et rend ; vrai = l'hôte ne rend pas */
+function frame(){
+  const J = job;
+  if(!J || !J.ready || J.ending || J.path !== 'A') return false;
+  if(J.enc.queue > 8) return true;                                /* l'encodeur suit d'abord */
+  try {
+    if(J.warm > 0) J.warm--;
+    else if(J.host.step(1/FPS) === false){ finish(J); return false; }
+    else J.drawn = true;
+    const c = J.host.canvas;
+    J.host.render({ jitter: [0, 0], aperture: [0, 0], focus: J.host.focusAuto ? J.host.focusAuto() : 100, width: c.width, height: c.height, read: false });
+  } catch(e){ console.error(e); J.cap.note('lost'); finish(J); }
+  return true;
+}
+function after(){
+  const J = job;
+  if(!J || !J.ready || J.ending) return;
+  try {
+    const c = J.host.canvas;
+    if(c.width !== J.w || c.height !== J.h){ J.cap.note('sizeChanged'); finish(J); return; }
+    if(J.path === 'A'){
+      if(!J.drawn) return;
+      J.drawn = false; add(J, J.n + 1);
+      J.cap.progress(J.n/FPS, J.total);
+    } else if(J.warm > 0){
+      if(--J.warm === 0) go(J);
+      return;
+    } else if(J.path === 'C'){
+      /* 30 i/s à l'horloge : en avance, l'image est sautée ; en retard, elle est datée de sa case. Encodeur
+         débordé (file > 8) : sautée aussi, sauf la dernière, pour que l'arrêt reste court et la durée juste */
+      const due = Math.min(J.max, Math.floor((performance.now() - J.t0)*FPS/1000) + 1);
+      if(due > J.n && (J.enc.queue <= 8 || due === J.max)) add(J, due);
+      clearTimeout(J.timer); J.timer = setTimeout(() => finish(J), Math.max(0, J.max*1000/FPS - (performance.now() - J.t0)) + STALL);
+    } else {
+      source(J); requestFrame(J); J.n++;
+      return;
+    }
+    if(J.n >= J.max) finish(J);
+  } catch(e){ console.error(e); J.cap.note('encoder'); finish(J); }
+}
+
+window.__CAPTURE.video = { detect, start, frame, after, stop };
 })();
 
 /* ===== jeu/09-les-vaisseaux-generateur-v2.js#SHIPGEN ===== */
@@ -23005,7 +23954,7 @@ if(UE.I18N){
 const UE = g.UE;
 
 const SECTIONS = ['decouverte', 'principe', 'graphe', 'liens', 'nodes', 'camera', 'plans', 'mouvements', 'flottes',
-  'incidents', 'temps', 'signaux', 'aiguillage', 'apercu', 'fichiers', 'echelle', 'clavier', 'installer', 'invite'];
+  'incidents', 'temps', 'signaux', 'aiguillage', 'apercu', 'fichiers', 'echelle', 'clavier', 'installer', 'invite', 'capture'];
 const GUIDE = ['bienvenue', 'etoile', 'lier-etoile', 'planete', 'vaisseau', 'camera', 'sortie', 'apercu', 'temps', 'regler', 'manuel', 'fin'];
 
 /* texte → [{ p }, { ul: [...] }] : paragraphes séparés par une ligne vide, lignes « - » groupées en liste */
@@ -23189,9 +24138,10 @@ fr: {
     apercu: ['L’aperçu et la qualité', 'L’aperçu montre la Sortie en temps réel. Sur ordinateur, faites glisser le séparateur pour lui donner plus ou moins de place ; sur téléphone, il a son onglet.\n\n- Qualité : « auto » suit la puissance de la carte graphique ; haute, moyenne ou basse la fixent (menu Affichage › Qualité).\n- Plein écran : menu Affichage › Plein écran, ou le bouton Lecture pour l’aperçu seul ; Échap ou ✕ pour sortir.\n- Après un changement important (graine, cellule, planètes), le moteur reconstruit et compile la scène sous le voile « Préparation de la scène… » : quelques secondes au plus.'],
     fichiers: ['Enregistrer, ouvrir, partager', '- La scène est gardée automatiquement dans ce navigateur et revient à la prochaine ouverture.\n- À la première visite, l’éditeur ouvre le modèle « Escale ».\n- Enregistrer (menu Fichier) : télécharge la scène en fichier .json.\n- Ouvrir : Fichier › Ouvrir… recharge un fichier .json (ou faites-le glisser sur la page).\n- Lien : Fichier › Copier le lien copie une adresse qui contient toute la scène ; l’ouvrir redonne la même scène.\n- Modèles : Fichier › Modèles, quatre scènes prêtes à l’emploi, dont une escale complète (arrivée, orbite, départ).\n- Anciennes scènes : les fichiers et liens de la version 1.0 s’ouvrent tels quels ; les enregistrer les passe au nouveau format, que la 1.0 ne lit pas.\n- Nouveau : Fichier › Nouveau repart d’une scène vide (Univers et Sortie).\n- Titre : le champ au centre de la barre de menus nomme la scène ; il est enregistré avec elle.\n- Au téléphone, les menus et le titre sont sous le bouton ☰.\n\nMême graine, même graphe : même film, sauf si la scène est « non déterministe ».'],
     echelle: ['L’échelle de mise en scène', 'À l’échelle réelle, un vaisseau de 300 m à côté d’une planète ferait quelques pixels. En « mise en scène » (par défaut), le composeur rapproche les corps et agrandit ce qui doit se lire : la planète garde une taille de cadrage, le vaisseau mesure environ un quart du rayon de sa planète, l’étoile a un disque de 3°.\n\nChaque Étoile, Planète et Vaisseau a un réglage Échelle pour revenir à la taille réelle du jeu ; l’éditeur prévient quand un sujet devient trop petit pour être filmé.'],
-    clavier: ['Raccourcis clavier', '- F1 ou ? : cette aide\n- F10 : aller à la barre de menus (flèches pour la parcourir, Entrée pour choisir, Échap pour revenir)\n- Ctrl + Z : annuler ; Ctrl + Y ou Ctrl + Maj + Z : rétablir\n- Tab / Maj + Tab : node suivant / précédent\n- Flèches : déplacer le node d’un pas de grille ; Maj + flèches : déplacer la vue\n- Entrée : régler le node ; Espace : le sélectionner\n- L : relier au clavier (flèches entre les ports, Entrée pour valider, Échap pour quitter)\n- Menu ou Maj + F10 : menu du node\n- Suppr ou Retour arrière : supprimer la sélection\n- 0 : tout voir ; + et − : zoomer\n- A : remettre la caméra en auto\n- K : lecture ou pause ; Maj + K : revenir au début (hors saisie et hors du graphe)\n- Curseur de la ligne de temps : ← → d’une seconde, Maj + ← → d’une image, Début et Fin\n- 1 à 9 et les lettres choisies : les nodes Entrée\n- Échap : fermer un menu, annuler une liaison, quitter le plein écran'],
+    clavier: ['Raccourcis clavier', '- F1 ou ? : cette aide\n- F8 : photo de l’aperçu ; Maj + F8 : vidéo\n- F10 : aller à la barre de menus (flèches pour la parcourir, Entrée pour choisir, Échap pour revenir)\n- Ctrl + Z : annuler ; Ctrl + Y ou Ctrl + Maj + Z : rétablir\n- Tab / Maj + Tab : node suivant / précédent\n- Flèches : déplacer le node d’un pas de grille ; Maj + flèches : déplacer la vue\n- Entrée : régler le node ; Espace : le sélectionner\n- L : relier au clavier (flèches entre les ports, Entrée pour valider, Échap pour quitter)\n- Menu ou Maj + F10 : menu du node\n- Suppr ou Retour arrière : supprimer la sélection\n- 0 : tout voir ; + et − : zoomer\n- A : remettre la caméra en auto\n- K : lecture ou pause ; Maj + K : revenir au début (hors saisie et hors du graphe)\n- Curseur de la ligne de temps : ← → d’une seconde, Maj + ← → d’une image, Début et Fin\n- 1 à 9 et les lettres choisies : les nodes Entrée\n- Échap : fermer un menu, annuler une liaison, quitter le plein écran'],
     installer: ['Installer, hors ligne, langues', 'Univers Editor est une seule page, qui marche hors ligne une fois ouverte. Elle s’installe comme une application depuis le navigateur (Chrome, Edge : icône d’installation de la barre d’adresse ; Safari : Partager › Sur l’écran d’accueil).\n\nLa langue (français, anglais, espagnol, allemand) se choisit dans le menu Affichage › Langue ; elle est retenue.\n\nLes polices Inter et Space Grotesk sont incluses dans la page, sous licence SIL Open Font License 1.1 (OFL).'],
-    invite: ['Décrire une scène', 'La zone « Décrire la scène » (bouton bulle de la barre, menu Scène ou touche /) compose le graphe à partir d’une phrase, avec le modèle de langue intégré au navigateur.\n\nFonction expérimentale. Lors d’un essai de 48 demandes dans Chrome (décembre 2026), presque toutes ont donné une scène valide, mais rarement celle qui était décrite : le modèle ajoute des objets, se trompe de type d’étoile ou recrée la scène en mode Ajouter. Relisez « Intention comprise » et défaites la composition au besoin.\n\n- Écrivez la demande (600 caractères au plus), puis Composer (Ctrl + Entrée) ; Échap annule la demande.\n- Neuve remplace la scène (graine, Univers et Sortie gardés) ; Ajouter garde l’existant et ajoute des objets.\n- « Intention comprise » dit ce qui a été retenu ; « Défaire cette composition » ou Ctrl + Z revient en arrière.\n- Sur un écran bas (760 px de haut ou moins), l’aperçu et la ligne de temps laissent leur place ; ✕ les rend.\n\nExemples :\n- Un cargo en orbite d’une planète à anneaux.\n- Un convoi de trois vaisseaux en V attaqué par des pirates.\n- Un vaisseau filmé par deux caméras, avec un fondu.\n\nDisponibilité : Chrome 148 ou plus récent, sur ordinateur (Windows, macOS, Linux), y compris en fichier local. Edge : pas encore, l’API n’y est pas exposée (décembre 2026). Ailleurs, la zone reste grisée ; les drapeaux expérimentaux ne sont pas pris en charge. Le navigateur télécharge son modèle une fois, puis tout marche hors ligne ; le premier usage peut prendre une vingtaine de secondes.\n\nRien n’est envoyé : la demande est traitée sur l’appareil et n’est gardée ni dans la scène, ni dans le lien, ni dans le navigateur.\n\nLimites : la zone ne modifie ni ne supprime ce qui existe, et un petit modèle peut mal comprendre : reformulez ou corrigez dans le graphe.']
+    invite: ['Décrire une scène', 'La zone « Décrire la scène » (bouton bulle de la barre, menu Scène ou touche /) compose le graphe à partir d’une phrase, avec le modèle de langue intégré au navigateur.\n\nFonction expérimentale. Lors d’un essai de 48 demandes dans Chrome (décembre 2026), presque toutes ont donné une scène valide, mais rarement celle qui était décrite : le modèle ajoute des objets, se trompe de type d’étoile ou recrée la scène en mode Ajouter. Relisez « Intention comprise » et défaites la composition au besoin.\n\n- Écrivez la demande (600 caractères au plus), puis Composer (Ctrl + Entrée) ; Échap annule la demande.\n- Neuve remplace la scène (graine, Univers et Sortie gardés) ; Ajouter garde l’existant et ajoute des objets.\n- « Intention comprise » dit ce qui a été retenu ; « Défaire cette composition » ou Ctrl + Z revient en arrière.\n- Sur un écran bas (760 px de haut ou moins), l’aperçu et la ligne de temps laissent leur place ; ✕ les rend.\n\nExemples :\n- Un cargo en orbite d’une planète à anneaux.\n- Un convoi de trois vaisseaux en V attaqué par des pirates.\n- Un vaisseau filmé par deux caméras, avec un fondu.\n\nDisponibilité : Chrome 148 ou plus récent, sur ordinateur (Windows, macOS, Linux), y compris en fichier local. Edge : pas encore, l’API n’y est pas exposée (décembre 2026). Ailleurs, la zone reste grisée ; les drapeaux expérimentaux ne sont pas pris en charge. Le navigateur télécharge son modèle une fois, puis tout marche hors ligne ; le premier usage peut prendre une vingtaine de secondes.\n\nRien n’est envoyé : la demande est traitée sur l’appareil et n’est gardée ni dans la scène, ni dans le lien, ni dans le navigateur.\n\nLimites : la zone ne modifie ni ne supprime ce qui existe, et un petit modèle peut mal comprendre : reformulez ou corrigez dans le graphe.'],
+    capture: ['Photo et vidéo', 'Le bouton « Capturer » au coin de l’aperçu, ou F8, ouvre la photo de l’aperçu ; Maj + F8 ouvre la vidéo.\n\n- Photo : le temps se fige ; choisissez l’ambiance, le nombre d’images cumulées, la taille et le flou, développez puis enregistrez le PNG.\n- Vidéo image par image : la scène avance de 1/30 s par image, fluide même sur une machine lente, jusqu’à la durée choisie ou la fin de la scène. Temps réel : l’aperçu est filmé tel qu’il joue.\n- Échap ferme le panneau ; un enregistrement continue et le badge l’arrête.']
   },
   guide: {
     bienvenue: ['Bienvenue !', 'Ce guide vous fait composer une scène en quelques étapes. Il repart d’une scène vide (Univers et Sortie) : la scène actuelle sera remplacée.'],
@@ -23370,9 +24320,10 @@ en: {
     apercu: ['Preview and quality', 'The preview shows the Output in real time. On a computer, drag the divider to give it more or less room; on a phone it has its own tab.\n\n- Quality: “auto” follows the power of the graphics card; high, medium or low fix it (View › Quality menu).\n- Full screen: View › Full screen, or the Play button for the preview alone; Escape or ✕ to leave.\n- After a major change (seed, cell, planets), the engine rebuilds and compiles the scene behind a veil: a few seconds at most.'],
     fichiers: ['Save, open, share', '- The scene is kept automatically in this browser and comes back next time.\n- On the first visit, the editor opens the “Port call” template.\n- Save (File menu): downloads the scene as a .json file.\n- Open: File › Open… loads a .json file (or drop it onto the page).\n- Link: File › Copy link copies an address that holds the whole scene; opening it gives the same scene back.\n- Templates: File › Templates, four ready-made scenes, including a full port call (arrival, orbit, departure).\n- Older scenes: files and links from version 1.0 open as they are; saving them moves them to the new format, which 1.0 cannot read.\n- New: File › New starts again from an empty scene (Universe and Output).\n- Title: the field in the middle of the menu bar names the scene; it is saved with it.\n- On a phone, the menus and the title are under the ☰ button.\n\nSame seed, same graph: same film, unless the scene is “non-deterministic”.'],
     echelle: ['Staging scale', 'At real scale, a 300 m ship next to a planet would be a few pixels. With “staged” (the default), the composer brings bodies closer and enlarges what must be readable: the planet keeps a framing size, the ship is about a quarter of its planet’s radius, the star has a 3° disc.\n\nEach Star, Planet and Ship has a Scale setting to go back to the game’s real size; the editor warns when a subject becomes too small to film.'],
-    clavier: ['Keyboard shortcuts', '- F1 or ?: this help\n- F10: go to the menu bar (arrows to move through it, Enter to choose, Escape to go back)\n- Ctrl + Z: undo; Ctrl + Y or Ctrl + Shift + Z: redo\n- Tab / Shift + Tab: next / previous node\n- Arrows: move the node one grid step; Shift + arrows: move the view\n- Enter: adjust the node; Space: select it\n- L: connect with the keyboard (arrows between ports, Enter to confirm, Escape to leave)\n- Menu or Shift + F10: node menu\n- Delete or Backspace: delete the selection\n- 0: see everything; + and −: zoom\n- A: put the camera back in auto\n- K: play or pause; Shift + K: back to the start (outside input fields and the graph)\n- Timeline cursor: ← → by one second, Shift + ← → by one frame, Home and End\n- 1 to 9 and the chosen letters: the Input nodes\n- Escape: close a menu, cancel a link, leave full screen'],
+    clavier: ['Keyboard shortcuts', '- F1 or ?: this help\n- F8: photo of the preview; Shift + F8: video\n- F10: go to the menu bar (arrows to move through it, Enter to choose, Escape to go back)\n- Ctrl + Z: undo; Ctrl + Y or Ctrl + Shift + Z: redo\n- Tab / Shift + Tab: next / previous node\n- Arrows: move the node one grid step; Shift + arrows: move the view\n- Enter: adjust the node; Space: select it\n- L: connect with the keyboard (arrows between ports, Enter to confirm, Escape to leave)\n- Menu or Shift + F10: node menu\n- Delete or Backspace: delete the selection\n- 0: see everything; + and −: zoom\n- A: put the camera back in auto\n- K: play or pause; Shift + K: back to the start (outside input fields and the graph)\n- Timeline cursor: ← → by one second, Shift + ← → by one frame, Home and End\n- 1 to 9 and the chosen letters: the Input nodes\n- Escape: close a menu, cancel a link, leave full screen'],
     installer: ['Install, offline, languages', 'Univers Editor is a single page that works offline once opened. It installs as an app from the browser (Chrome, Edge: install icon in the address bar; Safari: Share › Add to Home Screen).\n\nThe language (French, English, Spanish, German) is chosen in the View › Language menu and remembered.\n\nThe Inter and Space Grotesk fonts are embedded in the page, under the SIL Open Font License 1.1 (OFL).'],
-    invite: ['Describing a scene', 'The “Describe the scene” area (speech-bubble button in the bar, Scene menu or the / key) composes the graph from a sentence, with the language model built into the browser.\n\nExperimental feature. In a trial of 48 requests in Chrome (December 2026), almost all gave a valid scene, but rarely the one described: the model adds objects, gets the star type wrong or rebuilds the scene in Add mode. Check “What was understood” and undo the composition if needed.\n\n- Write your request (600 characters at most), then Compose (Ctrl + Enter); Esc cancels it.\n- New replaces the scene (seed, Universe and Output kept); Add keeps what exists and adds objects.\n- “What was understood” shows what was retained; “Undo this composition” or Ctrl + Z goes back.\n- On a short screen (760 px high or less), the preview and the timeline make room; ✕ brings them back.\n\nExamples:\n- A freighter orbiting a ringed planet.\n- A convoy of three ships in a V attacked by pirates.\n- A ship filmed by two cameras, with a crossfade.\n\nAvailability: Chrome 148 or later, on a computer (Windows, macOS, Linux), local files included. Edge: not yet, the API is not exposed there (December 2026). Elsewhere the area stays greyed out; experimental flags are not supported. The browser downloads its model once, then everything works offline; the first use may take some twenty seconds.\n\nNothing is sent: the request is processed on your device and is kept neither in the scene, nor in the link, nor in the browser.\n\nLimits: the area neither changes nor removes what exists, and a small model may misunderstand: rephrase or fix it in the graph.']
+    invite: ['Describing a scene', 'The “Describe the scene” area (speech-bubble button in the bar, Scene menu or the / key) composes the graph from a sentence, with the language model built into the browser.\n\nExperimental feature. In a trial of 48 requests in Chrome (December 2026), almost all gave a valid scene, but rarely the one described: the model adds objects, gets the star type wrong or rebuilds the scene in Add mode. Check “What was understood” and undo the composition if needed.\n\n- Write your request (600 characters at most), then Compose (Ctrl + Enter); Esc cancels it.\n- New replaces the scene (seed, Universe and Output kept); Add keeps what exists and adds objects.\n- “What was understood” shows what was retained; “Undo this composition” or Ctrl + Z goes back.\n- On a short screen (760 px high or less), the preview and the timeline make room; ✕ brings them back.\n\nExamples:\n- A freighter orbiting a ringed planet.\n- A convoy of three ships in a V attacked by pirates.\n- A ship filmed by two cameras, with a crossfade.\n\nAvailability: Chrome 148 or later, on a computer (Windows, macOS, Linux), local files included. Edge: not yet, the API is not exposed there (December 2026). Elsewhere the area stays greyed out; experimental flags are not supported. The browser downloads its model once, then everything works offline; the first use may take some twenty seconds.\n\nNothing is sent: the request is processed on your device and is kept neither in the scene, nor in the link, nor in the browser.\n\nLimits: the area neither changes nor removes what exists, and a small model may misunderstand: rephrase or fix it in the graph.'],
+    capture: ['Photo and video', 'The “Capture” button in the corner of the preview, or F8, opens the photo of the preview; Shift + F8 opens video.\n\n- Photo: time freezes; choose the look, the number of accumulated frames, the size and the blur, develop, then save the PNG.\n- Frame-by-frame video: the scene advances 1/30 s per frame, smooth even on a slow machine, up to the chosen duration or the end of the scene. Real time: the preview is filmed as it plays.\n- Esc closes the panel; a recording goes on and the badge stops it.']
   },
   guide: {
     bienvenue: ['Welcome!', 'This guide has you compose a scene in a few steps. It starts from an empty scene (Universe and Output): the current scene will be replaced.'],
@@ -23551,9 +24502,10 @@ es: {
     apercu: ['Vista previa y calidad', 'La vista previa muestra la Salida en tiempo real. En el ordenador, arrastre el separador para darle más o menos espacio; en el teléfono tiene su propia pestaña.\n\n- Calidad: «auto» sigue la potencia de la tarjeta gráfica; alta, media o baja la fijan (menú Vista › Calidad).\n- Pantalla completa: Vista › Pantalla completa, o el botón Reproducir solo para la vista previa; Escape o ✕ para salir.\n- Tras un cambio importante (semilla, celda, planetas), el motor reconstruye y compila la escena bajo un velo: unos segundos como mucho.'],
     fichiers: ['Guardar, abrir, compartir', '- La escena se guarda automáticamente en este navegador y vuelve la próxima vez.\n- En la primera visita, el editor abre la plantilla «Escala».\n- Guardar (menú Archivo): descarga la escena como archivo .json.\n- Abrir: Archivo › Abrir… carga un archivo .json (o arrástrelo a la página).\n- Enlace: Archivo › Copiar el enlace copia una dirección que contiene toda la escena; abrirla devuelve la misma escena.\n- Plantillas: Archivo › Plantillas, cuatro escenas listas para usar, entre ellas una escala completa (llegada, órbita, salida).\n- Escenas anteriores: los archivos y enlaces de la versión 1.0 se abren tal cual; al guardarlos pasan al formato nuevo, que la 1.0 no lee.\n- Nuevo: Archivo › Nuevo vuelve a una escena vacía (Universo y Salida).\n- Título: el campo en el centro de la barra de menús da nombre a la escena; se guarda con ella.\n- En el teléfono, los menús y el título están bajo el botón ☰.\n\nMisma semilla, mismo grafo: misma película, salvo si la escena es «no determinista».'],
     echelle: ['La escala de escenificación', 'A escala real, una nave de 300 m junto a un planeta ocuparía unos pocos píxeles. En «escenificada» (por defecto), el compositor acerca los cuerpos y agranda lo que debe leerse: el planeta conserva un tamaño de encuadre, la nave mide alrededor de un cuarto del radio de su planeta, la estrella tiene un disco de 3°.\n\nCada Estrella, Planeta y Nave tiene un ajuste Escala para volver al tamaño real del juego; el editor avisa cuando un sujeto se vuelve demasiado pequeño para filmarlo.'],
-    clavier: ['Atajos de teclado', '- F1 o ?: esta ayuda\n- F10: ir a la barra de menús (flechas para recorrerla, Intro para elegir, Escape para volver)\n- Ctrl + Z: deshacer; Ctrl + Y o Ctrl + Mayús + Z: rehacer\n- Tab / Mayús + Tab: nodo siguiente / anterior\n- Flechas: mover el nodo un paso de cuadrícula; Mayús + flechas: mover la vista\n- Intro: ajustar el nodo; Espacio: seleccionarlo\n- L: enlazar con el teclado (flechas entre puertos, Intro para validar, Escape para salir)\n- Menú o Mayús + F10: menú del nodo\n- Supr o Retroceso: eliminar la selección\n- 0: verlo todo; + y −: zoom\n- A: volver a poner la cámara en auto\n- K: reproducir o pausar; Mayús + K: volver al principio (fuera de los campos de texto y del grafo)\n- Cursor de la línea de tiempo: ← → un segundo, Mayús + ← → una imagen, Inicio y Fin\n- 1 a 9 y las letras elegidas: los nodos Entrada\n- Escape: cerrar un menú, cancelar un enlace, salir de pantalla completa'],
+    clavier: ['Atajos de teclado', '- F1 o ?: esta ayuda\n- F8: foto de la vista previa; Mayús + F8: vídeo\n- F10: ir a la barra de menús (flechas para recorrerla, Intro para elegir, Escape para volver)\n- Ctrl + Z: deshacer; Ctrl + Y o Ctrl + Mayús + Z: rehacer\n- Tab / Mayús + Tab: nodo siguiente / anterior\n- Flechas: mover el nodo un paso de cuadrícula; Mayús + flechas: mover la vista\n- Intro: ajustar el nodo; Espacio: seleccionarlo\n- L: enlazar con el teclado (flechas entre puertos, Intro para validar, Escape para salir)\n- Menú o Mayús + F10: menú del nodo\n- Supr o Retroceso: eliminar la selección\n- 0: verlo todo; + y −: zoom\n- A: volver a poner la cámara en auto\n- K: reproducir o pausar; Mayús + K: volver al principio (fuera de los campos de texto y del grafo)\n- Cursor de la línea de tiempo: ← → un segundo, Mayús + ← → una imagen, Inicio y Fin\n- 1 a 9 y las letras elegidas: los nodos Entrada\n- Escape: cerrar un menú, cancelar un enlace, salir de pantalla completa'],
     installer: ['Instalar, sin conexión, idiomas', 'Univers Editor es una sola página que funciona sin conexión una vez abierta. Se instala como una aplicación desde el navegador (Chrome, Edge: icono de instalación de la barra de direcciones; Safari: Compartir › Añadir a pantalla de inicio).\n\nEl idioma (francés, inglés, español, alemán) se elige en el menú Vista › Idioma y se recuerda.\n\nLas fuentes Inter y Space Grotesk van incluidas en la página, bajo la licencia SIL Open Font License 1.1 (OFL).'],
-    invite: ['Describir una escena', 'La zona «Describir la escena» (botón de bocadillo de la barra, menú Escena o tecla /) compone el grafo a partir de una frase, con el modelo de lenguaje integrado en el navegador.\n\nFunción experimental. En una prueba de 48 peticiones en Chrome (diciembre de 2026), casi todas dieron una escena válida, pero rara vez la descrita: el modelo añade objetos, se equivoca de tipo de estrella o vuelve a crear la escena en modo Añadir. Revise «Intención comprendida» y deshaga la composición si hace falta.\n\n- Escriba la petición (600 caracteres como máximo) y pulse Componer (Ctrl + Intro); Esc la cancela.\n- Nueva sustituye la escena (se conservan semilla, Universo y Salida); Añadir conserva lo existente y añade objetos.\n- «Intención comprendida» dice lo que se ha retenido; «Deshacer esta composición» o Ctrl + Z vuelve atrás.\n- En una pantalla baja (760 px de alto o menos), la vista previa y la línea de tiempo ceden su sitio; ✕ las devuelve.\n\nEjemplos:\n- Un carguero en órbita de un planeta con anillos.\n- Un convoy de tres naves en V atacado por piratas.\n- Una nave filmada por dos cámaras, con un fundido.\n\nDisponibilidad: Chrome 148 o posterior, en un ordenador (Windows, macOS, Linux), también como archivo local. Edge: todavía no, la API no está expuesta (diciembre de 2026). En los demás la zona queda atenuada; las opciones experimentales no se admiten. El navegador descarga su modelo una vez y luego todo funciona sin conexión; el primer uso puede tardar unos veinte segundos.\n\nNo se envía nada: la petición se trata en el dispositivo y no se guarda ni en la escena, ni en el enlace, ni en el navegador.\n\nLímites: la zona no modifica ni elimina lo existente, y un modelo pequeño puede entender mal: reformule o corrija en el grafo.']
+    invite: ['Describir una escena', 'La zona «Describir la escena» (botón de bocadillo de la barra, menú Escena o tecla /) compone el grafo a partir de una frase, con el modelo de lenguaje integrado en el navegador.\n\nFunción experimental. En una prueba de 48 peticiones en Chrome (diciembre de 2026), casi todas dieron una escena válida, pero rara vez la descrita: el modelo añade objetos, se equivoca de tipo de estrella o vuelve a crear la escena en modo Añadir. Revise «Intención comprendida» y deshaga la composición si hace falta.\n\n- Escriba la petición (600 caracteres como máximo) y pulse Componer (Ctrl + Intro); Esc la cancela.\n- Nueva sustituye la escena (se conservan semilla, Universo y Salida); Añadir conserva lo existente y añade objetos.\n- «Intención comprendida» dice lo que se ha retenido; «Deshacer esta composición» o Ctrl + Z vuelve atrás.\n- En una pantalla baja (760 px de alto o menos), la vista previa y la línea de tiempo ceden su sitio; ✕ las devuelve.\n\nEjemplos:\n- Un carguero en órbita de un planeta con anillos.\n- Un convoy de tres naves en V atacado por piratas.\n- Una nave filmada por dos cámaras, con un fundido.\n\nDisponibilidad: Chrome 148 o posterior, en un ordenador (Windows, macOS, Linux), también como archivo local. Edge: todavía no, la API no está expuesta (diciembre de 2026). En los demás la zona queda atenuada; las opciones experimentales no se admiten. El navegador descarga su modelo una vez y luego todo funciona sin conexión; el primer uso puede tardar unos veinte segundos.\n\nNo se envía nada: la petición se trata en el dispositivo y no se guarda ni en la escena, ni en el enlace, ni en el navegador.\n\nLímites: la zona no modifica ni elimina lo existente, y un modelo pequeño puede entender mal: reformule o corrija en el grafo.'],
+    capture: ['Foto y vídeo', 'El botón «Capturar» en la esquina de la vista previa, o F8, abre la foto de la vista previa; Mayús + F8 abre el vídeo.\n\n- Foto: el tiempo se detiene; elija el ambiente, el número de imágenes acumuladas, el tamaño y el desenfoque, revele y guarde el PNG.\n- Vídeo imagen por imagen: la escena avanza 1/30 s por imagen, fluida incluso en un equipo lento, hasta la duración elegida o el final de la escena. Tiempo real: la vista previa se filma tal como se reproduce.\n- Escape cierra el panel; la grabación continúa y el distintivo la detiene.']
   },
   guide: {
     bienvenue: ['¡Bienvenido!', 'Esta guía le hace componer una escena en pocos pasos. Parte de una escena vacía (Universo y Salida): la escena actual se sustituirá.'],
@@ -23732,9 +24684,10 @@ de: {
     apercu: ['Vorschau und Qualität', 'Die Vorschau zeigt die Ausgabe in Echtzeit. Am Computer ziehen Sie den Trenner, um ihr mehr oder weniger Platz zu geben; auf dem Telefon hat sie einen eigenen Reiter.\n\n- Qualität: „auto“ folgt der Leistung der Grafikkarte; hoch, mittel oder niedrig legen sie fest (Menü Ansicht › Qualität).\n- Vollbild: Ansicht › Vollbild, oder die Schaltfläche Abspielen nur für die Vorschau; Escape oder ✕ zum Verlassen.\n- Nach einer größeren Änderung (Startwert, Zelle, Planeten) baut und kompiliert die Engine die Szene hinter einem Schleier neu: höchstens einige Sekunden.'],
     fichiers: ['Speichern, öffnen, teilen', '- Die Szene wird automatisch in diesem Browser gespeichert und ist beim nächsten Mal wieder da.\n- Beim ersten Besuch öffnet der Editor die Vorlage „Zwischenstopp“.\n- Speichern (Menü Datei): lädt die Szene als .json-Datei herunter.\n- Öffnen: Datei › Öffnen… lädt eine .json-Datei (oder ziehen Sie sie auf die Seite).\n- Link: Datei › Link kopieren kopiert eine Adresse, die die ganze Szene enthält; sie zu öffnen ergibt dieselbe Szene.\n- Vorlagen: Datei › Vorlagen, vier fertige Szenen, darunter ein vollständiger Hafenaufenthalt (Ankunft, Umlaufbahn, Abflug).\n- Ältere Szenen: Dateien und Links der Version 1.0 öffnen sich unverändert; beim Speichern wechseln sie ins neue Format, das 1.0 nicht liest.\n- Neu: Datei › Neu beginnt wieder mit einer leeren Szene (Universum und Ausgabe).\n- Titel: Das Feld in der Mitte der Menüleiste benennt die Szene; er wird mit ihr gespeichert.\n- Auf dem Telefon liegen Menüs und Titel unter der Schaltfläche ☰.\n\nGleicher Startwert, gleicher Graph: gleicher Film, außer wenn die Szene „nicht deterministisch“ ist.'],
     echelle: ['Der Inszenierungsmaßstab', 'Im realen Maßstab wäre ein 300 m langes Schiff neben einem Planeten nur wenige Pixel groß. „Inszeniert“ (Standard) rückt die Körper näher zusammen und vergrößert, was lesbar sein muss: Der Planet behält eine Größe für den Bildausschnitt, das Schiff misst etwa ein Viertel des Planetenradius, der Stern hat eine Scheibe von 3°.\n\nStern, Planet und Schiff haben jeweils eine Einstellung Maßstab, um zur realen Größe des Spiels zurückzukehren; der Editor warnt, wenn ein Motiv zu klein zum Filmen wird.'],
-    clavier: ['Tastenkürzel', '- F1 oder ?: diese Hilfe\n- F10: zur Menüleiste (Pfeiltasten zum Durchlaufen, Eingabe zum Wählen, Escape zurück)\n- Strg + Z: rückgängig; Strg + Y oder Strg + Umschalt + Z: wiederholen\n- Tab / Umschalt + Tab: nächster / vorheriger Knoten\n- Pfeiltasten: Knoten um einen Rasterschritt verschieben; Umschalt + Pfeile: Ansicht verschieben\n- Eingabe: Knoten einstellen; Leertaste: auswählen\n- L: mit der Tastatur verbinden (Pfeile zwischen Anschlüssen, Eingabe zum Bestätigen, Escape zum Verlassen)\n- Menütaste oder Umschalt + F10: Knotenmenü\n- Entf oder Rücktaste: Auswahl löschen\n- 0: Gesamtansicht; + und −: zoomen\n- A: Kamera zurück auf Auto\n- K: Wiedergabe oder Pause; Umschalt + K: zum Anfang (außerhalb von Eingabefeldern und Graph)\n- Zeitleisten-Cursor: ← → um eine Sekunde, Umschalt + ← → um ein Bild, Pos1 und Ende\n- 1 bis 9 und die gewählten Buchstaben: die Eingabe-Knoten\n- Escape: Menü schließen, Verbindung abbrechen, Vollbild verlassen'],
+    clavier: ['Tastenkürzel', '- F1 oder ?: diese Hilfe\n- F8: Foto der Vorschau; Umschalt + F8: Video\n- F10: zur Menüleiste (Pfeiltasten zum Durchlaufen, Eingabe zum Wählen, Escape zurück)\n- Strg + Z: rückgängig; Strg + Y oder Strg + Umschalt + Z: wiederholen\n- Tab / Umschalt + Tab: nächster / vorheriger Knoten\n- Pfeiltasten: Knoten um einen Rasterschritt verschieben; Umschalt + Pfeile: Ansicht verschieben\n- Eingabe: Knoten einstellen; Leertaste: auswählen\n- L: mit der Tastatur verbinden (Pfeile zwischen Anschlüssen, Eingabe zum Bestätigen, Escape zum Verlassen)\n- Menütaste oder Umschalt + F10: Knotenmenü\n- Entf oder Rücktaste: Auswahl löschen\n- 0: Gesamtansicht; + und −: zoomen\n- A: Kamera zurück auf Auto\n- K: Wiedergabe oder Pause; Umschalt + K: zum Anfang (außerhalb von Eingabefeldern und Graph)\n- Zeitleisten-Cursor: ← → um eine Sekunde, Umschalt + ← → um ein Bild, Pos1 und Ende\n- 1 bis 9 und die gewählten Buchstaben: die Eingabe-Knoten\n- Escape: Menü schließen, Verbindung abbrechen, Vollbild verlassen'],
     installer: ['Installieren, offline, Sprachen', 'Univers Editor ist eine einzige Seite, die nach dem ersten Öffnen offline funktioniert. Sie lässt sich im Browser als App installieren (Chrome, Edge: Installationssymbol in der Adressleiste; Safari: Teilen › Zum Home-Bildschirm).\n\nDie Sprache (Französisch, Englisch, Spanisch, Deutsch) wird im Menü Ansicht › Sprache gewählt und gespeichert.\n\nDie Schriften Inter und Space Grotesk sind in der Seite enthalten, unter der SIL Open Font License 1.1 (OFL).'],
-    invite: ['Eine Szene beschreiben', 'Der Bereich „Szene beschreiben“ (Sprechblasen-Schaltfläche der Leiste, Menü Szene oder Taste /) stellt den Graphen aus einem Satz zusammen, mit dem im Browser eingebauten Sprachmodell.\n\nExperimentelle Funktion. Bei einem Versuch mit 48 Anfragen in Chrome (Dezember 2026) ergaben fast alle eine gültige Szene, aber selten die beschriebene: Das Modell fügt Objekte hinzu, irrt sich beim Sterntyp oder erstellt die Szene im Modus Hinzufügen neu. Prüfen Sie „Verstandene Absicht“ und machen Sie die Zusammenstellung bei Bedarf rückgängig.\n\n- Anfrage schreiben (höchstens 600 Zeichen), dann Zusammenstellen (Strg + Eingabe); Esc bricht ab.\n- Neu ersetzt die Szene (Startwert, Universum und Ausgabe bleiben); Hinzufügen behält das Vorhandene und fügt Objekte hinzu.\n- „Verstandene Absicht“ zeigt, was übernommen wurde; „Diese Zusammenstellung rückgängig machen“ oder Strg + Z geht zurück.\n- Auf niedrigen Bildschirmen (760 px Höhe oder weniger) machen Vorschau und Zeitleiste Platz; ✕ holt sie zurück.\n\nBeispiele:\n- Ein Frachter im Orbit eines Ringplaneten.\n- Ein Konvoi aus drei Schiffen in V-Form, von Piraten angegriffen.\n- Ein Schiff, von zwei Kameras gefilmt, mit Überblendung.\n\nVerfügbarkeit: Chrome 148 oder neuer, auf einem Computer (Windows, macOS, Linux), auch als lokale Datei. Edge: noch nicht, die Schnittstelle ist dort nicht freigegeben (Dezember 2026). Sonst bleibt der Bereich ausgegraut; experimentelle Flags werden nicht unterstützt. Der Browser lädt sein Modell einmal herunter, danach läuft alles offline; die erste Nutzung kann etwa zwanzig Sekunden dauern.\n\nNichts wird gesendet: Die Anfrage wird auf dem Gerät verarbeitet und weder in der Szene noch im Link noch im Browser gespeichert.\n\nGrenzen: Der Bereich ändert und löscht nichts Vorhandenes, und ein kleines Modell kann etwas missverstehen: umformulieren oder im Graphen korrigieren.']
+    invite: ['Eine Szene beschreiben', 'Der Bereich „Szene beschreiben“ (Sprechblasen-Schaltfläche der Leiste, Menü Szene oder Taste /) stellt den Graphen aus einem Satz zusammen, mit dem im Browser eingebauten Sprachmodell.\n\nExperimentelle Funktion. Bei einem Versuch mit 48 Anfragen in Chrome (Dezember 2026) ergaben fast alle eine gültige Szene, aber selten die beschriebene: Das Modell fügt Objekte hinzu, irrt sich beim Sterntyp oder erstellt die Szene im Modus Hinzufügen neu. Prüfen Sie „Verstandene Absicht“ und machen Sie die Zusammenstellung bei Bedarf rückgängig.\n\n- Anfrage schreiben (höchstens 600 Zeichen), dann Zusammenstellen (Strg + Eingabe); Esc bricht ab.\n- Neu ersetzt die Szene (Startwert, Universum und Ausgabe bleiben); Hinzufügen behält das Vorhandene und fügt Objekte hinzu.\n- „Verstandene Absicht“ zeigt, was übernommen wurde; „Diese Zusammenstellung rückgängig machen“ oder Strg + Z geht zurück.\n- Auf niedrigen Bildschirmen (760 px Höhe oder weniger) machen Vorschau und Zeitleiste Platz; ✕ holt sie zurück.\n\nBeispiele:\n- Ein Frachter im Orbit eines Ringplaneten.\n- Ein Konvoi aus drei Schiffen in V-Form, von Piraten angegriffen.\n- Ein Schiff, von zwei Kameras gefilmt, mit Überblendung.\n\nVerfügbarkeit: Chrome 148 oder neuer, auf einem Computer (Windows, macOS, Linux), auch als lokale Datei. Edge: noch nicht, die Schnittstelle ist dort nicht freigegeben (Dezember 2026). Sonst bleibt der Bereich ausgegraut; experimentelle Flags werden nicht unterstützt. Der Browser lädt sein Modell einmal herunter, danach läuft alles offline; die erste Nutzung kann etwa zwanzig Sekunden dauern.\n\nNichts wird gesendet: Die Anfrage wird auf dem Gerät verarbeitet und weder in der Szene noch im Link noch im Browser gespeichert.\n\nGrenzen: Der Bereich ändert und löscht nichts Vorhandenes, und ein kleines Modell kann etwas missverstehen: umformulieren oder im Graphen korrigieren.'],
+    capture: ['Foto und Video', 'Die Schaltfläche „Aufnehmen“ in der Ecke der Vorschau oder F8 öffnet das Foto der Vorschau; Umschalt + F8 öffnet das Video.\n\n- Foto: Die Zeit steht; Stimmung, Anzahl der gesammelten Bilder, Größe und Unschärfe wählen, entwickeln und das PNG speichern.\n- Video Bild für Bild: Die Szene läuft je Bild um 1/30 s weiter, auch auf langsamen Rechnern flüssig, bis zur gewählten Dauer oder zum Ende der Szene. Echtzeit: Die Vorschau wird so gefilmt, wie sie läuft.\n- Esc schließt das Feld; eine Aufnahme läuft weiter, die Marke beendet sie.']
   },
   guide: {
     bienvenue: ['Willkommen!', 'Dieser Rundgang lässt Sie in wenigen Schritten eine Szene zusammenstellen. Er beginnt mit einer leeren Szene (Universum und Ausgabe): Die aktuelle Szene wird ersetzt.'],
@@ -25604,6 +26557,107 @@ UE.I18N.add({ fr, en, es, de });
   }
 })(globalThis);
 
+/* ===== src/js/60-capture.js ===== */
+/* =====================================================================
+   PHOTO ET VIDÉO (lot CAP1) — hôte de la capture commune (shared/capture.js, capture-video.js) : F8 photo, Maj+F8 vidéo
+   @provides UE.capture
+   @requires __CAPTURE.video
+   @requires UE.sortie
+
+   UE.capture.cree(ctx) → K, avec ctx.prise = { dessine() (redessine l'image en cours, vrai si fait), avance(dt) }
+     K.cap                 la poignée de __CAPTURE (K absent sans aperçu)
+     K.decale(camera)      juste avant le rendu : décale la caméra (ouverture, sous-pixel) et rend la fonction qui la
+                           rétablit ; null hors d'une prise
+   La photo fige le temps simulé ; la vidéo image par image l'avance de 1/30 s par image et s'arrête à sa fin (durée de la
+   Sortie). La taille d'une prise est posée sur le renderer (hors de la qualité automatique), rétablie à la fin.
+   ===================================================================== */
+(function(){
+'use strict';
+const UE = window.UE = window.UE || {};
+
+function cree(ctx){
+  const O = ctx.O, S = ctx.S, T = ctx.T, canvas = ctx.canvas;
+  if(!O || !S) return null;
+  const renderer = O.renderer, K = {};
+  let vise = null, joue = false, pixels = null;
+  const pleine = () => { const gl = renderer.getContext(); return Math.min(renderer.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)); };
+
+  const hote = {
+    get name(){ return 'univers-editor-' + (ctx.etat.G.graine || 'scene'); },
+    canvas,
+    lang: () => ctx.etat.langue,
+    get maxSize(){ return pleine(); },
+    aspect: () => O.camera.aspect,
+    canOpen: () => !!S.pret,
+    freeze(on){ if(!T) return; if(on){ joue = T.joue; T.pause(); } else if(joue) T.lecture(); },
+    /* la surbrillance et les messages de l'aperçu (ni l'une ni l'autre ne sont dans le canevas de rendu) */
+    hideUi(on){ document.body.classList.toggle('ue-capture', on); },
+    focusAuto: () => (ctx.focus > 0 ? ctx.focus : 1000),
+    focusRange: [2, 1e9],
+    looks: () => ({ current: (S.P && S.P.look && S.P.look.look) || 'neutre',
+      list: Object.keys(window.__PHOTO.LOOKS).map(k => [k, window.__PHOTO.LOOKS[k].label]) }),
+    look(id){
+      if(!O.PH) return;
+      O.PH.setLook(id === undefined ? (S.P && S.P.look && window.__PHOTO.LOOKS[S.P.look.look] ? S.P.look.look : 'neutre') : id || 'neutre');
+      O.PH.state.barF = undefined;
+    },
+    begin(kind, o){
+      if(!S.pret) return false;
+      if(kind === 'video' && T){ joue = T.joue; T.lecture(); }
+      renderer.setPixelRatio(1); renderer.setSize(o.width, o.height, false);
+    },
+    end(kind){
+      if(O.Q) O.Q.resize();
+      if(kind === 'video' && T && !joue) T.pause();
+    },
+    /* faux à la fin de la scène : bout atteint (lecture arrêtée) ou retour au début (boucle) */
+    step(dt){
+      if(!T){ ctx.prise.avance(dt); return true; }
+      if(!T.joue) return false;
+      const avant = T.t;
+      ctx.prise.avance(dt);
+      return T.joue && T.t >= avant;
+    },
+    render(o){
+      vise = o;
+      let fait = false;
+      try{ fait = ctx.prise.dessine(); } finally { vise = null; }
+      if(!fait) return null;
+      if(!o.read) return null;
+      const gl = renderer.getContext(), w = canvas.width, h = canvas.height;
+      if(!pixels || pixels.length !== w*h*4) pixels = new Uint8Array(w*h*4);
+      renderer.setRenderTarget(null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return { width: w, height: h, data: pixels };
+    }
+  };
+
+  K.decale = function(c){
+    const o = vise; if(!o) return null;
+    const [jx, jy] = o.jitter, ouvre = o.aperture[0] || o.aperture[1];
+    if(!jx && !jy && !ouvre) return null;
+    const p = c.position.clone(), q = c.quaternion.clone(), aspect = c.aspect, w = canvas.width, h = canvas.height;
+    if(ouvre){
+      const s = window.__CAPTURE.core.pose(p.toArray(), q.toArray(), o.aperture, o.focus);
+      c.position.fromArray(s.p); c.quaternion.fromArray(s.q);
+    }
+    if(jx || jy) c.setViewOffset(w, h, jx, jy, w, h);
+    c.updateMatrixWorld();
+    return () => {
+      if(c.view) c.clearViewOffset();
+      c.position.copy(p); c.quaternion.copy(q); c.aspect = aspect; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    };
+  };
+
+  const cap = K.cap = window.__CAPTURE.attach(hote);
+  /* dans un coin de l'aperçu (la barre est pleine) : icône de 44 px, le nom reste celui du module */
+  canvas.parentNode.appendChild(cap.button);
+  ctx.bus.on('langue', () => cap.refresh());
+  return K;
+}
+
+UE.capture = { cree };
+})();
+
 /* ===== src/js/90-main.js ===== */
 /* =====================================================================
    DÉMARRAGE ET BOUCLE (lot STUDIO1) — appelé par le gabarit : UE.main.demarre()
@@ -25611,7 +26665,8 @@ UE.I18N.add({ fr, en, es, de });
    @requires UE.scene, UE.sortie
 
    Ordre : sortie, scene, transitions, camera, entrees, editeur, gestes, panneau, barre, ligneTemps, surbrillance, aide, invite,
-   chacun s'il existe (surbrillance : 53, STUDIO3 § 2.5 ; ctx.surbrillance.frame(t), s'il existe, après chaque image dessinée).
+   chacun s'il existe (surbrillance : 53, STUDIO3 § 2.5 ; ctx.surbrillance.frame(t), s'il existe, après chaque image dessinée ;
+   capture : 60, lot CAP1, photo et vidéo : cap.frame avant chaque tour, cap.after après, ctx.capture.decale avant le rendu).
      UE.camera.cree(S) → C ; UE.transitions.cree(O, { vue, retour }) → X ; les autres : UE.<nom>.cree(ctx),
      ctx = { etat, bus, hotes, canvas, S, O, C, T, E, transitions, recompile } (remplis au fur et à mesure).
    Graphe de départ : #scene= puis localStorage (UE.sauvegarde), sinon le modèle « orbite », sinon UE.graphe.cree.
@@ -25777,7 +26832,9 @@ async function demarre(){
     retour(){ S.frame(0, mImage); if(tVue !== null){ cale(tVue); tVue = null; } S.suit(O.camera, 0); }
   });
   if(S && UE.camera) C = ctx.C = UE.camera.cree(S);
-  ['entrees', 'editeur', 'gestes', 'panneau', 'barre', 'ligneTemps', 'surbrillance', 'aide', 'invite'].forEach(nom => {
+  /* photo et vidéo (60) : redessiner l'image en cours, ou avancer le temps d'un pas sans la dessiner */
+  ctx.prise = { dessine: () => image(0, true, true), avance: dt => { image(dt, false); } };
+  ['entrees', 'editeur', 'gestes', 'panneau', 'barre', 'ligneTemps', 'surbrillance', 'aide', 'invite', 'capture'].forEach(nom => {
     if(UE[nom] && UE[nom].cree) ctx[nom] = UE[nom].cree(ctx);
   });
   if(ctx.editeur) ctx.editeur.suitDisposition();     /* le panneau et la barre ont pris leur place après le canevas */
@@ -25970,7 +27027,10 @@ async function demarre(){
       const sig = [t, p.x, p.y, p.z, q.x, q.y, q.z, q.w, O.camera.fov, O.camera.aspect, cv.width, cv.height, nCompile, nSaut, S.etat].join(',');
       if(force || !T || T.joue || sig !== dernier){
         dernier = sig;
+        ctx.focus = meta.focus;
+        const retablit = ctx.capture ? ctx.capture.decale(O.camera) : null;
         O.rend(X ? X.monde(S.W) : S.W, meta, dH); S.dessinee();
+        if(retablit) retablit();
         if(ctx.surbrillance && ctx.surbrillance.frame) ctx.surbrillance.frame(t);
         return true;
       }
@@ -25979,9 +27039,14 @@ async function demarre(){
     return false;
   }
 
+  const cap = ctx.capture ? ctx.capture.cap : null;
   if(test){
-    /* un dt de plus de 0,1 s (le plus grand pas lu par la lecture) est joué en sous-pas */
-    const joue = (dt, dessine) => { const k = Math.max(1, Math.ceil(dt/SAUT - 1e-9)); for(let j = 0; j < k; j++) image(dt/k, dessine && j === k - 1); };
+    /* un dt de plus de 0,1 s (le plus grand pas lu par la lecture) est joué en sous-pas ; une prise (photo, vidéo image par
+       image) remplace le tour */
+    const joue = (dt, dessine) => {
+      if(!cap || !cap.frame(dt)){ const k = Math.max(1, Math.ceil(dt/SAUT - 1e-9)); for(let j = 0; j < k; j++) image(dt/k, dessine && j === k - 1); }
+      if(cap) cap.after();
+    };
     window.__UE_TEST = { ctx, erreurs,
       pas(n, dt){ n = n || 1; for(let i = 0; i < n; i++) joue(dt === undefined ? 1/30 : dt, i === n - 1); return !!(S && S.pret); },
       cherche(x){ if(T){ T.cherche(x); image(0, true, true); } return T ? T.t : 0; },
@@ -26006,8 +27071,10 @@ async function demarre(){
       requestAnimationFrame(boucle);
       const t = performance.now(), brut = (t - avant)/1000; avant = t;
       const prete = S && S.etat === 'pret';
+      if(cap && cap.frame(Math.min(brut, .1))){ cap.after(); return; }   /* prise en cours : le module rend, sans mesure */
       const dessinee = image(Math.min(brut, .1), true);
-      if(dessinee && prete && S.etat === 'pret') O.cadence(brut);       /* pause sans changement : pas d'image, pas de mesure */
+      if(cap) cap.after();
+      if(dessinee && prete && S.etat === 'pret' && !(cap && cap.state().recording)) O.cadence(brut);       /* pause sans changement : pas d'image, pas de mesure */
     };
     requestAnimationFrame(boucle);
   }
