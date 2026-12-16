@@ -22741,6 +22741,7 @@ return { createCity, createCitySync, territoire: { TERR, createTerritory, RELIEF
 'use strict';
 const VI = window.__VILLE_INC = {};
 const V3 = THREE.Vector3;
+const VP0 = new THREE.Vector4(), SC0 = new THREE.Vector4();   // cadrage de l'hôte, sauvé autour de hostFrame (V.update)
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, x) => a + (b - a)*x;
 const smooth = x => { x = clamp(x, 0, 1); return x*x*(3 - 2*x); };
@@ -22877,7 +22878,12 @@ V.update = function(tc, dt, fov, viewH){
   /* grand saut de caméra (coupe, arrivée) : les quartiers se chargent tout de suite, la vie reprend autour */
   if(cam.position.distanceTo(lifeAt) > 300){ city.refreshChunks(city.s, true); city.hostRespawn(); }
   lifeAt.copy(cam.position);
-  city.hostFrame(dt, { realDt: Math.max(dt, 1/60) });             // le chargement avance même image figée
+  /* GPSOL1 : le cœur finit renderReflection/tracePass par setRenderTarget(null) ; on rend la cible et le cadrage de l'hôte */
+  const R = renderer, rt0 = R && R.getRenderTarget();
+  if(R){ R.getViewport(VP0); R.getScissor(SC0); }
+  const st0 = R && R.getScissorTest();
+  try { city.hostFrame(dt, { realDt: Math.max(dt, 1/60) }); }     // le chargement avance même image figée
+  finally { if(R){ R.setRenderTarget(rt0); R.setViewport(VP0); R.setScissor(SC0); R.setScissorTest(st0); } }
   /* la brume prend la teinte de l'atmosphère de la planète */
   U.uFog.value.copy(pal.tint(U.uFog.value, .6));
 };
@@ -26636,7 +26642,7 @@ GP.hud = (function () {
   requestAnimationFrame(loop);
 })();
 window.GenPlanet = {
-  version: '1.0.0',
+  version: '1.0.1',
   // configure(cfg) → { ok, refused[] } : valide chaque clé (GP.CFG_TYPES), applique les valides, refuse le reste. Refusé en entier en PROD.
   // Effet à chaud : lang, prod ; les autres clés sont retenues (getConfig) et valent à la prochaine visite (visit) ou au prochain chargement.
   configure(cfg) {
