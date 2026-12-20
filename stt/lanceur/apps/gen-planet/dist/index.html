@@ -4538,7 +4538,9 @@ R.frameTarget = function(renderer){
   const want = aa ? R.frameSamples() : 0;   // demandé (la cible peut en avoir moins : repli RGBA8, limite du pilote)
   if(!frameRT || frameRT.width !== sz.x || frameRT.height !== sz.y || frameRT.__samplesReq !== want){
     if(frameRT) frameRT.dispose();
-    frameRT = R.target(renderer, sz.x, sz.y, { depthBuffer: true, stencilBuffer: true, samples: want }); frameRT.__samplesReq = want;
+    frameRT = R.target(renderer, sz.x, sz.y, { depthBuffer: true, stencilBuffer: true, samples: want,
+      resolveDepthBuffer: false, resolveStencilBuffer: false });   /* profondeur et gabarit ne servent que pendant le tracé : seule la couleur est résolue du MSAA (RO1.1, comme photo.js MOT1.14) */
+    frameRT.__samplesReq = want;
   }
   return frameRT;
 };
@@ -5301,7 +5303,7 @@ varying vec3 vObjNormal; varying vec3 vWorldNormal; varying vec3 vWorldPos; vary
 uniform vec3 uLightDir; uniform vec3 uLightColor; uniform vec3 uLightObj; uniform vec3 uAtmoCol;
 uniform float uOceanFrac; uniform float uSeed; uniform float uHue; uniform float uTime; uniform float uKind;
 uniform float uRadius; uniform float uPixAng; uniform float uCities; uniform float uShadowRot; uniform float uHasAtmo;
-uniform float uGas; uniform float uIcy; uniform float uVolcanic;
+uniform float uGas; uniform float uIcy; uniform float uVolcanic; uniform float uLumK;
 ${NOISE}
 ${CLOUDS}
 vec3 SO;`;
@@ -5320,6 +5322,22 @@ float terrain(vec3 n, float oct, out float mtn){
    A amplitude, Tin rampe d'entrée de séance (s), Ps période de rotation de la tempête (s). */
 const GAS_MOTION = PL.GAS_MOTION = Object.freeze({ Kj: 0.003, Pj: 1200, Vw: 0.02, Fw: 3, Yw: 4, A: 0.03, Tin: 20, Ps: 480 });
 const gf = x => Number.isInteger(x) ? x.toFixed(1) : String(x);
+/* PLA1b (décisions 203 et 373) : éclairage des planètes à intensité réglable. LUMIERE_K = 0 : image d'avant le lot ; 1 : effet complet de PLA1.
+   k est un uniforme partagé (uLumK, réglé à chaud par PL.setLumiere, aucun programme de plus) ; LUMIERE_K est sa valeur par défaut.
+   Adaptation de l'œil : part de blanc mêlée à la couleur de l'étoile, par matériau (45 % pour tout quand k = 0).
+   Lumière du ciel : surface albedo × couleur d'atmosphère × 0,22 k, nuages bleu ciel × 0,26 k. */
+const LUMIERE_K = 0.5;
+PL.LUMIERE_K = LUMIERE_K;
+const LUMK = { value: LUMIERE_K };                 // objet partagé par tous les matériaux, comme PIX
+PL.setLumiere = k => { if(Number.isFinite(k)) LUMK.value = Math.min(1, Math.max(0, k)); };
+PL.lumiere = () => LUMK.value;
+const oeil = plein => 0.45 + (plein - 0.45)*LUMK.value;
+const OEIL = Object.freeze({
+  surface: .60,        // planètes hors glace
+  glace: .75,          // surface d'une planète de type ice
+  nuages: .75,         // les trois couches de nuages
+  atmo: .60
+});
 const GM = {}; for(const k in GAS_MOTION) GM[k] = gf(GAS_MOTION[k]);
 const GASLOW = { value: 0 };                       // 0 = qualité normale, 1 = basse (objet partagé par tous les matériaux, comme PIX)
 const GAS = `
@@ -5476,7 +5494,7 @@ void main(){
     vec3 sp = normalize(n + uLightObj*(uShadowOff/max(dot(n, uLightObj), 0.2)));
     cshadow = cloudDensity(rotY(sp, uShadowRot), 0.0, min(octFor(5.5, fp), 5.0), uCTime)*0.62;
   }
-  vec3 col = albedo*sun*day*(1.0 - cshadow) + albedo*vec3(0.03, 0.034, 0.045);
+  vec3 col = albedo*sun*day*(1.0 - cshadow) + albedo*vec3(0.03, 0.034, 0.045) + albedo*uAtmoCol*(0.22*uLumK)*smoothstep(-0.2, 0.5, ndl)*uHasAtmo;
   /* océan : reflet spéculaire du soleil, ondulé de près, et reflet du ciel en incidence rasante */
   if(ocean > 0.0){
     vec3 Hh = normalize(L + V);
@@ -5518,7 +5536,7 @@ const CLOUD_FRAG = `
 precision highp float;
 varying vec3 vObjNormal; varying vec3 vWorldNormal; varying vec3 vWorldPos; varying float vWS;
 uniform vec3 uLightDir; uniform vec3 uLightColor; uniform vec3 uLightObj;
-uniform float uLayer; uniform float uTime; uniform float uRadius; uniform float uPixAng; uniform float uOpacity;
+uniform float uLayer; uniform float uTime; uniform float uRadius; uniform float uPixAng; uniform float uOpacity; uniform float uLumK;
 ${NOISE}
 ${CLOUDS}
 void main(){
@@ -5535,7 +5553,7 @@ void main(){
   float shade = clamp(1.05 - (d2 - d)*0.9 - d*0.18, 0.45, 1.1);
   float day = smoothstep(-0.14, 0.3, ndl);
   vec3 sunC = uLightColor*mix(vec3(1.0, 0.52, 0.3), vec3(1.0), smoothstep(0.0, 0.32, ndl));
-  vec3 col = sunC*day*shade*(uLayer > 1.5 ? 1.05 : 0.98) + vec3(0.02, 0.025, 0.04);
+  vec3 col = sunC*day*shade*(uLayer > 1.5 ? 1.05 : 0.98) + vec3(0.02, 0.025, 0.04) + vec3(0.32, 0.44, 0.66)*(0.26*uLumK)*smoothstep(-0.2, 0.5, ndl)*shade;
   float mu = max(dot(N, V), 0.0);
   float a = d*uOpacity*(0.55 + 0.45*smoothstep(0.0, 0.25, mu));
   gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
@@ -5661,7 +5679,7 @@ PL.enhance = function(p, opts){
       uLightDir:{value:new THREE.Vector3(1,0,0)}, uLightColor:{value:new THREE.Color(1,1,1)}, uLightObj:{value:new THREE.Vector3(1,0,0)}, uAtmoCol:{value:atmoCol},
       uOceanFrac:{value:p.oceanFrac}, uSeed:{value:(p.seedNoise % 97) + 3}, uHue:{value:p.hueShift}, uTime:{value:0}, uKind:{value:KIND_ID[key]},
       uRadius:{value:R}, uPixAng:PIX, uCities:{value:(p.isHabitable || r() < .3) ? 1 : 0}, uShadowRot:{value:0}, uHasAtmo:{value:p.hasAtmosphere ? 1 : 0},
-      uGas:{value:p.kind.gas?1:0}, uIcy:{value:p.kind.icy?1:0}, uVolcanic:{value:p.kind.volcanic?1:0}, uGasLow:GASLOW
+      uGas:{value:p.kind.gas?1:0}, uIcy:{value:p.kind.icy?1:0}, uVolcanic:{value:p.kind.volcanic?1:0}, uGasLow:GASLOW, uLumK:LUMK
     }, shared),
     vertexShader: SURF_VERT, fragmentShader: SURF_FRAG
   });
@@ -5682,7 +5700,7 @@ PL.enhance = function(p, opts){
     layers.forEach(L => {
       const m = new THREE.Mesh(sph(R*L.h, ...seg(224, 168)), new THREE.ShaderMaterial({
         uniforms: Object.assign({ uLightDir:{value:new THREE.Vector3(1,0,0)}, uLightColor:{value:new THREE.Color(1,1,1)}, uLightObj:{value:new THREE.Vector3(1,0,0)},
-          uLayer:{value:L.l}, uTime:{value:0}, uRadius:{value:R}, uPixAng:PIX, uOpacity:{value:L.op} }, shared),
+          uLayer:{value:L.l}, uTime:{value:0}, uRadius:{value:R}, uPixAng:PIX, uOpacity:{value:L.op}, uLumK:LUMK }, shared),
         vertexShader: SURF_VERT, fragmentShader: CLOUD_FRAG, transparent:true, depthWrite:false }));
       m.renderOrder = 1 + L.l; m.rotation.y = r()*6.28; grp.add(m);
       p.fx.clouds.push({ mesh:m, drift:L.drift + .0025*(L.l + 1)*(r() - .5), base:m.rotation.y });
@@ -5709,7 +5727,7 @@ PL.enhance = function(p, opts){
 
 /* ---------- mise à jour par image ---------- */
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3();
-const _sun = new THREE.Color(), _white = new THREE.Color(1,1,1);
+const _sun = new THREE.Color(), _sunN = new THREE.Color(), _sunA = new THREE.Color(), _white = new THREE.Color(1,1,1);
 /* GAZ1 : horloge « nuages » et qualité (API pure, sans tirage) */
 let CLOUD_NOW = 0;
 PL.reduced = function(){ try{ return typeof window.matchMedia === 'function' && !!window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };   // un hôte peut le remplacer
@@ -5719,7 +5737,8 @@ PL.cloudNow = function(){ return CLOUD_NOW; };                  // dernier cT re
 PL.update = function(p, starPos, sunColor0, T, camPos, cT){
   if(!p.fx) return;
   CLOUD_NOW = cT;
-  const sunColor = _sun.copy(sunColor0).lerp(_white, .45);
+  const sunColor = _sun.copy(sunColor0).lerp(_white, oeil(p.kind && p.kind.key === 'ice' ? OEIL.glace : OEIL.surface));
+  const sunCloud = _sunN.copy(sunColor0).lerp(_white, oeil(OEIL.nuages));
   const L = _v.copy(starPos).sub(p.position).normalize();
   const u = p.mesh.material.uniforms;
   p.fx.shared.uCTime.value = cT;
@@ -5729,7 +5748,7 @@ PL.update = function(p, starPos, sunColor0, T, camPos, cT){
   p.fx.clouds.forEach((c, i) => {
     c.mesh.rotation.y = spin + c.base + c.drift*cT*.4;      // chaque couche dérive à sa propre vitesse (parallaxe entre couches), au rythme du temps accéléré
     const cu = c.mesh.material.uniforms;
-    cu.uLightDir.value.copy(L); cu.uLightColor.value.copy(sunColor); cu.uTime.value = T;
+    cu.uLightDir.value.copy(L); cu.uLightColor.value.copy(sunCloud); cu.uTime.value = T;
     c.mesh.getWorldQuaternion(_q); cu.uLightObj.value.copy(L).applyQuaternion(_q.invert());
     if(i === 0) u.uShadowRot.value = spin - c.mesh.rotation.y;
   });
@@ -5739,7 +5758,7 @@ PL.update = function(p, starPos, sunColor0, T, camPos, cT){
     p.fx.atm.getWorldPosition(au.uCenter.value);
     const inside = camPos.distanceTo(au.uCenter.value) < au.uRa.value*1.002;
     au.uCenter.value.sub(camPos);                             // rendu en origine flottante : centre relatif à la caméra
-    au.uLightDir.value.copy(L); au.uLightColor.value.copy(sunColor);
+    au.uLightDir.value.copy(L); au.uLightColor.value.copy(_sunA.copy(sunColor0).lerp(_white, oeil(OEIL.atmo)));
     p.fx.atm.material.side = inside ? THREE.BackSide : THREE.FrontSide;
   }
 };
@@ -7679,7 +7698,7 @@ PHO.create = function(renderer, opts){
 /* ==== shared/inc-core.js ==== */
 /* Infinity Network City — le cœur de la ville (src/city.mjs), le territoire (src/territoire.mjs) et les eaux (src/eau.mjs) en script classique.
    FICHIER GÉNÉRÉ par apps/infinity-network-city/tools/build-core.mjs (npm run core) : ne pas le modifier, modifier les sources.
-   Empreinte des sources : 19a62e4930341664. SPEC-023, lot L0 : window.__INC_CORE = { createCity(host), createCitySync(host), territoire, eau, hash }.
+   Empreinte des sources : 780f50cf66fa452f. SPEC-023, lot L0 : window.__INC_CORE = { createCity(host), createCitySync(host), territoire, eau, hash }.
    Demande un THREE global (r186) avec THREE.FullScreenQuad et THREE.mergeGeometries. */
 window.__INC_CORE = (function () {
 'use strict';
@@ -7716,7 +7735,7 @@ const FullScreenQuad = THREE.FullScreenQuad, mergeGeometries = THREE.mergeGeomet
    - Syntaxe d'import restreinte (tools/assemble.mjs les fusionne avec ceux de la page) : import * as X from 'm'; et
      import { a, b } from 'm'; une par ligne, en tête de fichier. */
 /* ═════════ src/territoire.mjs (assemblé par tools/assemble.mjs) ═════════ */
-const { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade, VEG, vegCrownR, vegCover, vegExpect, terPackW, terUnpackW, VEG_GLSL } = (() => {
+const { TERR, sizeConfig, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade, VEG, vegCrownR, vegCover, vegExpect, terPackW, terUnpackW, VEG_GLSL } = (() => {
 /* Territoire de la ville (SPEC-022) — cœur pur : ni THREE, ni DOM, ni Math.random.
    Lot TE-1a : la ville bornée (§ 4). La ville est un disque au bord irrégulier,
    Rc(θ) = R0 · (1 + 0,22 · fbm(θ, 3 octaves)), dont le bruit est pris sur un cercle de rayon R0 / 5 200 dans le plan du bruit :
@@ -7745,17 +7764,46 @@ const TERR = {
                        // reste celui d'aujourd'hui ; 258 m à mi-rayon, 86 m au bord (le résidentiel y plafonne déjà à 64 m)
 };
 
+/* VILLE2, lot L3a-1 : les tailles de ville (clé `city.size`), du plus petit au plus grand. La ligne `megapole` reprend exactement les
+   constantes d'aujourd'hui : c'est la ville sans clé. Champs : rayon moyen (km), enveloppe des hauteurs au centre (m), profil au bord,
+   bandes des pavillons et du résidentiel forcé (m, depuis le bord), virage du trajet avant le bord (m), nombre de grands ports et leur
+   distance au bord [a, étendue, marge] (m), port de la cellule (0, 0) (« centre » : l'un des 4 blocs centraux ; « tirage » : celui
+   d'aujourd'hui), bas-côtés [avenue, rue] (m), lueur du ciel (facteur), valeurs par défaut des clés de configuration (`cfg`).
+   Valeurs des petites tailles validées par le mainteneur (20/12). */
+const deepFreeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') deepFreeze(v); return Object.freeze(o); };
+TERR.SIZES = deepFreeze({
+  village: { extent: .5, H_CENTER: 12, PROF_EDGE: .2, PAV: 250, RESID: 500, turnEdge: 120, ports: 0, port: null, spc: 'centre', verge: [3.2, 2], glow: .3,
+    cfg: { city: { transit: false, venues: false, screens: false }, air: { drones: true, flyingCars: false, airships: false, bigShips: 0 }, traffic: { density: .35 } } },
+  bourg: { extent: 1.2, H_CENTER: 28, PROF_EDGE: .2, PAV: 300, RESID: 700, turnEdge: 250, ports: 1, port: [1500, 2000, 500], spc: 'centre', verge: [2, 1], glow: .5,
+    cfg: { city: { transit: false, venues: false, screens: true }, air: { drones: true, flyingCars: true, airships: false, bigShips: .5 }, traffic: { density: .6 } } },
+  ville: { extent: 3, H_CENTER: 180, PROF_EDGE: .2, PAV: 400, RESID: 1000, turnEdge: 450, ports: 2, port: [2000, 3000, 800], spc: 'tirage', verge: [0, 0], glow: .8,
+    cfg: { city: { transit: true, venues: true, screens: true }, air: { drones: true, flyingCars: true, airships: true, bigShips: 1 }, traffic: { density: .85 } } },
+  megapole: { extent: TERR.EXTENT_KM, H_CENTER: TERR.H_CENTER, PROF_EDGE: TERR.PROF_EDGE, PAV: TERR.PAV, RESID: TERR.RESID, turnEdge: 700, ports: 2, port: [2500, 4500, 800],
+    spc: 'tirage', verge: [0, 0], glow: 1,
+    cfg: { city: { transit: true, venues: true, screens: true }, air: { drones: true, flyingCars: true, airships: true, bigShips: 1 }, traffic: { density: 1 } } },
+});
+/** Les clés de configuration d'une taille (objet neuf, à aplatir par cfgFlatten), ou null pour un nom inconnu */
+function sizeConfig(name) {
+  const S = Object.prototype.hasOwnProperty.call(TERR.SIZES, name) ? TERR.SIZES[name] : null;
+  if (!S) return null;
+  return { city: { extent: S.extent, ...S.cfg.city }, air: { ...S.cfg.air }, traffic: { ...S.cfg.traffic } };
+}
+
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
 /**
- * @param {{ h01: (a: number, b: number, c: number) => number, P: number, extent?: number }} env
+ * @param {{ h01: (a: number, b: number, c: number) => number, P: number, extent?: number, size?: string }} env
  *   h01 : hasard par lieu dans [0, 1) (celui de la ville, qui suit sa graine) ; P : pas de la grille (m) ;
- *   extent : rayon moyen (km), 0 = ville infinie.
+ *   extent : rayon moyen (km), 0 = ville infinie (par défaut, celui de la taille) ; size : une clé de TERR.SIZES (VILLE2), sinon la mégapole.
  */
 function createTerritory(env) {
   const { h01, P } = env;
-  const extent = Math.max(0, +(env.extent ?? TERR.EXTENT_KM) || 0);
+  // VILLE2 L3a-1 : la taille (env.size) donne l'étendue par défaut et les seuils ; inconnue ou absente : la mégapole
+  const named = Object.prototype.hasOwnProperty.call(TERR.SIZES, env.size) ? env.size : null;
+  let S = named ? TERR.SIZES[named] : TERR.SIZES.megapole;
+  const extent = Math.max(0, +(env.extent ?? S.extent) || 0);
   const infinite = extent === 0;
+  if (infinite) S = TERR.SIZES.megapole;      // la ville infinie est toujours la mégapole
   const R0 = extent * 1000;
   const RMIN = R0 * (1 - TERR.EDGE_AMP), RMAX = R0 * (1 + TERR.EDGE_AMP);
   const LOT_R = P * .71;                       // demi-diagonale d'un îlot : marge des tests rapides
@@ -7817,19 +7865,19 @@ function createTerritory(env) {
   function radial(x, z) {
     if (infinite) return 1;
     const u = Math.hypot(x, z) / edgeR(x, z);
-    return 1 - (1 - TERR.PROF_EDGE) * smooth(TERR.PROF_IN, 1, u);
+    return 1 - (1 - S.PROF_EDGE) * smooth(TERR.PROF_IN, 1, u);
   }
   // enveloppe des hauteurs (m) : bornée après les tirages, comme la servitude d'un spaceport
-  const heightCap = (x, z) => infinite ? Infinity : TERR.H_CENTER * radial(x, z);
+  const heightCap = (x, z) => infinite ? Infinity : S.H_CENTER * radial(x, z);
   // bande d'ambiance : 0 dehors, 1 pavillons, 2 résidentiel forcé, 3 ville
   function band(x, z) {
     if (infinite) return 3;
     const d = dist(x, z);
-    return d <= 0 ? 0 : d < TERR.PAV ? 1 : d < TERR.RESID ? 2 : 3;
+    return d <= 0 ? 0 : d < S.PAV ? 1 : d < S.RESID ? 2 : 3;
   }
 
   return {
-    extent, infinite, R0, RMIN, RMAX,
+    extent, infinite, R0, RMIN, RMAX, size: named && (infinite ? 'megapole' : named), S,
     edgeR, dist, cityLot, streetOpen, segOpen, radial, heightCap, band,
     reset() { lotCache.clear(); },      // à appeler quand la graine change
   };
@@ -7873,7 +7921,7 @@ const TERRAIN_PROFILES = {
 };
 /* Un territoire sans ville (SPEC-023, lot L3) : la surface d'une planète, le paysage partout (env.city = false) */
 function openTerritory() {
-  return { extent: 0, infinite: false, open: true, R0: 0, RMIN: 0, RMAX: 0, edgeR: () => 0, dist: () => -1e9, cityLot: () => null,
+  return { extent: 0, infinite: false, open: true, size: null, S: TERR.SIZES.megapole, R0: 0, RMIN: 0, RMAX: 0, edgeR: () => 0, dist: () => -1e9, cityLot: () => null,
     streetOpen: () => false, segOpen: () => false, radial: () => 0, heightCap: () => Infinity, band: () => 0 };
 }
 
@@ -7933,8 +7981,10 @@ function portSites(terr, h01, types) {
   let T = [PORT_TYPES[Math.floor(h01(31, 7, 4304) * 6)]];
   T.push(PORT_TYPES[(PORT_TYPES.indexOf(T[0]) + 1 + Math.floor(h01(31, 7, 4309) * 5)) % 6]);
   if (Array.isArray(types)) { const f = types.filter(t => PORT_TYPES.includes(t)); if (f[0]) T[0] = f[0]; if (f[1] && f[1] !== T[0]) T[1] = f[1]; else if (T[1] === T[0]) T[1] = PORT_TYPES[(PORT_TYPES.indexOf(T[0]) + 1) % 6]; }
-  return [a0, a1].map((a, k) => {
-    const c = Math.cos(a), s = Math.sin(a), d = terr.edgeR(c * 100, s * 100) + 2500 + 4500 * h01(k, 9, 4303) + 800;
+  const S = terr.S || TERR.SIZES.megapole;     // VILLE2 L3a-1 : nombre de grands ports et distance au bord selon la taille
+  if (!S.ports) return [];
+  return [a0, a1].slice(0, S.ports).map((a, k) => {
+    const c = Math.cos(a), s = Math.sin(a), d = terr.edgeR(c * 100, s * 100) + S.port[0] + S.port[1] * h01(k, 9, 4303) + S.port[2];
     const light = PORTS.LIGHTS[(l0 + k * (1 + Math.floor(h01(k, 9, 4306) * 3))) % 4];
     return portLayout({ k, a, x: c * d, z: s * d, dx: c, dz: s, tx: -s, tz: c, hu: 1100, hv: 820, type: T[k], light, layout: 'aires', pads: [] }, h01);
   });
@@ -8219,7 +8269,7 @@ function createRelief(env) {
      Une rivière part d'un nœud dont le bassin compte 4 nœuds ou plus, vers son aval, en arc (méandre) ; sa largeur vient du
      bassin. Son lit est creusé en profil parabolique, ses rives adoucies ; ni rivière ni lac dans la ville ni sur un replat. */
   const RV = 1000, WN = new Map();
-  const WATER = { A_RIV: 4, LAKE_R: 900, LAKE_MIN: 4 };
+  const WATER = { A_RIV: 4, LAKE_R: 900, LAKE_MIN: 4, POND_DEP: 4.5 };
   function wnode(i, j) {
     const key = (i + OFF) * 2097152 + (j + OFF);
     let n = WN.get(key);
@@ -8264,8 +8314,24 @@ function createRelief(env) {
       for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; lvl = Math.min(lvl, rawH(n.x + Math.cos(a) * WATER.LAKE_R, n.z + Math.sin(a) * WATER.LAKE_R)); }
       lvl -= .5;
       if (Number.isFinite(lvl) && lvl - n.h >= WATER.LAKE_MIN) n.lake = { x: n.x, z: n.z, level: lvl, r: WATER.LAKE_R, bed: n.h };
+      else n.lake = wpond(n);
     }
     return n.lake;
+  }
+  /* Cuvette trop peu profonde pour un lac où finissent 2 rivières ou plus : sans rien, la levée de berge de chacune remblaie le lit
+     des autres et leurs rubans se croisent (l'« étoile bleue »). Une mare, au niveau des rivières à ce nœud, les réunit. */
+  function wpond(n) {
+    let bras = 0, w = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue;
+      const q = wnode(n.i + di, n.j + dj), d = q.out ? null : wdown(q);
+      if (!d || d.i !== n.i || d.j !== n.j) continue;
+      const sg = wseg(q); if (sg) { bras++; w = Math.max(w, sg.w); }
+    }
+    const level = n.h - .4;                                         // le niveau d'arrivée des rivières (wseg : lb)
+    // profondeur au plus POND_DEP, et le fond ne passe jamais sous la mer (SEA) : sinon la mare se confond avec elle
+    const dep = SEA === null ? WATER.POND_DEP : Math.min(WATER.POND_DEP, Math.max(.1, level - SEA));
+    return bras < 2 ? null : { x: n.x, z: n.z, level, r: 40 + 2 * w, bed: level - dep, dep, pond: true };
   }
   // la rivière qui part d'un nœud : arc de Bézier, niveaux aux deux bouts, largeur, profondeur, tirage des méandres (null sinon)
   function wseg(n) {
@@ -8378,6 +8444,14 @@ function createRelief(env) {
     for (const lk of W.lakes) {
       const dl = Math.hypot(x - lk.x, z - lk.z); if (dl > lk.r + 60) continue;
       const re = dl > lk.r * .55 ? lakeR(lk, x, z) : lk.r;                          // le bruit du bord n'est utile que près de lui
+      if (lk.pond) {   // mare de confluent : une cuvette creusée dans les levées, puis une berge à 15 % qui rejoint le terrain
+        const cap = dl < re ? lk.level - lk.dep * (1 - (dl / re) ** 2) : lk.level + .15 * (dl - re);
+        if (out > cap) out += (cap - out) * k;
+        if (h2 !== undefined && o2 > cap) o2 += (cap - o2) * k;
+        if (dl < re && out < lk.level && k > .5) { WC.water = 2; WC.level = Math.max(WC.level, lk.level); }
+        else if (k > .5 && out >= lk.level && out < lk.level + .8 && dl < re + 8) WC.bank = 1;
+        continue;
+      }
       // VEG1.14 : là où le terrain est plus bas que le lac, la rive suivait un cercle exact (demi-disque) puis un plateau de grève
       // à moins de 0,7 m de l'eau jusqu'à r + 60, coupé net (halo plat). La rive sc est maintenant irrégulière, une levée herbeuse
       // monte derrière elle et s'efface en douceur ; la grève peinte reste une bande étroite
@@ -8454,7 +8528,7 @@ function createRelief(env) {
       const cx = (i + .5) * RV, cz = (j + .5) * RV, d = Math.hypot(cx, cz);
       if (d < e0 + 1000 || d > r1 || angD(Math.atan2(cz, cx), P.a) > 35 * Math.PI / 180) continue;
       const n = wnode(i, j); if (n.out) continue;
-      const lk = wlake(n); if (lk && taken.every(t => Math.hypot(t.rect.x - lk.x, t.rect.z - lk.z) > 3200)) cands.push(lk);
+      const lk = wlake(n); if (lk && !lk.pond && taken.every(t => Math.hypot(t.rect.x - lk.x, t.rect.z - lk.z) > 3200)) cands.push(lk);
     }
     cands.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
     const R = PORTS.LAKE_PAD + 10;
@@ -8488,7 +8562,7 @@ function createRelief(env) {
       if (env.cliffProbe) env.cliffProbe(rise, d - e0);
       if (rise < CL.MIN) continue;
       const front = Math.abs(rawMacro(x - ux * 320, z - uz * 320) - h0) + Math.abs(rawMacro(x - ux * 320 + wx * 400, z - uz * 320 + wz * 400) - rawMacro(x - ux * 320 - wx * 400, z - uz * 320 - wz * 400));
-      const W = waterNear(x - 1100, z - 1100, 2200); if (W.lakes.some(l => Math.hypot(l.x - x, l.z - z) < l.r + 700) || W.segs.some(sg => arcDist(sg, x, z).d < 700)) continue;
+      const W = waterNear(x - 1100, z - 1100, 2200); if (W.lakes.some(l => !l.pond && Math.hypot(l.x - x, l.z - z) < l.r + 700) || W.segs.some(sg => arcDist(sg, x, z).d < 700)) continue;
       const sc = rise - 2 * front - d * .004; if (!best || sc > best.sc) best = { x, z, ux, uz, wx, wz, rise, sc };
     }
     if (!best) return null;
@@ -8846,7 +8920,7 @@ const VEG_GLSL = {
 }
 `,
 };
-return { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade, VEG, vegCrownR, vegCover, vegExpect, terPackW, terUnpackW, VEG_GLSL };
+return { TERR, sizeConfig, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade, VEG, vegCrownR, vegCover, vegExpect, terPackW, terUnpackW, VEG_GLSL };
 })();
 /* ═════════ src/eau.mjs (assemblé par tools/assemble.mjs) ═════════ */
 const { EAU_K, waveSpeed, rippleTexels, riverSpeed, fetchAt, fetchAmp, swirlAt, runup, sprayHeight, classifyCoast, createShoreBaker, LAYOUT, createPhases, toUniforms, uvAt, flowAt, GLSL } = (() => {
@@ -9324,6 +9398,7 @@ const CFG_TYPES = {
   mode: { t: 'enum', v: ['dev', 'prod'] },
   seed: { t: 'int', min: 0, max: 2147483647 },
   'city.ambiances': { t: 'themes' },
+  'city.size': { t: 'enum', v: ['village', 'bourg', 'ville', 'megapole'] },   // VILLE2 L3a-1 : taille de la ville (TERR.SIZES)
   'city.extent': { t: 'num', min: 0, max: 20 },
   'city.setbacks': CB, 'city.specialShapes': CB, 'city.crowns': CB, 'city.squares': CB, 'city.transit': CB, 'city.venues': CB, 'city.spaceport': CB, 'city.screens': CB, 'city.facadeDetails': CB, 'city.roofDetails': CB,
   'traffic.density': { t: 'num', min: 0, max: 1.5 },
@@ -9429,6 +9504,11 @@ function cfgParse(o, source) {
     else { flat.preset = r.v; for (const [k, v] of Object.entries(cfgFlatten(CFG_PRESETS[r.v], {}, []))) if (!(k in raw)) raw[k] = v; }
     delete raw.preset;
   }
+  // VILLE2 L3a-1 : une taille valide donne ses valeurs par défaut (étendue, transit, venues, screens, air.*, traffic.density) aux clés
+  // absentes de la couche ; priorité : clé explicite > préréglage > taille
+  if ('city.size' in raw && !cfgCheck('city.size', raw['city.size']).err) {
+    for (const [k, v] of Object.entries(cfgFlatten(sizeConfig(raw['city.size']), {}, []))) if (!(k in raw)) raw[k] = v;
+  }
   for (const [k, v] of Object.entries(raw)) {
     const r = cfgCheck(k, v);
     if (r.err) { refused.push({ key: k, reason: r.err, source }); continue; }
@@ -9528,7 +9608,7 @@ const LAND_NEAR = LANDSCAPE && LANDSCAPE.near > 0 ? LANDSCAPE.near : 2400;   // 
 // une radiance de scène, sortie comme ceux de l'hôte (<stt_scene_out> : ACES une fois, à la sortie) et non par <stt_linear_out>.
 const HS = !!(LANDSCAPE && LANDSCAPE.shade && LANDSCAPE.shade.glsl);
 const HS_GLSL = HS ? '/*stt_host_scene*/\n' + LANDSCAPE.shade.glsl + '\n' + 'vec3 hsN(vec3 n){ float l = dot(n, n); return l > .25 && l < 4.0 ? n : vec3(0.0, 1.0, 0.0); }\n' : '', HS_U = HS ? (LANDSCAPE.shade.uniforms || {}) : {};
-const newTerritory = () => LANDSCAPE ? openTerritory() : createTerritory({ h01, P, extent: CITY.extent });
+const newTerritory = () => LANDSCAPE ? openTerritory() : createTerritory({ h01, P, extent: CITY.extent, size: CITY.size });
 let TER = newTerritory();
 // le relief du paysage (SPEC-022, lot TE-2) : fonction pure de la graine, autour de la ville bornée ; replats des grands ports
 const TERF = { relief: CFG_BOOT.flat['terrain.relief'] ?? 1, forests: CFG_BOOT.flat['terrain.forests'] ?? 1, water: CFG_BOOT.flat['terrain.water'] ?? true, rocks: CFG_BOOT.flat['terrain.rocks'] ?? true, portTypes: CFG_BOOT.flat['terrain.portTypes'] ?? null, coast: CFG_BOOT.flat['terrain.coast'] ?? 'off', on: true };          // terrain.relief (amplitude) ; on : carrés dessinés
@@ -9540,7 +9620,10 @@ const reliefFor = () => LANDSCAPE
   : createRelief({ h01, terr: TER, sites: portSites(TER, h01, TERF.portTypes), amp: TERF.relief, water: TERF.water,
     ...(HOST_RELIEF ? { macro: HOST_RELIEF.macro, sea: HOST_RELIEF.sea, profile: HOST_RELIEF.profile } : { coast: TERF.coast }) });   // la côte : la ville seule, pas sur le relief d'un hôte
 let REL = reliefFor();
-function terrReset() { TER = newTerritory(); REL = reliefFor(); buildMask(); terrainReset(); }   // buildMask : le masque du sol et la lisière
+function terrReset() {   // buildMask : le masque du sol et la lisière ; VILLE2 L3a-1 : lueur du ciel et bas-côtés de la taille
+  TER = newTerritory(); REL = reliefFor(); buildMask(); terrainReset();
+  sky.material.uniforms.uGlow.value.copy(lin('#ffb454', 0.03 * TER.S.glow)); ground.material.uniforms.uVerge.value.fromArray(TER.S.verge);
+}
 function reliefReset() { REL = reliefFor(); terrainReset(); BIG.terr = null; }
 // L4.5 : changer le relief de l'hôte (null : celui de la ville) ; les carrés, les eaux, les ombres et la carte se refont
 function setRelief(r) { HOST_RELIEF = r && r.macro ? r : null; reliefReset(); }
@@ -9647,7 +9730,7 @@ const sky = new THREE.Mesh(
   new THREE.SphereGeometry(4500, 32, 16),
   new SMat({
     side: THREE.BackSide, depthWrite: false, depthTest: false,
-    uniforms: { uHorizon: U.uFog, uZenith: { value: lin('#03060c') }, uGlow: { value: lin('#ffb454', 0.03) },
+    uniforms: { uHorizon: U.uFog, uZenith: { value: lin('#03060c') }, uGlow: { value: lin('#ffb454', 0.03 * TER.S.glow) },   // VILLE2 : lueur selon la taille
       uCloud: U.uCloud, uCloudOff: U.uCloudOff, uFlash: U.uFlash, uTime: U.uTime, uDusk: U.uDusk, uSunSize: U.uSunSize, uAtmo: U.uAtmo, uAtmoK: U.uAtmoK, ...DAY_U() },
     vertexShader: `varying vec3 vDir;
       void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
@@ -10751,7 +10834,10 @@ function drawScreenAtlas() {
 drawScreenAtlas();
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load(`800 64px ${F_MONO}`), document.fonts.load(`600 24px ${F_SANS}`)]).then(drawScreenAtlas).catch(() => {});
 const screenGeo = new THREE.PlaneGeometry(1, 1);
+// deux faces : un panneau de toit (sur poteaux) se voit aussi de dos ; la publicité y est remise à l'endroit (gl_FrontFacing).
+// Les écrans de façade partagent le maillage : leur dos reste caché par l'immeuble.
 const screenMat = new SMat({
+  side: THREE.DoubleSide,
   uniforms: { uAtlas: { value: atlasTex }, uTime: U.uTime, uFogDensity: U.uFogDensity, uFogOut: U.uFogOut, uFog: U.uFog },
   vertexShader: `varying vec2 vUv; varying vec3 vView; varying vec3 vCell; varying vec2 vSize;
     void main(){ vUv = uv; vCell = instanceColor; vSize = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
@@ -10768,9 +10854,10 @@ const screenMat = new SMat({
     void main(){
       float fogAmt = fogF(length(vView));
       if (fogAmt > .985) { gl_FragColor = vec4(uFog, 1.0); return; }
+      vec2 uv = gl_FrontFacing ? vUv : vec2(1.0 - vUv.x, vUv.y);        // de dos : retournée, donc lisible
       float a = vSize.x / vSize.y;
       float portrait = a < 1.0 ? 1.0 : 0.0;
-      vec2 cu = portrait > .5 ? vec2(.5 + (vUv.x - .5) * a, vUv.y) : vec2(vUv.x, .5 + (vUv.y - .5) / a);
+      vec2 cu = portrait > .5 ? vec2(.5 + (uv.x - .5) * a, uv.y) : vec2(uv.x, .5 + (uv.y - .5) / a);
       float per = 8.0 + vCell.z * 5.0, tt = uTime + vCell.z * 37.0;
       float ph = fract(tt / per), which = mod(floor(tt / per), 2.0);
       float glt = 1.0 - smoothstep(0.0, .04, ph);                       // parasite de commutation entre deux pubs
@@ -10779,7 +10866,7 @@ const screenMat = new SMat({
       float idx = floor((which < .5 ? vCell.x : vCell.y) * ${NAD}.0 + .5);
       vec3 c = texture2D(uAtlas, cellUV(idx, portrait, cu)).rgb;
       if (glt > .01) c.r = texture2D(uAtlas, cellUV(idx, portrait, clamp(cu + vec2(.012 * glt, 0.0), .003, .997))).r;
-      vec2 led = vUv * vSize / .22;
+      vec2 led = uv * vSize / .22;
       float ledAmt = 1.0 - smoothstep(.25, .6, max(fwidth(led.x), fwidth(led.y)));
       float dotm = 1.0 - smoothstep(.28, .5, length(fract(led) - .5));
       float scan = .92 + .08 * sin(vUv.y * vSize.y * 1.6 - uTime * 5.0);
@@ -11400,12 +11487,16 @@ function spcCell(ci, cj) {
   if (c !== undefined) return c;
   c = null;
   const forced = ci === 0 && cj === 0;
+  // VILLE2 L3a-1 : village et bourg (TER.S.spc « centre ») : le port de la cellule (0, 0) est l'un des 4 blocs qui touchent l'origine, tiré sur
+  // les mêmes sels ; ni le refus des gratte-ciel ni, au dernier essai, celui des stations : il existe toujours
+  const centre = forced && TER.S.spc === 'centre';
   if (CITY.spaceport && (forced || h01(ci, cj, 160) < SPC.chance)) {
     for (let t = 0; t < (forced ? 16 : 4) && !c; t++) {
-      const bi = ci * SPC.CELL - 4 + Math.floor(h01(ci, cj, 161 + t * 2) * 8), bj = cj * SPC.CELL - 4 + Math.floor(h01(ci, cj, 162 + t * 2) * 8);
+      const bi = centre ? -1 + Math.floor(h01(ci, cj, 161 + t * 2) * 2) : ci * SPC.CELL - 4 + Math.floor(h01(ci, cj, 161 + t * 2) * 8);
+      const bj = centre ? -1 + Math.floor(h01(ci, cj, 162 + t * 2) * 2) : cj * SPC.CELL - 4 + Math.floor(h01(ci, cj, 162 + t * 2) * 8);
       const x0 = bi * AV, z0 = bj * AV, mx = x0 + AV / 2, mz = z0 + AV / 2, dn = district(mx, mz);
-      if (CITY.transit && (isStation(4 * bi, 4 * bj) || isStation(4 * bi + 4, 4 * bj) || isStation(4 * bi, 4 * bj + 4) || isStation(4 * bi + 4, 4 * bj + 4))) continue;
-      if (dn > .8 && t < 12) continue;
+      if (CITY.transit && (!centre || t < 15) && (isStation(4 * bi, 4 * bj) || isStation(4 * bi + 4, 4 * bj) || isStation(4 * bi, 4 * bj + 4) || isStation(4 * bi + 4, 4 * bj + 4))) continue;
+      if (!centre && dn > .8 && t < 12) continue;
       if (!TER.infinite && [[x0, z0], [x0 + AV, z0], [x0, z0 + AV], [x0 + AV, z0 + AV]].some(([x, z]) => TER.dist(x, z) < 60)) continue;   // ville bornée : le port est dans la ville
       const seed = hash3(bi, bj, 167);
       c = { ci, cj, bi, bj, x0, z0, x1: x0 + AV, z1: z0 + AV, x: mx, z: mz, seed, name: 'SPACEPORT ' + SPC_NAMES[seed % SPC_NAMES.length],
@@ -11733,7 +11824,7 @@ function planNext() {
   // Tirage aléatoire à chaque carrefour : on quitte rarement une avenue pour une rue, on regagne vite une avenue
   let pTurn = crossAv ? (curAv ? 0.42 : 0.55) : (curAv ? 0.12 : 0.22);
   if (sinceTurn > 450) pTurn = Math.max(pTurn, crossAv ? 0.9 : 0.35);  // pas de longue ligne droite
-  if (!TER.infinite && hx * nx + hz * nz > 0 && TER.dist(nx * P, nz * P) < 700) pTurn = Math.max(pTurn, crossAv ? 0.85 : 0.5);   // ville bornée : près du bord, on tourne
+  if (!TER.infinite && hx * nx + hz * nz > 0 && TER.dist(nx * P, nz * P) < TER.S.turnEdge) pTurn = Math.max(pTurn, crossAv ? 0.85 : 0.5);   // ville bornée : près du bord, on tourne
   if (r < 18 || sinceTurn < 110) pTurn = 0;
   let turn = 0;
   if (path.guide) {                                                      // itinéraire : les virages sont ceux du plus court chemin ; à la fin, une dernière ligne jusqu'au lieu
@@ -11905,6 +11996,14 @@ function routeEnd(silent) {
   path.guide = null; ROUTE.go = false; ROUTE.ped = false; ROUTE.sel = null; ROUTE.plan = null; ROUTE.arriveS = -1; ROUTE.hold = 0; ROUTE.broken = false;
 }
 function routeCancel() { if (ROUTE.go) routeEnd(true); else { ROUTE.sel = null; ROUTE.plan = null; } }
+// VILLE2 L3a-1 : le trajet revient à son état initial (nœud (0, 0), cap (0, −1), sans pièces, virages, guide ni itinéraire) ; city.s
+// revient à S0, l'origine du compteur « Parcours ». Appelé par la page quand une ville plus petite laisse la caméra dehors
+function routeHome() {
+  routeEnd(true);
+  path.pieces.length = 0; path.end = 0; path.cursor.set(0, 0); path.node = [0, 0]; path.heading = [0, -1];
+  path.lastTurn = 0; path.lastTurnS = -1000; path.turns.length = 0; path.guide = null;
+  s = S0;
+}
 function routeAdvance(s0, ds) {                                        // abscisse de la caméra : elle s'arrête au point d'arrivée
   if (!ROUTE.go || ROUTE.ped) return s0 + ds;
   if (ROUTE.broken) { ROUTE.broken = false; const cut = routeCut(s0); if (cut) { const pl = routeSolve(cut, ROUTE.sel.tgt); if (pl) { pl.cut = cut; routeApply(pl); ROUTE.plan = pl; } } }
@@ -12186,6 +12285,8 @@ const ground = new THREE.Mesh(
       uLot: { value: lin('#0a1222') }, uRoad: { value: lin('#05090f') }, uLine: { value: lin('#1d2c4c') },
       uTail: { value: lin('#ff2a1f', 2.2) }, uHead: { value: lin('#f4f7ff', 1.5) },
       uCamFwd: { value: new THREE.Vector2(0, -1) },
+      // VILLE2 L3a-1 : bas-côtés en herbe [avenue, rue] (m), teinte de base des pelouses de squares
+      uVerge: { value: new THREE.Vector2().fromArray(TER.S.verge) }, uVergeC: { value: new THREE.Color(.012, .03, .025) },
       uWet: U.uWet, uSnow: U.uSnow, uSnowC: U.uSnowC, uRefl: { value: reflRT.texture }, uReflMat: { value: reflMat },
       uTrace: { value: traceRT[0].texture }, uTraceF: { value: traceFRT[0].texture }, uTraceOn: { value: 0 }, uTraffic: U.uTraffic, uFar: U.uFar, uDetails: U.uDetails, uCarOn: U.uCarOn, ...DAY_U(),
       // spaceports proches (SPEC-021) : rectangle de bordure à bordure de leur bloc, lumière des quatre mâts
@@ -12194,7 +12295,7 @@ const ground = new THREE.Mesh(
     },
     vertexShader: `varying vec3 vWorld; varying vec3 vView;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; vec4 mv = viewMatrix * w; vView = mv.xyz; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float uFarR; uniform float uTime; uniform float uFogDensity; uniform vec3 uFog; uniform vec3 uLot; uniform vec3 uRoad; uniform vec3 uLine; uniform vec3 uTail; uniform vec3 uHead; uniform vec2 uCamFwd;
+    fragmentShader: `uniform float uFarR; uniform float uTime; uniform float uFogDensity; uniform vec3 uFog; uniform vec3 uLot; uniform vec3 uRoad; uniform vec3 uLine; uniform vec3 uTail; uniform vec3 uHead; uniform vec2 uCamFwd; uniform vec2 uVerge; uniform vec3 uVergeC;
       uniform float uWet; uniform float uSnow; uniform vec3 uSnowC; uniform sampler2D uRefl; uniform mat4 uReflMat;
       uniform sampler2D uTrace; uniform sampler2D uTraceF; uniform float uTraceOn; uniform float uTraffic; uniform vec2 uFar; uniform float uDetails; uniform float uCarOn;
       uniform vec4 uPort[4]; uniform vec4 uPortL[4]; uniform vec3 uTarmac;
@@ -12275,6 +12376,12 @@ const ground = new THREE.Mesh(
         float pk = portIn(w, pl, ml), avX = step(10.0, hx), avZ = step(10.0, hz);
         roadV *= 1.0 - pk * (1.0 - avX); roadH *= 1.0 - pk * (1.0 - avZ);
         vec3 col = mix(uLot, uRoad, max(roadV, roadH));
+        if (uVerge.x + uVerge.y > 0.0) {                              // VILLE2 L3a-1 : bas-côtés en herbe (village, bourg), hors carrefour et hors port
+          float vx = mix(uVerge.y, uVerge.x, avX), vz = mix(uVerge.y, uVerge.x, avZ);
+          float gV = step(.001, vx) * smoothstep(hx - vx - aa, hx - vx, abs(off.x)) * roadV * (1.0 - roadH);
+          float gH = step(.001, vz) * smoothstep(hz - vz - aa, hz - vz, abs(off.y)) * roadH * (1.0 - roadV);
+          col = mix(col, uVergeC, max(gV, gH) * (1.0 - pk));
+        }
         float curbV = (1.0 - smoothstep(0.0, 0.25 + aa, abs(abs(off.x) - hx))) * (1.0 - roadH) * (1.0 - pk * (1.0 - avX));
         float curbH = (1.0 - smoothstep(0.0, 0.25 + aa, abs(abs(off.y) - hz))) * (1.0 - roadV) * (1.0 - pk * (1.0 - avZ));
         col += uLine * max(curbV, curbH) * 0.7;
@@ -19072,8 +19179,7 @@ const spcSignMat = (tex) => new SMat({
   uniforms: { uMap: { value: tex }, uFog: U.uFog, uFogDensity: U.uFogDensity, uFogOut: U.uFogOut, uDay: U.uDay, uTime: U.uTime },
   vertexShader: `varying vec2 vUv; varying vec3 vView; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vView = mv.xyz; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `uniform sampler2D uMap; uniform vec3 uFog; uniform float uFogDensity; uniform float uDay; uniform float uTime; varying vec2 vUv; varying vec3 vView; ${FOG_GLSL}
-    void main(){ vec4 t = texture2D(uMap, vUv);
-      if (!gl_FrontFacing) { gl_FragColor = vec4(mix(vec3(.012, .014, .018) * (1.0 + 3.0 * uDay), uFog, fogF(length(vView))), 1.0); return; }   // le dos du panneau : nu
+    void main(){ vec4 t = texture2D(uMap, vec2(gl_FrontFacing ? vUv.x : 1.0 - vUv.x, vUv.y));   // le dos porte le même nom, à l'endroit (lu de derrière : u inversé)
       vec3 c = pow(t.rgb, vec3(2.2)) * mix(.75, .4, uDay) * (.97 + .03 * sin(uTime * 11.0));
       gl_FragColor = vec4(mix(c, uFog, fogF(length(vView))), 1.0); }`,
 });
@@ -22520,7 +22626,7 @@ function terrView(name) {
     return pose(c * e, s * e, 45, c * (e + 3000), s * (e + 3000), 80 + Math.max(0, H(c * (e + 3000), s * (e + 3000))));
   }
   if (name === 'lac') {
-    const W = REL.waters(cam.x, cam.z, 16000); if (!W.lakes.length) return null;
+    const W = REL.waters(cam.x, cam.z, 16000); W.lakes = W.lakes.filter(l => !l.pond); if (!W.lakes.length) return null;
     const L = W.lakes.sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z))[0];
     const d = Math.hypot(L.x - cam.x, L.z - cam.z) || 1, dx = (L.x - cam.x) / d, dz = (L.z - cam.z) / d, x = L.x - dx * (L.r + 200), z = L.z - dz * (L.r + 200);
     return pose(x, z, 30, L.x + dx * 600, L.z + dz * 600, L.level);
@@ -22767,6 +22873,14 @@ function landscapePrepare(renderer, target) {
 }
 function applyHostConfig(input) {
   const r = cfgParse(input, 'hôte'), applied = [], refused = r.refused.slice();
+  // VILLE2 : une taille demandée après le démarrage est refusée en entier (ni city.size, ni étendue, ni trafic ni air de la taille) ;
+  // un hôte fixe la taille à la création (host.config)
+  if (HOST_BOOTED && 'city.size' in r.flat) {
+    const own = cfgFlatten(input, {}, []);
+    for (const k of Object.keys(cfgFlatten(sizeConfig(r.flat['city.size']), {}, []))) if (!(k in own)) delete r.flat[k];
+    delete r.flat['city.size'];
+    refused.push({ key: 'city.size', reason: 'au démarrage seulement (host.config) : taille, étendue, trafic et air refusés' });
+  }
   for (const [k, v] of Object.entries(r.flat)) {
     let ok = true;
     switch (k) {
@@ -22895,7 +23009,9 @@ function dispose() {
   if (IMP.scene) { impBakeMat.dispose(); IMP.scene.children[1].material.dispose(); IMP.scene.children.forEach(m => m.geometry.dispose()); } IMP.baked = false;
   IMP.rt = null; SHORE.back.dispose(); SHORE_U.uShore.value.dispose(); eauTex.dispose();
 }
+let HOST_BOOTED = false;
 if (host.pageConfig === false && host.config) applyHostConfig(host.config);   // un hôte : sa configuration de vie, dès le départ
+HOST_BOOTED = true;
 
 return {
   applyHostConfig, hostStart, hostRespawn, hostView, hostFrame, prepare, ready, dispose, LINEAR_OUT, bigReady, altAt, maxHeightAlong, LOOK,
@@ -22936,12 +23052,12 @@ return {
   get spawnClock() { return spawnClock; }, set spawnClock(v) { spawnClock = v; },
   get speedIdx() { return speedIdx; }, set speedIdx(v) { speedIdx = v; },
   get worldSeed() { return worldSeed; }, set worldSeed(v) { worldSeed = v; },
-  get TER() { return TER; }, terrReset, HOSTPED, hostPedsNear, hostPedHit, panicAround, PED_COATS, hostObstacles, hostObsHit, hostObsStep, hostObsReset, OBS, tlList, tlMesh, busGeo,
+  get TER() { return TER; }, terrReset, routeHome, HOSTPED, hostPedsNear, hostPedHit, panicAround, PED_COATS, hostObstacles, hostObsHit, hostObsStep, hostObsReset, OBS, tlList, tlMesh, busGeo,
   get REL() { return REL; }, reliefReset, setRelief, get HOST_RELIEF() { return HOST_RELIEF; }, TERF, updateTerrain, renderWorld, siloCandidate, terrView, TMAP, AIRAWAY,
   /*@CITY_DEBUG@*/
 };
 }
-return { createCity, createCitySync, territoire: { TERR, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade, VEG, vegCrownR, vegCover, vegExpect, terPackW, terUnpackW, VEG_GLSL }, eau: { EAU_K, waveSpeed, rippleTexels, riverSpeed, fetchAt, fetchAmp, swirlAt, runup, sprayHeight, classifyCoast, createShoreBaker, LAYOUT, createPhases, toUniforms, uvAt, flowAt, GLSL }, hash: '19a62e4930341664' };
+return { createCity, createCitySync, territoire: { TERR, sizeConfig, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade, VEG, vegCrownR, vegCover, vegExpect, terPackW, terUnpackW, VEG_GLSL }, eau: { EAU_K, waveSpeed, rippleTexels, riverSpeed, fetchAt, fetchAmp, swirlAt, runup, sprayHeight, classifyCoast, createShoreBaker, LAYOUT, createPhases, toUniforms, uvAt, flowAt, GLSL }, hash: '780f50cf66fa452f' };
 })();
 /* ==== shared/ville-inc.js ==== */
 /* =========================================================================
@@ -27963,7 +28079,7 @@ GP.captureHost = function (ctx) {
   requestAnimationFrame(loop);
 })();
 window.GenPlanet = {
-  version: '1.1.0',
+  version: '1.2.0',
   // configure(cfg) → { ok, refused[] } : valide chaque clé (GP.CFG_TYPES), applique les valides, refuse le reste. Refusé en entier en PROD.
   // Effet à chaud : lang, prod ; les autres clés sont retenues (getConfig) et valent à la prochaine visite (visit) ou au prochain chargement.
   configure(cfg) {
