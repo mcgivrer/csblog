@@ -5273,7 +5273,9 @@ R.frameTarget = function(renderer){
   const want = aa ? R.frameSamples() : 0;   // demandé (la cible peut en avoir moins : repli RGBA8, limite du pilote)
   if(!frameRT || frameRT.width !== sz.x || frameRT.height !== sz.y || frameRT.__samplesReq !== want){
     if(frameRT) frameRT.dispose();
-    frameRT = R.target(renderer, sz.x, sz.y, { depthBuffer: true, stencilBuffer: true, samples: want }); frameRT.__samplesReq = want;
+    frameRT = R.target(renderer, sz.x, sz.y, { depthBuffer: true, stencilBuffer: true, samples: want,
+      resolveDepthBuffer: false, resolveStencilBuffer: false });   /* profondeur et gabarit ne servent que pendant le tracé : seule la couleur est résolue du MSAA (RO1.1, comme photo.js MOT1.14) */
+    frameRT.__samplesReq = want;
   }
   return frameRT;
 };
