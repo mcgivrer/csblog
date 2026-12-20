@@ -217,12 +217,12 @@ self.STT_LANGUES = {
             infos: ['Version 8.10.0','Sturzflüge zu den Städten, Quantensprünge mit elektrischen Lichtbögen', 'Kameraeinstellungen wählen: Taste P'] },
     },
     presentation: {
-      en: { nom: 'Space Voyage, the presentation', resume: '29 slides over a cinematic background computed in real time.',
-            infos: ['Version 1.1.0, presents the game v2.23', 'Descent to a city, ships in orbit', 'Next slide: right arrow'] },
-      es: { nom: 'Viaje espacial, la presentación', resume: '29 diapositivas sobre un fondo cinematográfico calculado en tiempo real.',
-            infos: ['Versión 1.1.0, presenta el juego v2.23', 'Descenso a una ciudad, naves en órbita', 'Siguiente diapositiva: flecha derecha'] },
-      de: { nom: 'Weltraumreise, die Präsentation', resume: '29 Folien auf einem filmischen Hintergrund, der in Echtzeit berechnet wird.',
-            infos: ['Version 1.1.0, stellt das Spiel v2.23 vor', 'Abstieg zu einer Stadt, Schiffe im Orbit', 'Nächste Folie: Pfeil nach rechts'] },
+      en: { nom: 'Space Voyage, the presentation', resume: '30 slides over a cinematic background computed in real time.',
+            infos: ['Version 1.2.0, presents the game v2.39', 'Descent to a city, ships in orbit', 'Next slide: right arrow'] },
+      es: { nom: 'Viaje espacial, la presentación', resume: '30 diapositivas sobre un fondo cinematográfico calculado en tiempo real.',
+            infos: ['Versión 1.2.0, presenta el juego v2.39', 'Descenso a una ciudad, naves en órbita', 'Siguiente diapositiva: flecha derecha'] },
+      de: { nom: 'Weltraumreise, die Präsentation', resume: '30 Folien auf einem filmischen Hintergrund, der in Echtzeit berechnet wird.',
+            infos: ['Version 1.2.0, stellt das Spiel v2.39 vor', 'Abstieg zu einer Stadt, Schiffe im Orbit', 'Nächste Folie: Pfeil nach rechts'] },
     },
     'vol-libre': {
       en: { nom: 'Infinity Network City, free flight', resume: 'Take the camera with keyboard, mouse or gamepad: the city builds itself around you.',
