@@ -1,0 +1,36 @@
+{
+  "id": "./",
+  "name": "STT — le jeu, les démos et les applis",
+  "short_name": "STT",
+  "description": "Lanceur de Space Travel & Transport : le jeu, Observation des étoiles, la présentation, Infinity Network City, les véhicules cyber, Univers Editor et gen-planet, avec ou sans réseau.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "../../",
+  "display": "standalone",
+  "display_override": ["minimal-ui"],
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "../../docs/logo/pwa/stt-lanceur.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" },
+    { "src": "../../docs/logo/pwa/stt-lanceur-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "../../docs/logo/pwa/stt-lanceur-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "../../docs/logo/pwa/stt-lanceur-maskable-192.png", "type": "image/png", "sizes": "192x192", "purpose": "maskable" },
+    { "src": "../../docs/logo/pwa/stt-lanceur-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "img/ecran-large.webp", "type": "image/webp", "sizes": "1280x720", "form_factor": "wide", "label": "Le lanceur : le jeu en tête, puis les démos et les applis" },
+    { "src": "img/ecran-etroit.webp", "type": "image/webp", "sizes": "540x1170", "form_factor": "narrow", "label": "Le lanceur sur un téléphone" }
+  ],
+  "shortcuts": [
+    { "name": "Jouer à Space Travel & Transport", "short_name": "Jouer", "url": "../../sources/target/space-travel.min.html",
+      "icons": [{ "src": "img/jeu-96.png", "type": "image/png", "sizes": "96x96" }] },
+    { "name": "Observation des étoiles", "short_name": "Observation", "url": "../../demos/observation-des-etoiles/",
+      "icons": [{ "src": "img/ode-96.png", "type": "image/png", "sizes": "96x96" }] },
+    { "name": "Voyage spatial, la présentation", "short_name": "Présentation", "url": "../../demos/presentation/",
+      "icons": [{ "src": "img/presentation-96.png", "type": "image/png", "sizes": "96x96" }] },
+    { "name": "Infinity Network City, vol libre", "short_name": "Vol libre", "url": "../../demos/inc-demo/demo-net-city.autonome.html",
+      "icons": [{ "src": "img/vol-libre-96.png", "type": "image/png", "sizes": "96x96" }] }
+  ]
+}

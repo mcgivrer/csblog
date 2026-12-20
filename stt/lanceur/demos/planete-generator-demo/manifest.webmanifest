@@ -1,0 +1,61 @@
+{
+  "name": "gen-planet — configurateur",
+  "short_name": "Planètes",
+  "description": "Configurez une planète (type, graine, heure, météo) puis visitez-la, de l'orbite à la surface.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "planete-generator-demo.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "categories": [
+    "entertainment",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "../../docs/logo/stt-icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
+      "src": "../../docs/logo/png/stt-icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "../../docs/logo/png/stt-icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "../../docs/logo/pwa/stt-icon-maskable-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "../../docs/logo/pwa/stt-icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "../../apps/lanceur/img/configurateur.webp",
+      "type": "image/webp",
+      "sizes": "640x360",
+      "form_factor": "wide",
+      "label": "Une planète continentale vue d'orbite"
+    }
+  ]
+}

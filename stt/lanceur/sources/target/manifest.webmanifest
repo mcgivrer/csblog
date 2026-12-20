@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Space Travel & Transport",
+  "short_name": "Space Travel",
+  "description": "Pilotez un cargo de port en port, dans un univers procédural à l'échelle réelle.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "space-travel.min.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#05080f",
+  "theme_color": "#0b1220",
+  "categories": ["games"],
+  "icons": [
+    { "src": "../../docs/logo/stt-icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" },
+    { "src": "../../docs/logo/png/stt-icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "../../docs/logo/png/stt-icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "../../docs/logo/pwa/stt-icon-maskable-192.png", "type": "image/png", "sizes": "192x192", "purpose": "maskable" },
+    { "src": "../../docs/logo/pwa/stt-icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "../../docs/readme/jeu-vol.jpg", "type": "image/jpeg", "sizes": "1280x720", "form_factor": "wide", "label": "En vol : itinéraire, radio et commandes du cargo" },
+    { "src": "../../docs/readme/jeu-titre.jpg", "type": "image/jpeg", "sizes": "1280x720", "form_factor": "wide", "label": "L'écran-titre" }
+  ]
+}
