@@ -6189,7 +6189,7 @@ function createRelief(env) {
      Une rivière part d'un nœud dont le bassin compte 4 nœuds ou plus, vers son aval, en arc (méandre) ; sa largeur vient du
      bassin. Son lit est creusé en profil parabolique, ses rives adoucies ; ni rivière ni lac dans la ville ni sur un replat. */
   const RV = 1000, WN = new Map();
-  const WATER = { A_RIV: 4, LAKE_R: 900, LAKE_MIN: 4 };
+  const WATER = { A_RIV: 4, LAKE_R: 900, LAKE_MIN: 4, POND_DEP: 4.5 };
   function wnode(i, j) {
     const key = (i + OFF) * 2097152 + (j + OFF);
     let n = WN.get(key);
@@ -6234,8 +6234,24 @@ function createRelief(env) {
       for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; lvl = Math.min(lvl, rawH(n.x + Math.cos(a) * WATER.LAKE_R, n.z + Math.sin(a) * WATER.LAKE_R)); }
       lvl -= .5;
       if (Number.isFinite(lvl) && lvl - n.h >= WATER.LAKE_MIN) n.lake = { x: n.x, z: n.z, level: lvl, r: WATER.LAKE_R, bed: n.h };
+      else n.lake = wpond(n);
     }
     return n.lake;
+  }
+  /* Cuvette trop peu profonde pour un lac où finissent 2 rivières ou plus : sans rien, la levée de berge de chacune remblaie le lit
+     des autres et leurs rubans se croisent (l'« étoile bleue »). Une mare, au niveau des rivières à ce nœud, les réunit. */
+  function wpond(n) {
+    let bras = 0, w = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue;
+      const q = wnode(n.i + di, n.j + dj), d = q.out ? null : wdown(q);
+      if (!d || d.i !== n.i || d.j !== n.j) continue;
+      const sg = wseg(q); if (sg) { bras++; w = Math.max(w, sg.w); }
+    }
+    const level = n.h - .4;                                         // le niveau d'arrivée des rivières (wseg : lb)
+    // profondeur au plus POND_DEP, et le fond ne passe jamais sous la mer (SEA) : sinon la mare se confond avec elle
+    const dep = SEA === null ? WATER.POND_DEP : Math.min(WATER.POND_DEP, Math.max(.1, level - SEA));
+    return bras < 2 ? null : { x: n.x, z: n.z, level, r: 40 + 2 * w, bed: level - dep, dep, pond: true };
   }
   // la rivière qui part d'un nœud : arc de Bézier, niveaux aux deux bouts, largeur, profondeur, tirage des méandres (null sinon)
   function wseg(n) {
@@ -6348,6 +6364,14 @@ function createRelief(env) {
     for (const lk of W.lakes) {
       const dl = Math.hypot(x - lk.x, z - lk.z); if (dl > lk.r + 60) continue;
       const re = dl > lk.r * .55 ? lakeR(lk, x, z) : lk.r;                          // le bruit du bord n'est utile que près de lui
+      if (lk.pond) {   // mare de confluent : une cuvette creusée dans les levées, puis une berge à 15 % qui rejoint le terrain
+        const cap = dl < re ? lk.level - lk.dep * (1 - (dl / re) ** 2) : lk.level + .15 * (dl - re);
+        if (out > cap) out += (cap - out) * k;
+        if (h2 !== undefined && o2 > cap) o2 += (cap - o2) * k;
+        if (dl < re && out < lk.level && k > .5) { WC.water = 2; WC.level = Math.max(WC.level, lk.level); }
+        else if (k > .5 && out >= lk.level && out < lk.level + .8 && dl < re + 8) WC.bank = 1;
+        continue;
+      }
       // VEG1.14 : là où le terrain est plus bas que le lac, la rive suivait un cercle exact (demi-disque) puis un plateau de grève
       // à moins de 0,7 m de l'eau jusqu'à r + 60, coupé net (halo plat). La rive sc est maintenant irrégulière, une levée herbeuse
       // monte derrière elle et s'efface en douceur ; la grève peinte reste une bande étroite
@@ -6424,7 +6448,7 @@ function createRelief(env) {
       const cx = (i + .5) * RV, cz = (j + .5) * RV, d = Math.hypot(cx, cz);
       if (d < e0 + 1000 || d > r1 || angD(Math.atan2(cz, cx), P.a) > 35 * Math.PI / 180) continue;
       const n = wnode(i, j); if (n.out) continue;
-      const lk = wlake(n); if (lk && taken.every(t => Math.hypot(t.rect.x - lk.x, t.rect.z - lk.z) > 3200)) cands.push(lk);
+      const lk = wlake(n); if (lk && !lk.pond && taken.every(t => Math.hypot(t.rect.x - lk.x, t.rect.z - lk.z) > 3200)) cands.push(lk);
     }
     cands.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
     const R = PORTS.LAKE_PAD + 10;
@@ -6458,7 +6482,7 @@ function createRelief(env) {
       if (env.cliffProbe) env.cliffProbe(rise, d - e0);
       if (rise < CL.MIN) continue;
       const front = Math.abs(rawMacro(x - ux * 320, z - uz * 320) - h0) + Math.abs(rawMacro(x - ux * 320 + wx * 400, z - uz * 320 + wz * 400) - rawMacro(x - ux * 320 - wx * 400, z - uz * 320 - wz * 400));
-      const W = waterNear(x - 1100, z - 1100, 2200); if (W.lakes.some(l => Math.hypot(l.x - x, l.z - z) < l.r + 700) || W.segs.some(sg => arcDist(sg, x, z).d < 700)) continue;
+      const W = waterNear(x - 1100, z - 1100, 2200); if (W.lakes.some(l => !l.pond && Math.hypot(l.x - x, l.z - z) < l.r + 700) || W.segs.some(sg => arcDist(sg, x, z).d < 700)) continue;
       const sc = rise - 2 * front - d * .004; if (!best || sc > best.sc) best = { x, z, ux, uz, wx, wz, rise, sc };
     }
     if (!best) return null;
@@ -8721,7 +8745,10 @@ function drawScreenAtlas() {
 drawScreenAtlas();
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load(`800 64px ${F_MONO}`), document.fonts.load(`600 24px ${F_SANS}`)]).then(drawScreenAtlas).catch(() => {});
 const screenGeo = new THREE.PlaneGeometry(1, 1);
+// deux faces : un panneau de toit (sur poteaux) se voit aussi de dos ; la publicité y est remise à l'endroit (gl_FrontFacing).
+// Les écrans de façade partagent le maillage : leur dos reste caché par l'immeuble.
 const screenMat = new SMat({
+  side: THREE.DoubleSide,
   uniforms: { uAtlas: { value: atlasTex }, uTime: U.uTime, uFogDensity: U.uFogDensity, uFogOut: U.uFogOut, uFog: U.uFog },
   vertexShader: `varying vec2 vUv; varying vec3 vView; varying vec3 vCell; varying vec2 vSize;
     void main(){ vUv = uv; vCell = instanceColor; vSize = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
@@ -8738,9 +8765,10 @@ const screenMat = new SMat({
     void main(){
       float fogAmt = fogF(length(vView));
       if (fogAmt > .985) { gl_FragColor = vec4(uFog, 1.0); return; }
+      vec2 uv = gl_FrontFacing ? vUv : vec2(1.0 - vUv.x, vUv.y);        // de dos : retournée, donc lisible
       float a = vSize.x / vSize.y;
       float portrait = a < 1.0 ? 1.0 : 0.0;
-      vec2 cu = portrait > .5 ? vec2(.5 + (vUv.x - .5) * a, vUv.y) : vec2(vUv.x, .5 + (vUv.y - .5) / a);
+      vec2 cu = portrait > .5 ? vec2(.5 + (uv.x - .5) * a, uv.y) : vec2(uv.x, .5 + (uv.y - .5) / a);
       float per = 8.0 + vCell.z * 5.0, tt = uTime + vCell.z * 37.0;
       float ph = fract(tt / per), which = mod(floor(tt / per), 2.0);
       float glt = 1.0 - smoothstep(0.0, .04, ph);                       // parasite de commutation entre deux pubs
@@ -8749,7 +8777,7 @@ const screenMat = new SMat({
       float idx = floor((which < .5 ? vCell.x : vCell.y) * ${NAD}.0 + .5);
       vec3 c = texture2D(uAtlas, cellUV(idx, portrait, cu)).rgb;
       if (glt > .01) c.r = texture2D(uAtlas, cellUV(idx, portrait, clamp(cu + vec2(.012 * glt, 0.0), .003, .997))).r;
-      vec2 led = vUv * vSize / .22;
+      vec2 led = uv * vSize / .22;
       float ledAmt = 1.0 - smoothstep(.25, .6, max(fwidth(led.x), fwidth(led.y)));
       float dotm = 1.0 - smoothstep(.28, .5, length(fract(led) - .5));
       float scan = .92 + .08 * sin(vUv.y * vSize.y * 1.6 - uTime * 5.0);
@@ -17042,8 +17070,7 @@ const spcSignMat = (tex) => new SMat({
   uniforms: { uMap: { value: tex }, uFog: U.uFog, uFogDensity: U.uFogDensity, uFogOut: U.uFogOut, uDay: U.uDay, uTime: U.uTime },
   vertexShader: `varying vec2 vUv; varying vec3 vView; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vView = mv.xyz; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `uniform sampler2D uMap; uniform vec3 uFog; uniform float uFogDensity; uniform float uDay; uniform float uTime; varying vec2 vUv; varying vec3 vView; ${FOG_GLSL}
-    void main(){ vec4 t = texture2D(uMap, vUv);
-      if (!gl_FrontFacing) { gl_FragColor = vec4(mix(vec3(.012, .014, .018) * (1.0 + 3.0 * uDay), uFog, fogF(length(vView))), 1.0); return; }   // le dos du panneau : nu
+    void main(){ vec4 t = texture2D(uMap, vec2(gl_FrontFacing ? vUv.x : 1.0 - vUv.x, vUv.y));   // le dos porte le même nom, à l'endroit (lu de derrière : u inversé)
       vec3 c = pow(t.rgb, vec3(2.2)) * mix(.75, .4, uDay) * (.97 + .03 * sin(uTime * 11.0));
       gl_FragColor = vec4(mix(c, uFog, fogF(length(vView))), 1.0); }`,
 });
@@ -20490,7 +20517,7 @@ function terrView(name) {
     return pose(c * e, s * e, 45, c * (e + 3000), s * (e + 3000), 80 + Math.max(0, H(c * (e + 3000), s * (e + 3000))));
   }
   if (name === 'lac') {
-    const W = REL.waters(cam.x, cam.z, 16000); if (!W.lakes.length) return null;
+    const W = REL.waters(cam.x, cam.z, 16000); W.lakes = W.lakes.filter(l => !l.pond); if (!W.lakes.length) return null;
     const L = W.lakes.sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z))[0];
     const d = Math.hypot(L.x - cam.x, L.z - cam.z) || 1, dx = (L.x - cam.x) / d, dz = (L.z - cam.z) / d, x = L.x - dx * (L.r + 200), z = L.z - dz * (L.r + 200);
     return pose(x, z, 30, L.x + dx * 600, L.z + dz * 600, L.level);

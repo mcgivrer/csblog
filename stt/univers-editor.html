@@ -5580,7 +5580,7 @@ varying vec3 vObjNormal; varying vec3 vWorldNormal; varying vec3 vWorldPos; vary
 uniform vec3 uLightDir; uniform vec3 uLightColor; uniform vec3 uLightObj; uniform vec3 uAtmoCol;
 uniform float uOceanFrac; uniform float uSeed; uniform float uHue; uniform float uTime; uniform float uKind;
 uniform float uRadius; uniform float uPixAng; uniform float uCities; uniform float uShadowRot; uniform float uHasAtmo;
-uniform float uGas; uniform float uIcy; uniform float uVolcanic;
+uniform float uGas; uniform float uIcy; uniform float uVolcanic; uniform float uLumK;
 ${NOISE}
 ${CLOUDS}
 vec3 SO;`;
@@ -5599,6 +5599,22 @@ float terrain(vec3 n, float oct, out float mtn){
    A amplitude, Tin rampe d'entrée de séance (s), Ps période de rotation de la tempête (s). */
 const GAS_MOTION = PL.GAS_MOTION = Object.freeze({ Kj: 0.003, Pj: 1200, Vw: 0.02, Fw: 3, Yw: 4, A: 0.03, Tin: 20, Ps: 480 });
 const gf = x => Number.isInteger(x) ? x.toFixed(1) : String(x);
+/* PLA1b (décisions 203 et 373) : éclairage des planètes à intensité réglable. LUMIERE_K = 0 : image d'avant le lot ; 1 : effet complet de PLA1.
+   k est un uniforme partagé (uLumK, réglé à chaud par PL.setLumiere, aucun programme de plus) ; LUMIERE_K est sa valeur par défaut.
+   Adaptation de l'œil : part de blanc mêlée à la couleur de l'étoile, par matériau (45 % pour tout quand k = 0).
+   Lumière du ciel : surface albedo × couleur d'atmosphère × 0,22 k, nuages bleu ciel × 0,26 k. */
+const LUMIERE_K = 0.5;
+PL.LUMIERE_K = LUMIERE_K;
+const LUMK = { value: LUMIERE_K };                 // objet partagé par tous les matériaux, comme PIX
+PL.setLumiere = k => { if(Number.isFinite(k)) LUMK.value = Math.min(1, Math.max(0, k)); };
+PL.lumiere = () => LUMK.value;
+const oeil = plein => 0.45 + (plein - 0.45)*LUMK.value;
+const OEIL = Object.freeze({
+  surface: .60,        // planètes hors glace
+  glace: .75,          // surface d'une planète de type ice
+  nuages: .75,         // les trois couches de nuages
+  atmo: .60
+});
 const GM = {}; for(const k in GAS_MOTION) GM[k] = gf(GAS_MOTION[k]);
 const GASLOW = { value: 0 };                       // 0 = qualité normale, 1 = basse (objet partagé par tous les matériaux, comme PIX)
 const GAS = `
@@ -5755,7 +5771,7 @@ void main(){
     vec3 sp = normalize(n + uLightObj*(uShadowOff/max(dot(n, uLightObj), 0.2)));
     cshadow = cloudDensity(rotY(sp, uShadowRot), 0.0, min(octFor(5.5, fp), 5.0), uCTime)*0.62;
   }
-  vec3 col = albedo*sun*day*(1.0 - cshadow) + albedo*vec3(0.03, 0.034, 0.045);
+  vec3 col = albedo*sun*day*(1.0 - cshadow) + albedo*vec3(0.03, 0.034, 0.045) + albedo*uAtmoCol*(0.22*uLumK)*smoothstep(-0.2, 0.5, ndl)*uHasAtmo;
   /* océan : reflet spéculaire du soleil, ondulé de près, et reflet du ciel en incidence rasante */
   if(ocean > 0.0){
     vec3 Hh = normalize(L + V);
@@ -5797,7 +5813,7 @@ const CLOUD_FRAG = `
 precision highp float;
 varying vec3 vObjNormal; varying vec3 vWorldNormal; varying vec3 vWorldPos; varying float vWS;
 uniform vec3 uLightDir; uniform vec3 uLightColor; uniform vec3 uLightObj;
-uniform float uLayer; uniform float uTime; uniform float uRadius; uniform float uPixAng; uniform float uOpacity;
+uniform float uLayer; uniform float uTime; uniform float uRadius; uniform float uPixAng; uniform float uOpacity; uniform float uLumK;
 ${NOISE}
 ${CLOUDS}
 void main(){
@@ -5814,7 +5830,7 @@ void main(){
   float shade = clamp(1.05 - (d2 - d)*0.9 - d*0.18, 0.45, 1.1);
   float day = smoothstep(-0.14, 0.3, ndl);
   vec3 sunC = uLightColor*mix(vec3(1.0, 0.52, 0.3), vec3(1.0), smoothstep(0.0, 0.32, ndl));
-  vec3 col = sunC*day*shade*(uLayer > 1.5 ? 1.05 : 0.98) + vec3(0.02, 0.025, 0.04);
+  vec3 col = sunC*day*shade*(uLayer > 1.5 ? 1.05 : 0.98) + vec3(0.02, 0.025, 0.04) + vec3(0.32, 0.44, 0.66)*(0.26*uLumK)*smoothstep(-0.2, 0.5, ndl)*shade;
   float mu = max(dot(N, V), 0.0);
   float a = d*uOpacity*(0.55 + 0.45*smoothstep(0.0, 0.25, mu));
   gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
@@ -5940,7 +5956,7 @@ PL.enhance = function(p, opts){
       uLightDir:{value:new THREE.Vector3(1,0,0)}, uLightColor:{value:new THREE.Color(1,1,1)}, uLightObj:{value:new THREE.Vector3(1,0,0)}, uAtmoCol:{value:atmoCol},
       uOceanFrac:{value:p.oceanFrac}, uSeed:{value:(p.seedNoise % 97) + 3}, uHue:{value:p.hueShift}, uTime:{value:0}, uKind:{value:KIND_ID[key]},
       uRadius:{value:R}, uPixAng:PIX, uCities:{value:(p.isHabitable || r() < .3) ? 1 : 0}, uShadowRot:{value:0}, uHasAtmo:{value:p.hasAtmosphere ? 1 : 0},
-      uGas:{value:p.kind.gas?1:0}, uIcy:{value:p.kind.icy?1:0}, uVolcanic:{value:p.kind.volcanic?1:0}, uGasLow:GASLOW
+      uGas:{value:p.kind.gas?1:0}, uIcy:{value:p.kind.icy?1:0}, uVolcanic:{value:p.kind.volcanic?1:0}, uGasLow:GASLOW, uLumK:LUMK
     }, shared),
     vertexShader: SURF_VERT, fragmentShader: SURF_FRAG
   });
@@ -5961,7 +5977,7 @@ PL.enhance = function(p, opts){
     layers.forEach(L => {
       const m = new THREE.Mesh(sph(R*L.h, ...seg(224, 168)), new THREE.ShaderMaterial({
         uniforms: Object.assign({ uLightDir:{value:new THREE.Vector3(1,0,0)}, uLightColor:{value:new THREE.Color(1,1,1)}, uLightObj:{value:new THREE.Vector3(1,0,0)},
-          uLayer:{value:L.l}, uTime:{value:0}, uRadius:{value:R}, uPixAng:PIX, uOpacity:{value:L.op} }, shared),
+          uLayer:{value:L.l}, uTime:{value:0}, uRadius:{value:R}, uPixAng:PIX, uOpacity:{value:L.op}, uLumK:LUMK }, shared),
         vertexShader: SURF_VERT, fragmentShader: CLOUD_FRAG, transparent:true, depthWrite:false }));
       m.renderOrder = 1 + L.l; m.rotation.y = r()*6.28; grp.add(m);
       p.fx.clouds.push({ mesh:m, drift:L.drift + .0025*(L.l + 1)*(r() - .5), base:m.rotation.y });
@@ -5988,7 +6004,7 @@ PL.enhance = function(p, opts){
 
 /* ---------- mise à jour par image ---------- */
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3();
-const _sun = new THREE.Color(), _white = new THREE.Color(1,1,1);
+const _sun = new THREE.Color(), _sunN = new THREE.Color(), _sunA = new THREE.Color(), _white = new THREE.Color(1,1,1);
 /* GAZ1 : horloge « nuages » et qualité (API pure, sans tirage) */
 let CLOUD_NOW = 0;
 PL.reduced = function(){ try{ return typeof window.matchMedia === 'function' && !!window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };   // un hôte peut le remplacer
@@ -5998,7 +6014,8 @@ PL.cloudNow = function(){ return CLOUD_NOW; };                  // dernier cT re
 PL.update = function(p, starPos, sunColor0, T, camPos, cT){
   if(!p.fx) return;
   CLOUD_NOW = cT;
-  const sunColor = _sun.copy(sunColor0).lerp(_white, .45);
+  const sunColor = _sun.copy(sunColor0).lerp(_white, oeil(p.kind && p.kind.key === 'ice' ? OEIL.glace : OEIL.surface));
+  const sunCloud = _sunN.copy(sunColor0).lerp(_white, oeil(OEIL.nuages));
   const L = _v.copy(starPos).sub(p.position).normalize();
   const u = p.mesh.material.uniforms;
   p.fx.shared.uCTime.value = cT;
@@ -6008,7 +6025,7 @@ PL.update = function(p, starPos, sunColor0, T, camPos, cT){
   p.fx.clouds.forEach((c, i) => {
     c.mesh.rotation.y = spin + c.base + c.drift*cT*.4;      // chaque couche dérive à sa propre vitesse (parallaxe entre couches), au rythme du temps accéléré
     const cu = c.mesh.material.uniforms;
-    cu.uLightDir.value.copy(L); cu.uLightColor.value.copy(sunColor); cu.uTime.value = T;
+    cu.uLightDir.value.copy(L); cu.uLightColor.value.copy(sunCloud); cu.uTime.value = T;
     c.mesh.getWorldQuaternion(_q); cu.uLightObj.value.copy(L).applyQuaternion(_q.invert());
     if(i === 0) u.uShadowRot.value = spin - c.mesh.rotation.y;
   });
@@ -6018,7 +6035,7 @@ PL.update = function(p, starPos, sunColor0, T, camPos, cT){
     p.fx.atm.getWorldPosition(au.uCenter.value);
     const inside = camPos.distanceTo(au.uCenter.value) < au.uRa.value*1.002;
     au.uCenter.value.sub(camPos);                             // rendu en origine flottante : centre relatif à la caméra
-    au.uLightDir.value.copy(L); au.uLightColor.value.copy(sunColor);
+    au.uLightDir.value.copy(L); au.uLightColor.value.copy(_sunA.copy(sunColor0).lerp(_white, oeil(OEIL.atmo)));
     p.fx.atm.material.side = inside ? THREE.BackSide : THREE.FrontSide;
   }
 };
