@@ -1,0 +1,65 @@
+{
+  "id": "/csblog/demos/basse-lumiere/visite.html",
+  "name": "Visite de Basse-Lumière",
+  "short_name": "Visite",
+  "description": "Une page à faire défiler, avec une ville qui vit derrière le texte.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "visite.html",
+  "scope": "visite.html",
+  "display": "standalone",
+  "categories": [
+    "entertainment",
+    "games"
+  ],
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    {
+      "src": "icones/visite-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icones/visite-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icones/visite-masque-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icones/visite-masque-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icones/visite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "captures/visite-large.webp",
+      "type": "image/webp",
+      "sizes": "1280x720",
+      "form_factor": "wide",
+      "label": "La ville tourne derrière le texte"
+    },
+    {
+      "src": "captures/visite-telephone.webp",
+      "type": "image/webp",
+      "sizes": "390x844",
+      "form_factor": "narrow",
+      "label": "La visite sur téléphone"
+    }
+  ]
+}

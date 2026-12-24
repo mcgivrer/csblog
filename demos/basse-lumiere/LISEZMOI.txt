@@ -1,0 +1,29 @@
+Basse-Lumière — le jeu et la visite, versions installables
+==========================================================
+
+Contenu
+  jeu.html              le jeu            (jeu.webmanifest)
+  visite.html           la visite animée  (visite.webmanifest)
+  index.html            renvoie vers le jeu
+  sw.js                 service worker commun : hors ligne et mises à jour
+  audio/                sons ; index.json les décrit
+  credits.html          auteurs et licences
+  docs/                 dossier d'architecture et spécification fonctionnelle, en PDF
+  lib/, polices/        three.js (MIT), Inter, JetBrains Mono et Saira Condensed (OFL)
+  icones/, captures/    images montrées à l'installation
+
+Dossier généré par blog/fabrique.py, dans les sources de Basse-Lumière : ne rien modifier ici.
+
+Installer
+  Chrome ou Edge : bouton « Installer » de l'écran titre, ou icône de la barre d'adresse.
+  Android : même bouton, ou menu ⋮ puis « Installer l'application ».
+  iPhone, iPad (Safari) : Partager, puis « Sur l'écran d'accueil ».
+  Le jeu et la visite s'installent séparément.
+
+Hors ligne
+  Après une première visite, le code, les images et les polices sont gardés (environ 11 Mo).
+  Les sons (13 Mo) le sont à mesure qu'on les entend, ou tous ensemble une fois l'application installée.
+  Seul Gemini Nano, facultatif, a besoin d'être téléchargé à part par Chrome.
+
+Parties enregistrées
+  Elles restent dans le navigateur, pour cette adresse. Pour en changer : Réglages, onglet Partie, « Emporter la partie ».
