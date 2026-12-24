@@ -22,24 +22,28 @@ export const DEGATS = {
   incendies() { // toutes les deux secondes simulées
     for (const b of this.city.B) {
       if (b.type === RUINE) { if (b.fi > 0) b.fi = Math.max(0, b.fi - (1 + 2 * this.rain) / 900); continue; } if (!(b.dm > 0)) continue;
+      if (b.fi > .05 && !b.nat && !b.al && !this.iv.some(i => i.k === 'feu' && i.b === b.id) || b.al && b.fi > 0 && !this.iv.some(i => i.k === 'feu' && i.b === b.id)) this.alerte({ k: 'feu', b: b.id, cause: 'des tirs' });
+      if (b.nat) { // feu ordinaire : il gagne tant que personne ne l'arrose
+        b.fi = Math.max(0, Math.min(1, b.fi + (b.eau ? -b.eau : .0052 * (1 - .4 * this.rain)))); b.dm = Math.min(.7, b.dm + b.fi * .0008); if (b.fi > .28 && !b.al) { b.al = true; this.emit('news', { m: `${b.name} : évacuation, le feu gagne` }); } if (!b.fi) { b.nat = false; b.fo = null; } else { if (b.al && b.occ > 0) this.vider(b); continue; } }
       if (b.dm >= 1) { this.effondrer(b); continue; }
       if (b.dm >= .75) { b.fi = Math.min(1, (b.fi || 0) + .1); b.dm += .024; b.al = true; } // la structure cède : le feu fait le reste en une vingtaine de secondes
-      else if (b.fi > 0) b.fi = Math.max(0, b.fi - .012 * (1 + 2 * this.rain)); else { b.fi = 0; if (b.al) { b.al = false; this.emit('news', { m: `${b.name} : feu éteint, les occupants reviennent`, good: 1 }); } b.dm = Math.max(0, b.dm - 1 / 2880); if (!b.dm) b.im = []; } // chantier : deux jours pour une réparation complète
-      if (b.al && b.occ > 0) { let n = 8 + (b.occ >> 3); for (let c = 0; c < this.pop && n > 0; c++) if (this.st[c] === IN && this.loc[c] === b.id) { n--; this.go(c, this.refuge(c, b.id), 1); } }
+      else if (b.fi > 0) b.fi = Math.max(0, b.fi - .005 * (1 + 2 * this.rain) - (b.eau || 0)); else { b.fi = 0; if (b.al) { b.al = false; this.emit('news', { m: `${b.name} : feu éteint, les occupants reviennent`, good: 1 }); } b.dm = Math.max(0, b.dm - 1 / 2880); if (!b.dm) b.im = []; } // chantier : deux jours pour une réparation complète
+      if (b.al && b.occ > 0) this.vider(b);
     }
   },
+  vider(b) { let n = 8 + (b.occ >> 3); for (let c = 0; c < this.pop && n > 0; c++) if (this.st[c] === IN && this.loc[c] === b.id && this.but[c] !== 5) { n--; this.go(c, this.refuge(c, b.id), 1); } },
   remplacer(b, L, ok) { let r = null, bd = 1e9; for (const q of L) if (q !== b && this.ouvert(q) && ok(q)) { const d = dist(q, b); if (d < bd) { bd = d; r = q; } } return r; },
   effondrer(b) {
     const B = this.city.B, id = b.id, was = b.type, sub = b.sub, dedans = [], nom = b.name; for (let c = 0; c < this.pop; c++) if (this.st[c] === IN && this.loc[c] === id) dedans.push(c);
     b.vol0 = b.vol; b.h0 = b.h; b.type = RUINE; b.ru = this.t; b.dm = 1; b.fi = 1; b.al = false; delete b.sub; b.h = Math.min(4.5, 1.6 + b.h * .035); b.vol = 0; b.stock = b.raw = b.trash = 0; b.due = b.dueRaw = b.dueT = false; b.name = 'Ruines de ' + nom.replace(/^Ruines de /, '');
     // les services et les quartiers généraux déménagent ; une salle de spectacle est perdue
-    if (sub === 'clinic' || sub === 'post' || sub === 'cab') { const r = this.remplacer(b, B, q => q.type === 1 && !q.sub && !this.fac.hq.includes(q.id)); if (r) { r.sub = sub; r.nom0 ??= r.name; r.name = nom; r.chg = true; } }
-    const by = s => B.filter(q => q.sub === s); this.clinics = by('clinic'); this.posts = by('post'); this.cabs = by('cab'); const autre = q => q.type !== 0 && q.type !== PARC && !q.sub; this.gates = this.gates.map(g => g === b ? this.remplacer(b, B, autre) || g : g); if (this.depot === b) this.depot = this.remplacer(b, B, q => q.type === 4) || b;
+    if (['clinic', 'post', 'cab', 'hopital', 'caserne'].includes(sub)) { const r = this.remplacer(b, B, q => q.type === 1 && !q.sub && !this.fac.hq.includes(q.id)); if (r) { r.sub = sub; r.nom0 ??= r.name; r.name = nom; r.chg = true; } }
+    const by = s => B.filter(q => q.sub === s); this.clinics = by('clinic'); this.posts = by('post'); this.cabs = by('cab'); this.hopitaux = by('hopital'); this.casernes = by('caserne'); const autre = q => q.type !== 0 && q.type !== PARC && !q.sub; this.gates = this.gates.map(g => g === b ? this.remplacer(b, B, autre) || g : g); if (this.depot === b) this.depot = this.remplacer(b, B, q => q.type === 4) || b;
     this.fac.hq = this.fac.hq.map((q, f) => { if (q !== id) return q; const r = this.remplacer(b, B, q => autre(q) && q.zone === f) || this.remplacer(b, B, autre); return r ? r.id : q; });
     // logements, emplois, véhicules au garage
-    const H = B.filter(q => q.type === 0 && !q.al), W = B.filter(q => q.type && q.type !== RUINE && q.type !== PARC && q.sub !== 'ecole' && !q.al), EC = B.filter(q => q.sub === 'ecole' && !q.al); let reloges = 0;
+    const H = B.filter(q => q.type === 0 && !q.al), W = B.filter(q => q.type && q.type !== RUINE && q.type !== PARC && q.sub !== 'ecole' && !q.al), EC = B.filter(q => q.sub === 'ecole' && !q.al); let reloges = 0; const ensemble = new Map(); // un foyer est relogé au même endroit
     for (let c = 0; c < this.pop; c++) {
-      if (this.home[c] === id && H.length) { let r = null, bd = 1e9; for (let k = 0; k < 6; k++) { const q = H[this.R() * H.length | 0], d = dist(q, b) + q.res * 2; if (d < bd) { bd = d; r = q; } } this.home[c] = r.id; r.res++; reloges++; this.fun[c] *= .4; }
+      if (this.home[c] === id && H.length) { let r = ensemble.get(this.foy[c]) || null, bd = 1e9; for (let k = 0; k < 6 && !ensemble.has(this.foy[c]); k++) { const q = H[this.R() * H.length | 0], d = dist(q, b) + q.res * 2; if (d < bd) { bd = d; r = q; } } ensemble.set(this.foy[c], r); this.home[c] = r.id; r.res++; reloges++; this.fun[c] *= .4; }
       if (this.work[c] === id && this.age[c] < 18) { this.work[c] = EC.length ? EC[c % EC.length].id : -1; } else if (this.work[c] === id) { let r = -1; for (let k = 0; k < 6 && r < 0 && W.length; k++) { const q = W[this.R() * W.length | 0]; if (q.jobs < q.cap * 1.1 && (q.type === was || k > 3)) r = q.id; } this.work[c] = r; if (r >= 0) B[r].jobs++; }
       if (this.vb[c] === id) { if (this.vt[c] && this.vs[c] < 0 && this.st[c] === IN) this.vt[c] = 0; this.vb[c] = this.home[c]; }
     }
@@ -54,5 +58,5 @@ export const DEGATS = {
   crash(id, v) { // un véhicule de la circulation est percuté violemment : il s'arrête, son conducteur descend ou tombe
     const k = this.cars.find(k => k.id === id); if (!k || k.ph) return null; const s = k.v, c = k.c, fac = k.fac; k.v = 0; const r = this.take(id); if (!r) { k.v = s; return null; } r.v = s; r.fac = fac; r.pol = !!k.pol || fac === 0; if (c >= 0 && v > 9 && this.st[c] === WALK) this.hit(c, r.x + Math.cos(r.h) * 1.9, r.z - Math.sin(r.h) * 1.9, v * .6, true); return r;
   },
-  bilan() { return this.city.B.filter(b => b.dm > 0 || b.chg).map(b => ({ i: b.id, d: b.dm || 0, f: b.fi || 0, a: b.al ? 1 : 0, r: b.type === RUINE ? b.ru : -1, n: b.name, s: b.sub, h: b.h, im: b.im || [] })); },
+  bilan() { return this.city.B.filter(b => b.dm > 0 || b.chg).map(b => ({ i: b.id, d: b.dm || 0, f: b.fi || 0, a: b.al ? 1 : 0, r: b.type === RUINE ? b.ru : -1, n: b.name, s: b.sub, h: b.h, im: b.im || [], o: b.fo || null })); },
 };

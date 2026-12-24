@@ -10,7 +10,7 @@ export const FACTIONS = [
 ];
 // Blindés et militaires : numéros réservés à partir de 5 000 000 = modèle x 1 000 000 + faction x 100 000 + série
 export const MIL0 = 5e6, MIL = [
-  { n: 'Jeep', kind: 0, ax: [1, 1.32, 1.3], cost: 30 }, { n: 'Transport de troupe', kind: 1, ax: [1, 2.75, 2.0], cost: 60 }, { n: 'Blindé 8×8', kind: 1, ax: [1, 2.5, 1.9], cost: 110 }, { n: 'Char', kind: 1, ax: [1, .01, .01], cost: 220 }, { n: 'Canonnière', kind: 5, ax: null, cost: 260 },
+  { n: 'LTV-JEEP 220', dit: 'une LTV-JEEP 220', kind: 0, ax: [1, 1.34, 1.3], cost: 30 }, { n: 'VAB-C 6×6', dit: 'un VAB-C 6×6', kind: 1, ax: [1, 1.76, 1.34], cost: 60 }, { n: 'APC-T 880', dit: 'un APC-T 880', kind: 1, ax: [1, 1.77, 1.41], cost: 110 }, { n: 'Char MBT-104', dit: 'un char MBT-104', kind: 1, ax: [1, .01, .01], cost: 220 }, { n: 'Drone X-9', dit: 'un drone X-9', kind: 5, ax: null, cost: 260 },
 ];
 export const milId = (m, f, q) => MIL0 + m * 1e6 + f * 1e5 + q % 1e5, milOf = id => id >= MIL0 && id < MIL0 + 5e6 ? { m: Math.floor((id - MIL0) / 1e6), f: Math.floor((id - MIL0) / 1e5) % 10 } : null;
 
@@ -45,7 +45,7 @@ export class Factions {
     const w = [1, 1.3, 2.4, 4], A = w[a.mil] * (.5 + this.R()), B = w[b.mil] * (.5 + this.R()), W = A >= B ? a : b, L = W === a ? b : a, bl = Math.min(N - 1, Math.max(0, Math.floor(L.z / P))) * N + Math.min(N - 1, Math.max(0, Math.floor(L.x / P))), kill = Math.max(A, B) > Math.min(A, B) * 1.9; this.add(bl, W.fac, .30); this.add(bl, L.fac, -.16); this.rel[a.fac][b.fac] = this.rel[b.fac][a.fac] = Math.max(-1, this.rel[a.fac][b.fac] - .03);
     // les coups manqués finissent dans les façades : un à trois impacts derrière la cible, selon l'arme
     const ti = []; for (const [S, Q] of [[W, L], [L, W]]) if (S.mil > 0 || this.R() < .3) for (let q = 0; q < (S.mil === 3 ? 1 : 2); q++) { const d = Math.hypot(Q.x - S.x, Q.z - S.z) || 1, a = Math.atan2(Q.x - S.x, Q.z - S.z) + (this.R() - .5) * .5, m = sim.mur(S.x, S.z, Math.sin(a), Math.cos(a)); if (!m) continue; const y = Math.min(m.b.h - 1, 2 + this.R() * 9), p = POIDS[S.mil] * (S.mil === 3 ? .45 : 1.4); if (sim.tirer(m.b.id, m.x, y, m.z, m.n, p)) ti.push([m.x, y, m.z, p, S.x, S.z]); }
-    sim.emit('clash', { ti, x: L.x, z: L.z, h: L.h, id: L.id, kind: L.kind, kill, f: W.fac, x2: W.x, z2: W.z }); if (kill) sim.emit('news', { m: `Accrochage : ${FACTIONS[W.fac].s} ${kill ? 'détruit' : 'fait reculer'} ${MIL[L.mil].n.toLowerCase()} de ${FACTIONS[L.fac].s}` }); if (kill) { this.lost[L.fac]++; sim.scrap(L); } else { if (!L.ph) { L.to = sim.dock(this.city.B[this.hq[L.fac]], L.kind); L.tour = []; L.job = { door: L.to, k: 'home' }; } }
+    sim.emit('clash', { ti, x: L.x, z: L.z, h: L.h, id: L.id, kind: L.kind, kill, f: W.fac, x2: W.x, z2: W.z }); if (kill) sim.emit('news', { m: `Accrochage : ${FACTIONS[W.fac].s} ${kill ? 'détruit' : 'fait reculer'} ${MIL[L.mil].dit} de ${FACTIONS[L.fac].s}` }); if (kill) { this.lost[L.fac]++; sim.scrap(L); } else { if (!L.ph) { L.to = sim.dock(this.city.B[this.hq[L.fac]], L.kind); L.tour = []; L.job = { door: L.to, k: 'home' }; } }
   }
   state() { const own = new Uint8Array(N * N), str = new Uint8Array(N * N); for (let b = 0; b < N * N; b++) { own[b] = this.owner(b); str[b] = Math.round(this.inf[b * 5 + own[b]] * 100); } return { own, str, land: this.count || this.land(), out: this.out, gold: this.gold.map(Math.round), lost: this.lost, hq: this.hq, rel: this.rel }; }
 }

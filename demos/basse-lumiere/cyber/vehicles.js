@@ -1056,7 +1056,7 @@ export function recolor(group, colors) {
 }
 
 /** Le casque du pilote de moto sur un autre corps du même membre (le piéton articulé de la mise en scène). */
-export function fitHelmet(person, colors, visor = DEFAULTS.moto.casque) {
-  Q = quality(0);
+export function fitHelmet(person, colors, visor = DEFAULTS.moto.casque, lod = 0) {
+  Q = quality(lod);
   try { helmet(person, mats(colors), visor); } finally { Q = quality(0); }
 }

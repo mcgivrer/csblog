@@ -2,7 +2,7 @@
 // Couloirs au-dessus des rues, comme dans STT : une altitude par direction, tablier et tramway toujours dessous.
 import { P, N, SPM } from './sim.js';
 import { porte } from './voies.js';
-const IN = 0, FLOTTE = [92, 30, 8], VM = [16, 14, 11]; export const DR0 = 3e6; // 0 repas, 1 colis, 2 Garde
+const IN = 0, FLOTTE = [92, 30, 8], VM = [16, 14, 11, 23]; export const DR0 = 3e6; // 0 repas, 1 colis, 2 Garde
 const rue = D => D.side < 2 ? [D.x, Math.round(D.z / P) * P] : [Math.round(D.x / P) * P, D.z], trappe = b => [b.x - b.w * .2, b.z - b.d * .2];
 export const trappes = city => { const R = city.B.filter(b => (b.type === 2 || b.type === 4) && !b.maison && b.sub !== 'rue'); return R.map(b => [...trappe(b), b.h, b.type === 4 ? 1 : 0]); };
 export const DRONES = {
@@ -38,7 +38,7 @@ export const DRONES = {
       const w = d.w[d.i], dx = w[0] - d.x, dz = w[1] - d.z, dy = w[2] - d.y, D = Math.hypot(dx, dz), vm = VM[d.k] * (1 - .25 * Math.min(1, W.rain)), exact = w[3] === 1, nx = d.w[d.i + 1]; let v = vm; if (exact || w[3] === 2 || !nx) v = Math.min(vm, Math.sqrt(7 * D) + .15); else if (Math.abs(dy) > 6 + D * .35) v = Math.min(vm, Math.sqrt(7 * D) + .15); else { let ax = nx[0] - w[0], az = nx[1] - w[1], l = Math.hypot(ax, az); for (let q = d.i + 2; l < 8 && q < d.w.length; q++) { ax = d.w[q][0] - w[0]; az = d.w[q][1] - w[1]; l = Math.hypot(ax, az); } const c = l > 1 && D > .5 ? (ax * dx + az * dz) / l / D : 0; if (c < .7) v = Math.min(vm, Math.sqrt(36 + 7 * Math.max(0, D - 5))); }
       const ux = D > .05 ? dx / D * v : 0, uz = D > .05 ? dz / D * v : 0, a = 7.5 * h; let ax = ux - d.vx, az = uz - d.vz; const l = Math.hypot(ax, az); if (l > a) { ax *= a / l; az *= a / l; } d.vx += ax; d.vz += az; const vy = Math.max(-4.2, Math.min(5.5, dy * 1.6)); d.vy += Math.max(-5 * h, Math.min(5 * h, vy - d.vy)); d.x += d.vx * h; d.z += d.vz * h; d.y += d.vy * h; if (D > 1.2 && v > 1) { let q = Math.atan2(d.vx, d.vz) - d.h; q -= Math.round(q / 6.2832) * 6.2832; d.h += q * Math.min(1, h * 3); }
       if (D < (exact ? .45 : w[3] === 2 ? 1.5 : 5.5) && Math.abs(dy) < (exact ? .5 : nx && Math.hypot(nx[0] - w[0], nx[1] - w[1]) < 1 ? 1.5 : 7)) {
-        if (d.i === d.fin) { d.a = t + 3.4; d.pose = true; } else if (w[3] === 2) d.a = t + 5 + d.id % 5; d.i++; if (d.i >= d.w.length) { d.s = 'base'; d.w = null; d.t = t + (d.k === 2 ? 40 : 8) + this.R() * 25; } }
+        if (d.i === d.fin) { d.a = t + (d.k > 2 ? 1e7 : 3.4); d.pose = d.k < 3; } else if (w[3] === 2) d.a = t + 5 + d.id % 5; d.i++; if (d.i >= d.w.length) { d.s = 'base'; d.w = null; d.t = t + (d.k === 2 ? 40 : 8) + this.R() * 25; } }
         if (d.s !== 'vol' || d.a > t) break; }
     }
   },
