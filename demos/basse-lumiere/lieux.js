@@ -1,4 +1,5 @@
 // Basse-Lumière — quartiers : parcs, pavillons, écoles, rues aux enfants et friches. Sol (GLSL), mobilier, obstacles.
+import { facades } from './services-rendu.js';
 import * as THREE from 'three';
 import { N, P, rng } from './sim.js';
 import { boxes, mesh, mat, inst, ROT } from './world.js';
@@ -90,6 +91,7 @@ export function lieux(city) {
     for (const s of [-1, 1]) { const x = b.x + s * 18.8; L.push([x, 0, q.z, .14, 3.2, .14, ...fer, 0], [x - s * .35, 2.7, q.z, .06, 1.0, 1.6, ...blanc, 0], [x - s * .65, 2.75, q.z, .5, .04, .5, .60, .20, .04, 0]); sol(x, q.z, .2, .2, 3); } for (let k = 0; k < 5; k++) { const x = b.x - 14 + k * 7; L.push([x, 0, za + 2.6, .16, 3.0, .16, ...fer, 0]); sol(x, za + 2.6, .2, .2, 3); } L.push([b.x, 3.0, za + 1.5, 30, .14, 3.0, .08, .28, .32, 0], [b.x, 2.95, za + 1.5, 29, .04, .2, .8, .72, .5, 2.4]); for (let k = 0; k < 3; k++) banc(b.x - 7 + k * 7, za + .7, 0); }
   // Kiosque des parkings souterrains : le portail du garage a besoin d'un édicule
   for (const b of city.B) if (b.type === PARC && b.gar && b.sub !== 'noel') { const G = b.gar, [nx, nz] = OUT[G.side], hz = nz !== 0, x = G.x - nx * 4.4, z = G.z - nz * 4.4; L.push([x, 0, z, hz ? 4.9 : 4.2, 3.9, hz ? 4.2 : 4.9, .13, .135, .14, 0], [x, 3.9, z, hz ? 5.2 : 4.5, .16, hz ? 4.5 : 5.2, .05, .09, .05, 0], [x + nx * 2.2, 4.1, z + nz * 2.2, .9, .9, .9, .15, .45, 1, 2.4]); sol(x, z, hz ? 4.9 : 4.2, hz ? 4.2 : 4.9, 4); }
+  const sv = facades(city); L.push(...sv.L); solids.push(...sv.solids); const ronds = boxes(sv.C, new THREE.CylinderGeometry(.5, .5, 1, 16).translate(0, .5, 0));
   const pr = new THREE.BufferGeometry(), V = [], A = [-.5, 0, -.5], B1 = [.5, 0, -.5], C = [-.5, 0, .5], D = [.5, 0, .5], E = [0, 1, -.5], F = [0, 1, .5]; for (const t of [[A, C, F], [A, F, E], [D, B1, E], [D, E, F], [B1, A, E], [C, D, F]]) for (const q of t) V.push(...q); pr.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); pr.computeVertexNormals();
-  const bo = boxes(L), to = boxes(toits, pr), tu = tourne(T), he = herbes(H); return { o: [bo, to, tu, he], pieces: [bo, to], solids, arbres, vitres };
+  const bo = boxes(L), to = boxes(toits, pr), tu = tourne(T), he = herbes(H); return { o: [bo, to, tu, he, ronds], pieces: [bo, to, ronds], solids, arbres, vitres };
 }

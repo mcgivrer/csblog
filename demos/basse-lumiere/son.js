@@ -3,7 +3,7 @@
 import { createAudio, CHANNELS } from './cyber/audio.js';
 import { makeAmbiances } from './ambiances.js';
 export { CHANNELS };
-const HERO = { GT: 'Fastback', Fastback: 'Fastback', 'Pick-up': 'Pick-up', Jeep: 'Pick-up', Roadster: 'Roadster', Trail: 'Trail' }; // moteur le plus proche de chaque modèle
+const HERO = { 'C-SPORT 720': 'Fastback', 'C-HATCH 320': 'Fastback', 'C-PICKUP 550': 'Pick-up', 'C-CROSS 280': 'Pick-up', 'LTV-JEEP 220': 'Pick-up', 'M-CYBER 350': 'Roadster' }; // moteur le plus proche de chaque modèle
 export function makeSon() {
   const A = createAudio({ storageKey: 'basse-lumiere-son', config: {} }), snap = { hero: null, foot: { on: false }, strikes: 0, chunks: new Map(), peds: [], cars: [] }; let mode = 'auto', shT = 0, bang = null, hornT = 0;
   for (const k of ['bandeson', 'voix', 'navig']) A.cfg[k] ??= true; const amb = makeAmbiances(A);
