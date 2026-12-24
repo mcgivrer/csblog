@@ -1,6 +1,6 @@
 // Basse-Lumière — biens et inventaire : catalogue, sacs, vêtements portés, frigo et placard du logement. Aucun rendu, aucun DOM.
 // kg : poids d'une unité ; cr : prix de base, multiplié par la rareté du magasin. faim, nrj, vie : effet sur le joueur (0 à 1).
-export const CAT = { vivre: ['Vivres', 'vivre'], soin: ['Soins', 'soin'], vetement: ['Vêtements', 'vetement'], accessoire: ['Accessoires', 'accessoire'], sac: ['Sacs', 'sac'], livre: ['Livres', 'livre'], jeu: ['Jeux et jouets', 'jeu'] };
+export const CAT = { vivre: ['Vivres', 'vivre'], soin: ['Soins', 'soin'], vetement: ['Vêtements', 'vetement'], accessoire: ['Accessoires', 'accessoire'], sac: ['Sacs', 'sac'], livre: ['Livres', 'livre'], jeu: ['Jeux et jouets', 'jeu'], noel: ['Marché de Noël', 'jeu'] };
 const o = (n, c, kg, cr, x = {}) => ({ n, c, kg, cr, ...x });
 export const OBJ = {
   eau: o('Eau filtrée, 1 L', 'vivre', 1, 2, { nrj: .02 }), cafe: o('Café en canette', 'vivre', .3, 4, { nrj: .14 }), nouilles: o('Nouilles instantanées', 'vivre', .1, 3, { faim: .30, cuit: .42 }), riz: o('Riz, 1 kg', 'vivre', 1, 5, { cuit: .85 }), legumes: o('Légumes de serre', 'vivre', .8, 7, { faim: .18, cuit: .55, vie: .03 }), proteine: o('Pavé de protéine', 'vivre', .4, 9, { faim: .25, cuit: .60 }), pain: o('Pain d\'algues', 'vivre', .5, 4, { faim: .34 }), fruit: o('Pomme de contrebande', 'vivre', .2, 6, { faim: .14, vie: .04 }), gateau: o('Gâteau de lune', 'vivre', .3, 8, { faim: .28, nrj: .06, don: 1 }),
@@ -10,6 +10,8 @@ export const OBJ = {
   s18: o('Sac à dos urbain', 'sac', 0, 60, { cap: 18 }), s28: o('Sac de livraison isotherme', 'sac', 0, 150, { cap: 28 }), s40: o('Cadre de portage', 'sac', 0, 340, { cap: 40 }),
   roman: o('Roman de quai', 'livre', .3, 9, { lire: 1, don: 1 }), poemes: o('Poèmes de pluie', 'livre', .2, 11, { lire: 1, don: 2 }), manuel: o('Manuel de mécanique', 'livre', .9, 24, { lire: 2, don: 1 }), atlas: o('Atlas des colonies', 'livre', 1.8, 38, { lire: 2, don: 2 }),
   cartes: o('Jeu de cartes', 'jeu', .1, 6, { jouer: 1, don: 1 }), console: o('Console de poche', 'jeu', .3, 90, { jouer: 2, don: 3 }), puzzle: o('Puzzle orbital', 'jeu', .7, 16, { jouer: 1, don: 1 }), ballon: o('Ballon', 'jeu', .4, 10, { don: 2, enfant: 1 }), peluche: o('Peluche de lumia', 'jeu', .3, 14, { don: 2, enfant: 1 }),
+  // Marché de Noël : ne se vendent qu'aux chalets de la place de l'Arbre, en décembre
+  boule: o('Boule de verre soufflé', 'noel', .1, 12, { don: 2 }), bougie: o('Bougie en cire', 'noel', .3, 9, { don: 1 }), santon: o('Santon peint', 'noel', .2, 11, { don: 2 }), train: o('Petit train en bois', 'noel', .5, 15, { jouer: 1, don: 3, enfant: 1 }), bonnetlaine: o('Bonnet de laine', 'noel', .1, 18, { pose: 'tete', chaud: 4, don: 2 }),
 };
 export const VEND = { epicerie: ['Épicerie', ['vivre']], pharmacie: ['Pharmacie', ['soin']], mode: ['Vêtements', ['vetement', 'accessoire']], bagages: ['Sacs et bagages', ['sac', 'accessoire']], librairie: ['Librairie', ['livre']], jeux: ['Jeux et jouets', ['jeu']] };
 export const SLOT = { tete: 'Tête', haut: 'Manteau', mains: 'Gants', pieds: 'Pieds', main: 'En main', yeux: 'Yeux', poignet: 'Poignet', cou: 'Cou', taille: 'Taille' };
