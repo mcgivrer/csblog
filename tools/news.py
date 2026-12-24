@@ -179,7 +179,7 @@ ARCHIVE_JS = r"""
       tg.appendChild(b);
     });
     var ds = document.createElement('div'); ds.className = 'desc';
-    ds.innerHTML = '<a href="' + url(e.url).replace(/"/g, '&quot;') + '" target="_blank" rel="noopener"></a> — ' + e.text;
+    ds.innerHTML = '<a href="' + url(e.url).replace(/"/g, '&quot;') + '" target="_blank" rel="noopener"></a> — ' + e.text.replace(/href="(?![a-z]+:|[#\/.])/g, 'href="../');   // liens relatifs à la racine du blog
     ds.firstChild.textContent = e.title;
     body.appendChild(tg); body.appendChild(ds); r.appendChild(th); r.appendChild(body);
     return r;

@@ -28,7 +28,7 @@
     "date": "2026-12-24",
     "title": "Basse-Lumière",
     "url": "articles/basse-lumiere/",
-    "text": "a cyberpunk city that lives in your browser tab: 12,000 residents with a home, a job and an appetite, real trams, traffic and drone deliveries, and you, a courier with rent to pay. The article (in French) tells how it runs and what broke along the way. <a href=\"https://mcgivrer.github.io/csblog/demos/basse-lumiere/jeu.html\" target=\"_blank\" rel=\"noopener\">Play the game</a>, or read the <a href=\"https://mcgivrer.github.io/csblog/demos/basse-lumiere/docs/basse-lumiere-specification-v2.0.pdf\" target=\"_blank\" rel=\"noopener\">game spec</a> and the <a href=\"https://mcgivrer.github.io/csblog/demos/basse-lumiere/docs/basse-lumiere-architecture-v2.0.pdf\" target=\"_blank\" rel=\"noopener\">architecture</a> (PDF, in French). Installable as an app, works offline.",
+    "text": "a cyberpunk city that lives in your browser tab: 12,000 residents with a home, a job and an appetite, real trams, traffic and drone deliveries, and you, a courier with rent to pay. The article (in French) tells how it runs and what broke along the way. <a href=\"demos/basse-lumiere/jeu.html\" target=\"_blank\" rel=\"noopener\">Play the game</a>, or read the <a href=\"demos/basse-lumiere/docs/basse-lumiere-specification-v2.0.pdf\" target=\"_blank\" rel=\"noopener\">game spec</a> and the <a href=\"demos/basse-lumiere/docs/basse-lumiere-architecture-v2.0.pdf\" target=\"_blank\" rel=\"noopener\">architecture</a> (PDF, in French). Installable as an app, works offline.",
     "thumb": {
       "img": "demos/basse-lumiere/icones/jeu-192.png"
     },
@@ -48,7 +48,7 @@
     "date": "2026-12-24",
     "title": "A guided tour of Basse-Lumière",
     "url": "articles/visite-basse-lumiere/",
-    "text": "how do you introduce a game that never plays the same minute twice? The tour runs the live city behind its text: scroll through the title, follow a passer-by, ride above the park, then step into the game without leaving the page. The article (in French) shows how it is staged. <a href=\"https://mcgivrer.github.io/csblog/demos/basse-lumiere/visite.html\" target=\"_blank\" rel=\"noopener\">Take the tour</a>. Installable as an app, works offline.",
+    "text": "how do you introduce a game that never plays the same minute twice? The tour runs the live city behind its text: scroll through the title, follow a passer-by, ride above the park, then step into the game without leaving the page. The article (in French) shows how it is staged. <a href=\"demos/basse-lumiere/visite.html\" target=\"_blank\" rel=\"noopener\">Take the tour</a>. Installable as an app, works offline.",
     "thumb": {
       "img": "demos/basse-lumiere/icones/visite-192.png"
     },
