@@ -70,7 +70,7 @@ Les pages sont autonomes : seules les polices Google Fonts viennent d'un CDN. El
 ```
 index*.html                  pages d'accueil
 demos/                       démos autonomes
-articles/                    articles de fond, une page par dossier
+articles/                    articles de fond, une page par dossier ; version anglaise dans en/
 archives/                    index des news (news.json) et archives mensuelles générées
 tools/news.py                générateur des archives et du bloc de news de l'accueil
 stt/                         Space Travel & Transport en ligne (pages générées, voir ci-dessus)
