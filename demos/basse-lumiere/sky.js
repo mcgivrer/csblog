@@ -6,7 +6,7 @@ import { sunDir, moon, foliage, RAD, YEAR } from './climate.js';
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const V = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), F = v => ({ value: v });
 export const S = { // uniformes partagés avec world.js
-  uSky: F(null), uSunDir: V(0, -1, 0), uSunCol: V(), uShM: F(null), uShV: F(new THREE.Matrix4()), uShP: F(0), uLamp: F(1), uJour: F(0), uFlash: F(0), uSnow: F(0), uSnowF: F(0), uIce: F(0), uSeason: F(new THREE.Vector4(1, 0, 0, 0)), uWind: F(new THREE.Vector2(1.5, 0)), uCold: F(0), uSkyB: V(),
+  uSky: F(null), uSunDir: V(0, -1, 0), uSunCol: V(), uShM: F(null), uShV: F(new THREE.Matrix4()), uShP: F(0), uLamp: F(1), uJour: F(0), uFlash: F(0), uSnow: F(0), uSnowF: F(0), uIce: F(0), uNoel: F(0), uSeason: F(new THREE.Vector4(1, 0, 0, 0)), uWind: F(new THREE.Vector2(1.5, 0)), uCold: F(0), uSkyB: V(),
 };
 // Bruit 3D périodique : R = nuage (fbm), G = cellules de Worley pour effilocher les bords
 function noise3() {
