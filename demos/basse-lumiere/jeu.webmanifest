@@ -1,0 +1,77 @@
+{
+  "id": "/csblog/demos/basse-lumiere/jeu.html",
+  "name": "Basse-Lumière",
+  "short_name": "Basse-Lumière",
+  "description": "Une ville cyberpunk de 12 000 habitants, simulée dans le navigateur. Vous y êtes coursier, et le loyer tombe à six heures.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "jeu.html",
+  "scope": "jeu.html",
+  "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "landscape",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    {
+      "src": "icones/jeu-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icones/jeu-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icones/jeu-masque-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icones/jeu-masque-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icones/jeu.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "captures/jeu-large.webp",
+      "type": "image/webp",
+      "sizes": "1280x720",
+      "form_factor": "wide",
+      "label": "La rocade, au-dessus des rues"
+    },
+    {
+      "src": "captures/jeu-large-2.webp",
+      "type": "image/webp",
+      "sizes": "1280x720",
+      "form_factor": "wide",
+      "label": "Une rue de La Ruche, le soir"
+    },
+    {
+      "src": "captures/jeu-telephone.webp",
+      "type": "image/webp",
+      "sizes": "844x390",
+      "form_factor": "narrow",
+      "label": "La manette dessinée sur un téléphone"
+    }
+  ]
+}

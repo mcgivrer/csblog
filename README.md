@@ -36,6 +36,7 @@ Chaque démo est un fichier HTML unique, sauf indication contraire. Les biblioth
 | `demos/3d-city.html` | Ville en vraie 3D façon GTA (Three.js) |
 | `demos/ascii-city.html` | Ville façon GTA en raycasting ASCII haute définition |
 | `demos/cyberdeck.html` | Interface « cyberdeck » (captures dans `demos/img/`) |
+| [`demos/basse-lumiere/`](./demos/basse-lumiere/LISEZMOI.txt) | *Basse-Lumière* : jeu de ville cyberpunk simulée (`jeu.html`) et sa visite animée (`visite.html`), chacun installable et jouable hors ligne ; three.js, polices et sons inclus, documentation en PDF dans `docs/`. Dossier généré, ne pas le modifier ici |
 | `demos/oceans-data.html` | Circulation océanique : courants, température, vent (variantes `_2` et `_3`) |
 | [`demos/space-travel/`](./demos/space-travel/README.md) | Simulateur de vol spatial procédural *Space Travel & Transport*, démo cinématique *Observation des étoiles*, et [présentation à fond cinématique](./demos/space-travel/presentation/README.md) ([en ligne](https://mcgivrer.github.io/csblog/demos/space-travel/presentation/)). Seul projet doté d'un vrai build (voir son `CLAUDE.md`) |
 | [`stt/`](./stt/index.html) | *Space Travel & Transport* en ligne, versions à jour : *Observation des étoiles*, la présentation, *Véhicules cyber*, *Infinity Network City — vol libre* et *Univers Editor* (voir plus bas). Remplace la copie ancienne de `demos/space-travel/` pour ces deux pages |
@@ -69,6 +70,7 @@ Les pages sont autonomes : seules les polices Google Fonts viennent d'un CDN. El
 ```
 index*.html                  pages d'accueil
 demos/                       démos autonomes
+articles/                    articles de fond, une page par dossier ; version anglaise dans en/
 archives/                    index des news (news.json) et archives mensuelles générées
 tools/news.py                générateur des archives et du bloc de news de l'accueil
 stt/                         Space Travel & Transport en ligne (pages générées, voir ci-dessus)
