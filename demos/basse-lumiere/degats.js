@@ -8,9 +8,10 @@ export const solidite = b => Math.max(2.4, Math.cbrt(b.vol0 ?? b.vol) / 5.2); //
 const dist = (a, b) => Math.abs(a.door.x - b.door.x) + Math.abs(a.door.z - b.door.z);
 export const DEGATS = {
   ouvert(b) { return b.type !== RUINE && !b.al; },
-  tirer(id, x, y, z, n, p) { // un projectile touche la façade n (0 nord, 1 sud, 2 ouest, 3 est)
+  tirer(id, x, y, z, n, p, by) { // un projectile touche la façade n (0 nord, 1 sud, 2 ouest, 3 est) ; by : le joueur a tiré
     const b = this.city.B[id]; if (!b || b.type === RUINE || b.type === PARC) return null; b.dm = (b.dm || 0) + p / solidite(b); (b.im ||= []).push([x, y, z, n, p]); if (b.im.length > 24) b.im.shift();
-    if (b.dm > .3) b.fi = Math.max(b.fi || 0, Math.min(1, (b.dm - .3) * 1.5)); if (b.dm > .45 && !b.al) { b.al = true; this.emit('news', { m: `${b.name} en feu : évacuation` }); } return b;
+    if (b.dm <= .3 && !(b.fi > 0) && !b.al && this.R() < (by ? p >= .2 : p * .15) && this.iv.reduce((a, i) => a + (i.k === 'feu'), 0) < (by ? 6 : 3)) this.embrase(b, 'des tirs', [x, y, z, n]); // un obus allume un début d'incendie
+    if (b.dm > .3) b.nat = false; if (b.dm > .3) b.fi = Math.max(b.fi || 0, Math.min(1, (b.dm - .3) * 1.5)); if (b.dm > .45 && !b.al) { b.al = true; this.emit('news', { m: `${b.name} en feu : évacuation` }); } return b;
   },
   mur(x, z, dx, dz, max = 60) { // premier immeuble sur la trajectoire
     const B = this.city.B; for (let q = 3; q < max; q += 1) { const X = x + dx * q, Z = z + dz * q; for (const b of B) if (b.type !== PARC && Math.abs(X - b.x) < b.w / 2 && Math.abs(Z - b.z) < b.d / 2) { const e = [Z - (b.z - b.d / 2), b.z + b.d / 2 - Z, X - (b.x - b.w / 2), b.x + b.w / 2 - X], n = e.indexOf(Math.min(...e)); return { b, n, x: n === 2 ? b.x - b.w / 2 : n === 3 ? b.x + b.w / 2 : X, z: n === 0 ? b.z - b.d / 2 : n === 1 ? b.z + b.d / 2 : Z }; } } return null;
@@ -27,7 +28,7 @@ export const DEGATS = {
         b.fi = Math.max(0, Math.min(1, b.fi + (b.eau ? -b.eau : .0052 * (1 - .4 * this.rain)))); b.dm = Math.min(.7, b.dm + b.fi * .0008); if (b.fi > .28 && !b.al) { b.al = true; this.emit('news', { m: `${b.name} : évacuation, le feu gagne` }); } if (!b.fi) { b.nat = false; b.fo = null; } else { if (b.al && b.occ > 0) this.vider(b); continue; } }
       if (b.dm >= 1) { this.effondrer(b); continue; }
       if (b.dm >= .75) { b.fi = Math.min(1, (b.fi || 0) + .1); b.dm += .024; b.al = true; } // la structure cède : le feu fait le reste en une vingtaine de secondes
-      else if (b.fi > 0) b.fi = Math.max(0, b.fi - .005 * (1 + 2 * this.rain) - (b.eau || 0)); else { b.fi = 0; if (b.al) { b.al = false; this.emit('news', { m: `${b.name} : feu éteint, les occupants reviennent`, good: 1 }); } b.dm = Math.max(0, b.dm - 1 / 2880); if (!b.dm) b.im = []; } // chantier : deux jours pour une réparation complète
+      else if (b.fi > 0) b.fi = Math.max(0, b.fi - .005 * (1 + 2 * this.rain) - (b.eau || 0)); else { b.fi = 0; b.fo = null; if (b.al) { b.al = false; this.emit('news', { m: `${b.name} : feu éteint, les occupants reviennent`, good: 1 }); } b.dm = Math.max(0, b.dm - 1 / 2880); if (!b.dm) b.im = []; } // chantier : deux jours pour une réparation complète
       if (b.al && b.occ > 0) this.vider(b);
     }
   },
@@ -56,7 +57,7 @@ export const DEGATS = {
     for (const q of B) if (q !== b && q.block === b.block && q.type !== PARC && this.ouvert(q)) q.dm = Math.max(q.dm || 0, Math.min(.6, (q.dm || 0) + .14)); const r = this.boom(b.door.x, b.door.z, 7, false, 0); this.emit('chute', { b: id, r, bl, reloges, nom }); this.emit('news', { m: `Effondrement, ${nom} : ${reloges ? reloges + ' habitants à reloger, ' : ''}${bl ? bl + ' blessés' : 'aucun blessé'}` });
   },
   crash(id, v) { // un véhicule de la circulation est percuté violemment : il s'arrête, son conducteur descend ou tombe
-    const k = this.cars.find(k => k.id === id); if (!k || k.ph || k.susp) return null; const s = k.v, c = k.c, fac = k.fac; k.v = 0; const r = this.take(id); if (!r) { k.v = s; return null; } r.v = s; r.fac = fac; r.pol = !!k.pol || fac === 0; if (c >= 0 && v > 9 && this.st[c] === WALK) this.hit(c, r.x + Math.cos(r.h) * 1.9, r.z - Math.sin(r.h) * 1.9, v * .6, true); return r;
+    const k = this.cars.find(k => k.id === id); if (!k || k.ph || k.susp) return null; const s = k.v, c = k.c, fac = k.fac; k.v = 0; const r = this.take(id); if (!r) { k.v = s; return null; } r.v = s; r.fac = fac; r.pol = !!k.pol || fac === 0; if (c >= 0 && v > 5 && this.st[c] === WALK) this.hit(c, r.x + Math.cos(r.h) * 1.9, r.z - Math.sin(r.h) * 1.9, v > 7 ? 8 : 4, 'auto'); if (v > 7 && !(r.y > 3)) this.epave(r.x, r.z, 'une collision'); return r; // 7 m/s encaissés : deux voitures qui se rencontrent à 50 km/h
   },
   bilan() { return this.city.B.filter(b => b.dm > 0 || b.chg).map(b => ({ i: b.id, d: b.dm || 0, f: b.fi || 0, a: b.al ? 1 : 0, r: b.type === RUINE ? b.ru : -1, n: b.name, s: b.sub, h: b.h, im: b.im || [], o: b.fo || null })); },
 };

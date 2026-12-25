@@ -227,7 +227,7 @@
     <header class="post-head">
       <p class="eyebrow">Jeu et simulation</p>
       <h1>Basse-Lumière : une ville où chaque drone sait qui a faim</h1>
-      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><span>9 min de lecture</span></p>
+      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><span>10 min de lecture</span></p>
       <div class="tags"><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">Simulation</span><span class="tag">Jeu</span></div>
     </header>
     <div class="post-body">
@@ -261,10 +261,10 @@
 <figure><img src="img/rocade.webp" width="1200" height="675" loading="lazy" alt="Un pick-up orange roule sur une voie rapide surélevée, entre des tours et un parc, en plein jour."><figcaption>La rocade : 2,7 km à 6,5 mètres du sol. Le GPS l’emprunte quand elle fait gagner du temps.</figcaption></figure>
 
 <h2 id="nouveau">Des usines, des pompiers et vingt-quatre véhicules</h2>
-<p>La ville a grandi depuis sa première version. Ses habitants ont soif, font les courses pour leur foyer et perdent parfois leur emploi. Il faut alors passer des entretiens : sur trois jours simulés, 899 rendez-vous ont donné 238 embauches.</p>
+<p>La ville a grandi depuis sa première version. Ses habitants ont soif, font les courses pour leur foyer et perdent parfois leur emploi. Il faut alors passer des entretiens : sur trois jours simulés, 929 rendez-vous ont donné 253 embauches.</p>
 <p>Dix-huit usines et entrepôts fabriquent ou stockent ce que la ville consomme. Chacun produit selon les ouvriers présents et les matières que les camions apportent. Une conserverie sans matières s’arrête, et les restaurants qu’elle fournit entament leurs réserves.</p>
 <figure><img src="img/usines.webp" width="1200" height="675" loading="lazy" alt="Le coursier dans un parc, le soir, sous la pluie. À droite, un panneau donne la production de huit filières, de l'alimentation au recyclage."><figcaption>L’état de la ville à 19 h 40 : ce que chaque filière a produit, combien d’ouvriers sont à leur poste, ce qui reste en réserve.</figcaption></figure>
-<p>Pour les malaises, les incendies et les accidents, deux hôpitaux et trois casernes se partagent les appels. Les équipages sont des habitants de garde, et des drones décollent des toits. Sur ces trois mêmes jours, 85 personnes ont fait un malaise. Les secours en ont rejoint 70, après 21 minutes de jeu en moyenne.</p>
+<p>Pour les malaises, les incendies et les accidents, deux hôpitaux et trois casernes se partagent les appels. Les équipages sont des habitants de garde, et des drones décollent des toits. Sur ces trois mêmes jours, les secours ont reçu 94 appels pour un malaise ou une blessure. Ils ont rejoint 89 personnes, après 23 minutes de jeu en moyenne.</p>
 <figure><img src="img/secours.webp" width="1110" height="624" loading="lazy" alt="La nuit, des fenêtres brûlent au-dessus d'une rue. Un fourgon rouge dresse son bras, un pompier tient une lance, des drones volent devant la façade."><figcaption>Un étage en feu. Le bras du fourgon se lève, une équipe déroule sa lance, les drones arrosent d’en haut.</figcaption></figure>
 <p>Le parc automobile a changé lui aussi. Vingt-quatre modèles, de la moto au char, remplacent presque tous les anciens. Leurs vitres sont transparentes : on voit qui conduit.</p>
 <figure><img src="img/vehicules.webp" width="1240" height="1064" loading="lazy" alt="Planche de vingt-quatre véhicules photographiés dans la même rue, avec leur nom : voitures, vans, motos, camion, secours, drones et blindés."><figcaption>Les vingt-quatre modèles, pris un par un dans la même rue.</figcaption></figure>
@@ -307,6 +307,7 @@ if (chezLui(i) &amp;&amp; eveille(i) &amp;&amp; faim[i] &gt; .36 &amp;&amp; arge
 <p><strong>On livrait des gens endormis.</strong> Le défaut est apparu en cherchant une livraison à raconter ici. Un relevé sur une journée a montré que 63 % des repas partaient chez des dormeurs, qui mangeaient sans se réveiller. Il faut désormais être debout pour commander.</p>
 <p><strong>La ville avait faim.</strong> À 9 h du matin, 2 437 habitants sur 12 000 étaient affamés. Depuis que chaque foyer fait ses courses et garde des provisions, ils sont 180.</p>
 <p><strong>Les secours ne venaient plus.</strong> Le code du trafic aérien contenait une fonction du même nom qu’une fonction des pompiers, et l’a remplacée sans rien dire. En trois jours simulés, 8 appels sur 120 ont reçu de l’aide. Il a fallu refaire les mesures de cet article pour s’en apercevoir. Un nom en double empêche maintenant le jeu de démarrer.</p>
+<p><strong>Puis ils ne venaient plus après une attaque.</strong> Les ambulances envoyées ensemble portaient le même numéro. Aucune ne se déclarait arrivée, toutes restaient dehors, et la ville n’avait plus de secours. En les suivant une par une, d’autres défauts sont apparus : rien n’appelait les pompiers quand une voiture explosait, et un blessé couché sur la chaussée bloquait toute la rue.</p>
 <p><strong>Ils s’attendaient l’un l’autre.</strong> Un porteur attendait qu’un dirigeable s’en aille, et le dirigeable attendait que le porteur dégage. Ils sont restés ainsi seize heures de jeu. Le porteur cherche désormais une autre sortie.</p>
 <p><strong>Le tram roulait sur du vide.</strong> Sa poutre disparaissait dès que le milieu de son tronçon sortait du champ de la caméra, même quand le reste était bien visible.</p>
 <p><strong>Le bus reste en avance.</strong> Celui-là n’est pas réglé. À 18 h, un bus sur dix passe avec plus de 20 minutes de jeu d’avance sur l’horaire affiché. Des voies réservées devraient aider.</p>

@@ -4,6 +4,7 @@ import { makeLot } from './champ.js';
 import * as THREE from 'three';
 import { mat, mesh, U } from './world.js';
 import { S } from './sky.js';
+import { prises } from './prise.js';
 
 export const MAXG = 760; const NB = 22, TW = NB * 3 + 6, NV = 8, R = Math.PI / 180;
 const [HIPS, SP, SP1, SP2, NECK, HEAD, LSH, LARM, LFORE, LHAND, RSH, RARM, RFORE, RHAND, LUP, LLEG, LFOOT, LTOE, RUP, RLEG, RFOOT, RTOE] = Array.from({ length: NB }, (_, i) => i);
@@ -152,7 +153,8 @@ export async function loadPeople(scene) {
   const pt = matchMedia('(pointer:coarse)').matches ? 2 : 1, [buf, tA, tR] = await Promise.all([base('./gens-corps.png').then(octets), atlas('./gens-peau.webp', 1024 / pt, true), atlas('./gens-relief.webp', 512 / pt)]);
   const u8 = new Uint8Array(buf), hl = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + hl))), O = 4 + hl;
   const col = (k, n, sz, T) => { const [o, l] = H[k], out = new Uint8Array(l), a = u8.subarray(O + o, O + o + l); for (let b = 0; b < sz; b++) { const p = b * n; for (let i = 0; i < n; i++) out[i * sz + b] = a[p + i]; } return new T(out.buffer); };
-  const n = H.v, P = col('P', n, 8, Int16Array), N = col('N', n, 4, Int8Array), UV = col('U', n, 4, Uint16Array), J = col('J', n, 4, Uint8Array), W = col('W', n, 4, Uint8Array), I = col('I', H.i, 4, Uint32Array); { let a = 0; for (let i = 0; i < I.length; i++) { const z = I[i]; a += (z >>> 1) ^ -(z & 1); I[i] = a; } }
+  const n = H.v; let P = col('P', n, 8, Int16Array), N = col('N', n, 4, Int8Array), UV = col('U', n, 4, Uint16Array), J = col('J', n, 4, Uint8Array), W = col('W', n, 4, Uint8Array), I = col('I', H.i, 4, Uint32Array); { let a = 0; for (let i = 0; i < I.length; i++) { const z = I[i]; a += (z >>> 1) ^ -(z & 1); I[i] = a; } }
+  const PRISE = prises({ H, P, N, UV, J, W, I }, { RHAND, SP2, LFOOT, RFOOT }, (c, ...a) => ik(c, -1, ...a)); ({ P, N, UV, J, W, I } = PRISE); // main refermée sur le manche, parapluie attaché à la main
   const BA = (a, s, nz) => new THREE.BufferAttribute(a, s, nz), at = { position: BA(P, 4), aG: BA(P, 4), aN: BA(N, 4, true), aU: BA(UV, 2, true), aJ: BA(J, 4), aQw: BA(W, 4, true) }; delete at.position; const ix = BA(I, 1);
   // visages : huit déplacements et huit variations de normale par sommet, lus dans une texture
   const tV = (() => { const E = col('E', H.f, NV * 6, Int16Array), F = col('F', H.f, NV * 3, Int8Array), h = Math.ceil(H.f * 16 / 2048), v = new Float32Array(2048 * h * 4); for (let i = 0; i < H.f * NV; i++) for (let k = 0; k < 3; k++) { v[i * 8 + k] = E[i * 3 + k] / 28000; v[i * 8 + 4 + k] = F[i * 3 + k] / 64; } const t = new THREE.DataTexture(v, 2048, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
@@ -165,7 +167,7 @@ export async function loadPeople(scene) {
   const TY = { long: 1, parka: 2, hoodie: 3, bomber: 4, rain: 5, rainf: 5, '': 0 }, PR = H.p, C = H.c.map((c, k) => { const j = c.j, sy = j[RARM][1], sx = Math.abs(j[RARM][0]), G = {}; const two = (f) => [ik(c, 1, ...f(1)), ik(c, -1, ...f(-1))];
     G.poche = two(s => [[s * (sx + .035), j[HIPS][1] + .055, j[HIPS][2] + .085], [s * .75, -.1, -1], [-s * .25, -.85, .5], [-s * .9, -.1, -.3]]); G.genou = two(s => [[s * (sx - .02), j[LUP][1] + .125, .30], [s * 1.1, -.2, -.6], [-s * .25, -.30, 1], [-s * .4, -1, -.2]]);
     G.croise = [ik(c, 1, [-.055, sy - .235, .235], [1.1, -.9, .1], [-1, .12, -.18], [0, -.2, -1]), ik(c, -1, [.045, sy - .265, .265], [-1.1, -.9, .1], [1, .20, -.22], [0, -.2, -1])];
-    G.tel = [null, ik(c, -1, [-.075, sy - .165, .30], [-1, -1, -.1], [.18, .80, .42], [.18, .42, -.80])]; G.para = [null, ik(c, -1, c.gr, [-1, -1, -.2], [.65, .35, .6], [.75, .1, -.5])]; G.devant = [ik(c, 1, [.04, j[HIPS][1] + .10, .20], [1, -.3, -.5], [-.7, -.6, .25], [-.1, -.2, -1]), ik(c, -1, [-.02, j[HIPS][1] + .085, .215], [-1, -.3, -.5], [.7, -.6, .25], [.1, -.2, -1])];
+    G.tel = [null, ik(c, -1, [-.075, sy - .165, .30], [-1, -1, -.1], [.18, .80, .42], [.18, .42, -.80])]; G.para = [null, PRISE.gestes[k].G]; G.devant = [ik(c, 1, [.04, j[HIPS][1] + .10, .20], [1, -.3, -.5], [-.7, -.6, .25], [-.1, -.2, -1]), ik(c, -1, [-.02, j[HIPS][1] + .085, .215], [-1, -.3, -.5], [.7, -.6, .25], [.1, -.2, -1])];
     const f = new Float32Array(NB * 3); j.forEach((q, i) => f.set(q, i * 3)); return { ...c, vf: c.f, k, f, G, ty: TY[c.t], hw: j[SP2][1] * .35 + sy * .65 - .10 + .17 - c.hem, ml: Math.hypot(j[RARM][0] - j[RFORE][0], j[RARM][1] - j[RFORE][1], j[RARM][2] - j[RFORE][2]) + Math.hypot(j[RFORE][0] - j[RHAND][0], j[RFORE][1] - j[RHAND][1], j[RFORE][2] - j[RHAND][2]) }; });
   const pool = (g, lo, hi) => C.filter(c => c.k && c.g === g && lo.includes(H.noms[c.k])).map(c => c.k), YG = ['m1', 'm5', 'm7', 'f1', 'f2', 'f3', 'f8'], MD = ['m2', 'm3', 'm5', 'm1', 'f4', 'f5', 'f7', 'f8'], OL = ['m4', 'm6', 'f6'], TB = [0, 1].map(g => [pool(g, YG), pool(g, MD), pool(g, OL)]), is = k => H.noms[k];
   const asiat = ['m1', 'm4', 'f1', 'f5'], afr = ['m2', 'm7', 'f3', 'f7'];
@@ -174,7 +176,7 @@ export async function loadPeople(scene) {
 
   const Q = new Float32Array(NB * 4), M = new Float32Array(NB * 12), F = new Float32Array(NB * 4); let tgY = 0, tgP = 0, tgW = 0, gest = 1, cnt = 0, cy = 0, cx = 0, cz = 0, fx = 0, fz = 0, tv = .7, time = 0, dq = 1, nearN = 0;
   const lay = (g, side, w) => { const t = g[side]; if (!t || w <= 0) return; const a = side ? RARM : LARM; for (let k = 0; k < 3; k++) mixQ(Q, (a + k) * 4, t, k * 4, w); };
-  function pose(c, s, ph, w, p, near) {
+  function pose(c, s, ph, w, p, near, sac) {
     const a = h11(s * 7.13), b = h11(s * 11.9), t = time * (.8 + a * .5) + (s < 0 ? 4 : s * 7), r = Math.min(1, w), run = Math.max(0, Math.min(1, (w - 1) / .35)); let hop = 0, tel = 0, lie = p >= 5 ? Math.min(1, p - 5) : 0;
     const f0 = s < 0 ? ss(-.2, .2, Math.sin(time * .21)) * 1.999 : a * 2.999; Q.set(IDLE[Math.floor(f0) % 3]);
     if (p === 2) Q.set(SIT); else if (p === 4) Q.set(DANCE); else if (lie > 0) { if (r > 0) Q.set(IDLE[0]); for (let j = 0; j < NB; j++) mixQ(Q, j * 4, LIE, j * 4, ss(0, .75, lie)); }
@@ -186,7 +188,7 @@ export async function loadPeople(scene) {
     else if (p === 3) { const g0 = Math.max(0, Math.sin(t * 1.9)) * gest, g1 = Math.max(0, Math.sin(t * 1.55 + 2.1)) * gest, e = .30 + .70 * gest; add(Q, RARM, -16 * e - 14 * g0, 12 * e, -6 * g0); add(Q, RFORE, -44 * e - 34 * g0, -10 * e, 0); add(Q, RHAND, -10 * g0, 28 * e, 12 * g0); add(Q, LARM, -6 * e - 14 * g1, -10 * e, 6 * g1); add(Q, LFORE, -18 * e - 50 * g1, 8 * e, 0); add(Q, LHAND, 0, -20 * g1, -10 * g1); hx = 2.5 + 3.5 * Math.sin(t * 2.3) * g0; hy *= .25; }
     else if (p === 4) { const d = uT4 * 6.6 + s, k = Math.sin(d), k2 = Math.sin(d * 2); add(Q, HIPS, 4, 9 * k, 6 * k); add(Q, SP1, 2 + 4 * k2, -12 * k, -6 * k); add(Q, LARM, -48 - 22 * k, 0, 16); add(Q, RARM, -48 + 22 * k, 0, -16); add(Q, LFORE, -78 + 14 * k2, 0, 0); add(Q, RFORE, -78 - 14 * k2, 0, 0); add(Q, LUP, -9 * k, 0, 0); add(Q, LLEG, 16 * k, 0, 0); add(Q, RUP, 9 * k, 0, 0); add(Q, RLEG, -16 * k, 0, 0); hx = 5 * k2; hy = 10 * k; }
     else if (lie === 0) {
-      const z = 1 - run; if (p === 3.5) { lay(c.G.devant, 0, 1); lay(c.G.devant, 1, 1); add(Q, SP1, 5, 0, 0); } else if (p === 1) { lay(c.G.para, 1, 1); if (b < .5) lay(c.G.poche, 0, z); }
+      const z = 1 - run; if (p === 3.5) { lay(c.G.devant, 0, 1); lay(c.G.devant, 1, 1); add(Q, SP1, 5, 0, 0); } else if (p === 1) { lay(c.G.para, 1, 1); if (b < .5 && !sac) lay(c.G.poche, 0, z); }
       else if (s >= 0) { if (r < .5 ? b < .30 : b < .10) { lay(c.G.tel, 1, z); tel = z > .5 ? 1 : 0; if (a < .6) lay(c.G.poche, 0, z); } else if (b < (r < .5 ? .52 : .34) && c.t !== 'bomber') { lay(c.G.poche, 0, z * .96); lay(c.G.poche, 1, z * .96); } else if (r < .5 && b < .70) { const g = b < .60 ? c.G.croise : c.G.devant; lay(g, 0, (1 - r * 2)); lay(g, 1, (1 - r * 2)); } }
     }
     if (tgW > 0 && !tel) { hx += (tgP - hx) * tgW; hy += (tgY - hy) * tgW; }
@@ -215,11 +217,12 @@ export async function loadPeople(scene) {
   }
   const T8 = new Float32Array(4); let uT4 = 0;
   function bones(c, o, x, y, z, h, sc, sw, p, hop, lie, w, tete = 1) { // cinématique directe, puis racine posée au sol
-    const f = c.f, m = M;
+    const f = c.f, m = M, tient = p === 1 && lie === 0 ? PRISE.gestes[c.k].R : null;
     for (let j = 0; j < NB; j++) { const q = j * 4, X = Q[q], Y = Q[q + 1], Z = Q[q + 2], Wq = Q[q + 3], a0 = 1 - 2 * (Y * Y + Z * Z), a1 = 2 * (X * Y - Z * Wq), a2 = 2 * (X * Z + Y * Wq), b0 = 2 * (X * Y + Z * Wq), b1 = 1 - 2 * (X * X + Z * Z), b2 = 2 * (Y * Z - X * Wq), c0 = 2 * (X * Z - Y * Wq), c1 = 2 * (Y * Z + X * Wq), c2 = 1 - 2 * (X * X + Y * Y), n = j * 12, P = PR[j];
       if (P < 0) { m[n] = a0; m[n + 1] = a1; m[n + 2] = a2; m[n + 4] = b0; m[n + 5] = b1; m[n + 6] = b2; m[n + 8] = c0; m[n + 9] = c1; m[n + 10] = c2; m[n + 3] = f[0]; m[n + 7] = f[1]; m[n + 11] = f[2]; continue; }
       const k = P * 12, dx = f[j * 3] - f[P * 3], dy = f[j * 3 + 1] - f[P * 3 + 1], dz = f[j * 3 + 2] - f[P * 3 + 2];
-      for (let r = 0; r < 12; r += 4) { const A = m[k + r], B = m[k + r + 1], Cc = m[k + r + 2]; m[n + r] = A * a0 + B * b0 + Cc * c0; m[n + r + 1] = A * a1 + B * b1 + Cc * c1; m[n + r + 2] = A * a2 + B * b2 + Cc * c2; m[n + r + 3] = A * dx + B * dy + Cc * dz + m[k + r + 3]; } }
+      for (let r = 0; r < 12; r += 4) { const A = m[k + r], B = m[k + r + 1], Cc = m[k + r + 2]; m[n + r] = A * a0 + B * b0 + Cc * c0; m[n + r + 1] = A * a1 + B * b1 + Cc * c1; m[n + r + 2] = A * a2 + B * b2 + Cc * c2; m[n + r + 3] = A * dx + B * dy + Cc * dz + m[k + r + 3]; }
+      if (tient && j === RHAND) for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) m[n + r * 4 + q] = tient[r * 3 + q]; } // le poignet garde le parapluie droit pendant la marche
     let ry = 0;
     if (p === 2) ry = .535 / sc - m[LUP * 12 + 7]; else { let lo = 9; for (const [an, to] of [[LFOOT, LTOE], [RFOOT, RTOE]]) { const A = an * 12, B = to * 12, ha = f[an * 3 + 1], hb = f[to * 3 + 1]; lo = Math.min(lo, m[A + 7] - m[A + 5] * ha - m[A + 6] * .052, m[B + 7] - m[B + 5] * hb + m[B + 6] * .055); } ry = -lo * (1 - lie) + hop; }
     const ch = Math.cos(h), sh = Math.sin(h), cl = Math.cos(-1.52 * lie), sl = Math.sin(-1.52 * lie), up = .15 * lie;
@@ -238,11 +241,11 @@ export async function loadPeople(scene) {
         const q = l ? null : regards.get(id); let X, Y, Z, w = 0; tgW = 0; if (q) { [X, Y, Z] = q; w = q[3] ?? 1; } else if (!l && s >= 0 && p < 2 && api.passant && bruit(s, 77) < .38) { [X, Y, Z] = api.passant; const e = Math.hypot(X - x, Z - z); w = .8 * ss(3.6, 2.2, e) * ss(.3, .8, e); }
         if (w > 0) { const e = Math.hypot(X - x, Z - z), y0 = y + (p === 2 ? 1.16 : c.o[1]), a = ((Math.atan2(X - x, Z - z) - h) / R % 360 + 540) % 360 - 180; if (Math.abs(a) < 115) { tgY = Math.max(-68, Math.min(68, a)); tgP = Math.max(-25, Math.min(30, Math.atan2(y0 - Y, e) / R)); tgW = w * ss(115, 85, Math.abs(a)); tgG = Math.max(-28, Math.min(28, a - tgY)) * R; } }
         const g = p === 3 ? (voix.has(id) ? 1 : .12) : 1; if (p === 3) { const o_ = gestes.get(id) ?? .12; gest = o_ + (g - o_) * Math.min(1, (time - (gT.get(id) ?? time)) * 3.5); gestes.set(id, gest); gT.set(id, time); } }
-      const o = cnt * TW * 4, ag = ages && s >= 0 && Number.isInteger(id) ? ages[id] : 30, enf = ag < 18 ? .60 + .40 * Math.min(1, Math.max(0, (ag - 4) / 13)) ** .85 : 1, sc = s < 0 ? 1 : (.97 + .06 * h11(s * 3.1)) * enf, sw = s < 0 ? 1 : .96 + .10 * h11(s * 41), [hop, tel, lie] = pose(c, s, ph, w, p, l < 2); bones(c, o, 0, y, 0, h, sc, sw * (enf < 1 ? 1 + (1 - enf) * .22 : 1), p, hop, lie, w, enf < 1 ? 1 + (1 - enf) * .55 : 1);
-      const v = h11(s * 19.3), v2 = h11(s * 37.7), v3 = h11(s * 53.1); const te = tenues.get(id); let bits = p === 1 ? 32 : 0; if (tel) bits += 64; if (s >= 0 && !te) { if (v < .20 && !y && enf === 1 && id !== api.sansMasque) bits += 2; if (v2 < .22) bits += 4; else if (v2 < .29 && c.k !== 14) bits += 16; if (v3 < .24 && p !== 2) bits += 8; }
+      const o = cnt * TW * 4, ag = ages && s >= 0 && Number.isInteger(id) ? ages[id] : 30, enf = ag < 18 ? .60 + .40 * Math.min(1, Math.max(0, (ag - 4) / 13)) ** .85 : 1, sc = s < 0 ? 1 : (.97 + .06 * h11(s * 3.1)) * enf, sw = s < 0 ? 1 : .96 + .10 * h11(s * 41), [hop, tel, lie] = pose(c, s, ph, w, p, l < 2, mains.has(id)); bones(c, o, 0, y, 0, h, sc, sw * (enf < 1 ? 1 + (1 - enf) * .22 : 1), p, hop, lie, w, enf < 1 ? 1 + (1 - enf) * .55 : 1);
+      const v = h11(s * 19.3), v2 = h11(s * 37.7), v3 = h11(s * 53.1); const te = tenues.get(id); let bits = p === 1 ? 32 : 512; /* main droite fermée sur le manche, ou ouverte */ if (tel) bits += 64; if (s >= 0 && !te) { if (v < .20 && !y && enf === 1 && id !== api.sansMasque) bits += 2; if (v2 < .22) bits += 4; else if (v2 < .29 && c.k !== 14) bits += 16; if (v3 < .24 && p !== 2) bits += 8; }
       D[o + 264] = x; D[o + 265] = z; D[o + 266] = s; D[o + 267] = c.k; D[o + 268] = bits; D[o + 269] = te ? te.ty : c.ty; D[o + 270] = c.ml; D[o + 271] = c.hw; D.fill(0, o + 272, o + 288);
       if (l === 0 && d < 12) { visage(id, s, p, lie, tel, bits & 2); if (api.forcer) FW.set(api.forcer); D.set(FW.subarray(0, 8), o + 272); D[o + 280] = c.o[0]; D[o + 281] = c.o[1]; D[o + 282] = c.o[2]; D[o + 283] = FW[9]; D[o + 284] = c.vf[0]; D[o + 285] = c.vf[1]; D[o + 286] = c.vf[2]; D[o + 287] = FW[8] || 1e-4; }
-      if (mains.has(id)) { const n = o + RHAND * 12, X = c.f[RHAND * 3], Y = c.f[RHAND * 3 + 1] - .06, Z = c.f[RHAND * 3 + 2]; mains.set(id, [D[n] * X + D[n + 1] * Y + D[n + 2] * Z + D[n + 3] + x, D[n + 4] * X + D[n + 5] * Y + D[n + 6] * Z + D[n + 7], D[n + 8] * X + D[n + 9] * Y + D[n + 10] * Z + D[n + 11] + z, h]); }
+      if (mains.has(id)) { const m = p === 1 ? LHAND : RHAND /* la droite tient le parapluie */, n = o + m * 12, X = c.f[m * 3], Y = c.f[m * 3 + 1] - .06, Z = c.f[m * 3 + 2]; mains.set(id, [D[n] * X + D[n + 1] * Y + D[n + 2] * Z + D[n + 3] + x, D[n + 4] * X + D[n + 5] * Y + D[n + 6] * Z + D[n + 7], D[n + 8] * X + D[n + 9] * Y + D[n + 10] * Z + D[n + 11] + z, h]); }
       if (casques.has(id)) { const n = o + HEAD * 12, Y = c.o[1], Z = c.o[2] - .06; casques.set(id, [D[n + 1] * Y + D[n + 2] * Z + D[n + 3] + x, D[n + 5] * Y + D[n + 6] * Z + D[n + 7], D[n + 9] * Y + D[n + 10] * Z + D[n + 11] + z]); }
       if (tetes.has(id)) { const n = o + HEAD * 12, X = 0, Y = c.o[1], Z = c.o[2] - .02; tetes.set(id, [D[n] * X + D[n + 1] * Y + D[n + 2] * Z + D[n + 3] + x, D[n + 4] * X + D[n + 5] * Y + D[n + 6] * Z + D[n + 7], D[n + 8] * X + D[n + 9] * Y + D[n + 10] * Z + D[n + 11] + z]); }
        e.a[e.n++] = cnt++;

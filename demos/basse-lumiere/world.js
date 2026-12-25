@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { bodyHi, BODY_VS } from './bodies.js';
+import { bodyHi, BODY_VS, manche } from './bodies.js';
 import { MODELS, convert, pickPorteur } from './fleet.js';
 import { S } from './sky.js';
 import { PARC, carrefourFerme, dansParc } from './quartiers.js';
@@ -214,7 +214,7 @@ function peopleGeo() {
   const cy = (a, b, h, y, x = 0, z = 0, s = 7) => new THREE.CylinderGeometry(a, b, h, s).translate(x, y, z), bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), G = [];
   G.push(part(cy(.2, .25, .62, 1.17).scale(1, 1, .72), 0, 0), part(cy(.25, .3, .34, .8).scale(1, 1, .72), 0, 0), part(cy(.07, .08, .12, 1.52), 0, 2), part(new THREE.SphereGeometry(.125, 9, 7).scale(.92, 1.15, 1).translate(0, 1.66, .01), 0, 2), part(new THREE.SphereGeometry(.142, 9, 5, 0, 6.3, 0, 1.7).translate(0, 1.70, -.022), 0, 3), part(bx(.2, .035, .03, 0, 1.68, .125), 0, 4), part(bx(.05, .3, .02, .13, 1.2, .16), 0, 4), part(bx(.24, .34, .13, 0, 1.22, -.22), 0, 5));
   for (const s of [-1, 1]) G.push(part(cy(.085, .065, .8, .45, s * .105), s < 0 ? 1 : 2, 1), part(bx(.11, .09, .25, s * .105, .045, .045), s < 0 ? 1 : 2, 5), part(cy(.062, .05, .58, 1.14, s * .285), s < 0 ? 3 : 4, 0), part(new THREE.SphereGeometry(.05, 6, 4).translate(s * .285, .83, 0), s < 0 ? 3 : 4, 2));
-  G.push(part(new THREE.ConeGeometry(.62, .24, 9, 1, true).translate(.12, 2.12, .1), 5, 6), part(cy(.012, .012, 1.1, 1.55, .12, .1, 4), 5, 5));
+  G.push(part(new THREE.ConeGeometry(.62, .24, 9, 1, true).translate(.12, 2.12, .1), 5, 6), part(manche([.285, 1.06, .51], [.12, 2.12, .1], .012), 5, 5));
   const g = mergeGeometries(G); g.computeVertexNormals(); return g;
 }
 export const MAXP = 700, MAXH = 110;

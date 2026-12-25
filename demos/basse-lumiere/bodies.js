@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const tag = (g, k, c, v = -1) => { if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k, c, v], i * 3); g.setAttribute('aK', new THREE.BufferAttribute(a, 3)); return g; };
 const lathe = (pts, seg = 14, sx = 1, sz = 1, x = 0, z = 0) => { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), seg); g.scale(sx, 1, sz); g.computeVertexNormals(); return g.translate(x, 0, z); };
 const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1, a = 12, b = 9) => new THREE.SphereGeometry(r, a, b).scale(sx, sy, sz).translate(x, y, z);
+export const manche = (a, b, r) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), l = d.length(); return new THREE.CylinderGeometry(r, r, l, 5).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(l))).translate(...A.addScaledVector(d, l / 2).toArray()); };
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
 // Articulations : 0 buste, 1-2 cuisses, 3-4 tibias, 5-6 bras, 7-8 avant-bras, 9 tête, 10 pan de manteau
@@ -39,7 +40,7 @@ export function bodyHi() {
     P(lathe([[.001, 1.468], [.045, 1.455], [.064, 1.41], [.058, 1.30], [.049, 1.15], [.001, 1.105]], 12, 1, 1, s * .222), 5 + L, 0); P(lathe([[.001, 1.18], [.048, 1.15], [.048, 1.08], [.042, .965], [.047, .95], [.044, .935], [.001, .93]], 12, 1, 1, s * .222), 7 + L, 0); P(lathe([[.049, .975], [.051, .97], [.051, .955], [.049, .95]], 12, 1, 1, s * .222), 7 + L, 4, 11);
     P(ball(.036, s * .222, .895, .004, .62, 1.05, 1, 9, 7), 7 + L, 2); P(ball(.03, s * .222, .845, .010, .55, 1.15, .95, 8, 6), 7 + L, 2); P(ball(.013, s * .208, .885, .036, .9, 2, .9, 6, 5), 7 + L, 2);
   }
-  { const g = new THREE.SphereGeometry(1.05, 16, 4, 0, Math.PI * 2, 0, .54).translate(0, -.80, 0); P(g.translate(.13, 2.2, .10), 0, 6, 90); P(box(.014, 1.2, .014, .13, 1.78, .10), 0, 10, 90); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; P(box(.012, .012, .52, 0, 0, .27).rotateX(.27).rotateY(a).translate(.13, 2.435, .10), 0, 10, 90); } }
+  { const g = new THREE.SphereGeometry(1.05, 16, 4, 0, Math.PI * 2, 0, .54).translate(0, -.80, 0); P(g.translate(.13, 2.2, .10), 0, 6, 90); P(manche([.222, 1.19, .345], [.13, 2.435, .10], .007), 0, 10, 90); /* de la main levée au centre de la toile */ for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; P(box(.012, .012, .52, 0, 0, .27).rotateX(.27).rotateY(a).translate(.13, 2.435, .10), 0, 10, 90); } }
   return mergeGeometries(G);
 }
 export const BODY_VS = /* glsl */`

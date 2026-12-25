@@ -34,7 +34,7 @@ export function makeAmbiances(A, base = new URL('./audio/', import.meta.url).hre
   const budget = () => [Math.min(12, Math.max(4, C.voices)), 6, 4][A.eco()];
   function jouer(id, o = {}) { // o : { x, y, z, g, d (débit), dedans, genre, quand, force, eq, fin }
     const s = son.get(id), t = s && pret(id), c = A.ctx(); if (s && !t && !o.tard && !s.boucle) { const h = horloge; tirer2(s.fichier).then(ok => ok && horloge - h < 1.6 && jouer(id, { ...o, tard: 1 })); return null; } if (!t || !A.ready || !A.offline && c.state !== 'running') return null; if (!o.force && actifs >= budget()) return null;
-    const [t0, du] = un(s.regions), n = c.createBufferSource(), g = c.createGain(), d = o.d || 1, q = { n, g, id, fin: horloge + du / d + .1, suivi: o.suivi }; let e = A.canal(s.canal, o.dedans); n.buffer = t.b; n.playbackRate.value = d; g.gain.value = s.gain * (o.g ?? 1); n.connect(g); let k = g;
+    const [t0, du] = o.prise ? s.regions[o.prise(s.regions.length)] : un(s.regions), n = c.createBufferSource(), g = c.createGain(), d = o.d || 1, q = { n, g, id, fin: horloge + du / d + .1, suivi: o.suivi }; let e = A.canal(s.canal, o.dedans); n.buffer = t.b; n.playbackRate.value = d; g.gain.value = s.gain * (o.g ?? 1); n.connect(g); let k = g;
     if (o.eq) { const f = c.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = o.eq[0]; f.gain.value = o.eq[1]; f.Q.value = .8; k.connect(f); k = f; }
     if (o.x !== undefined) { q.p = A.place(...lieu(e, o)); k.connect(q.p); } else k.connect(e);
     n.start(c.currentTime + (o.quand || 0), t0, du); t.n++; actifs++; points.add(q); N.points++; N.sons[id] = (N.sons[id] || 0) + 1; n.onended = () => { t.n--; actifs--; points.delete(q); (q.p || k).disconnect(); g.disconnect(); q.apres?.(); }; return q;
@@ -76,7 +76,7 @@ export function makeAmbiances(A, base = new URL('./audio/', import.meta.url).hre
     if (W_.enf) { W_.ex /= W_.enf; W_.ez /= W_.enf; }
   }
   let cours = null; const dansCour = (x, z) => { cours ||= (M.ecoles || []).map(cour); return cours.some(q => Math.abs(x - q.x) < q.w / 2 + 2 && Math.abs(z - q.z) < q.d / 2 + 2); };
-  const surface = (me, k) => { if (W.dedans) return M.room().kind === 'home' ? 'pas-bois' : 'pas-carrelage'; if (me.y > 1) return 'pas-trottoir'; if (k.depth > 1) return 'pas-neige'; if (usage(Math.floor(me.x / P), Math.floor(me.z / P)) === 'friche' || M.ruine?.(me.x, me.z, 5)) return 'pas-gravats'; const p = dansParc(me.x, me.z, -1); if (p) { const ex = (me.x - p.x) / (p.w / 2 - 9), ez = (me.z - p.z) / (p.d / 2 - 9), r = Math.hypot(ex, ez); if (Math.abs(r - 1) * Math.min(p.w, p.d) / 2 > 2.2) return 'pas-herbe'; } return k.wet > .55 || k.rain > .1 ? 'pas-eau' : 'pas-trottoir'; };
+  const surface = (me, k) => { if (W.dedans) return M.room().kind === 'home' ? 'pas-bois' : 'pas-carrelage'; const mouille = () => k.wet > .5 || k.rain > .1 ? k.rain > .25 && Math.random() < .2 ? 'pas-eau' : 'pas-mouille' : null; if (me.y > 1) return !me.plat && mouille() || 'pas-trottoir'; if (k.depth > 1) return 'pas-neige'; if (usage(Math.floor(me.x / P), Math.floor(me.z / P)) === 'friche' || M.ruine?.(me.x, me.z, 5)) return 'pas-gravats'; const p = dansParc(me.x, me.z, -1); if (p) { const ex = (me.x - p.x) / (p.w / 2 - 9), ez = (me.z - p.z) / (p.d / 2 - 9), r = Math.hypot(ex, ez); if (Math.abs(r - 1) * Math.min(p.w, p.d) / 2 > 2.2) return 'pas-herbe'; } const axe = v => Math.abs(v - Math.round(v / P) * P); return mouille() || (!p && Math.min(axe(me.x), axe(me.z)) < 7.3 ? 'pas-route' : 'pas-trottoir'); }; // la chaussée s'arrête à 7,3 m de l'axe
 
   function scene(dt, S) { // couches et événements, d'après le relevé
     const c = S.cam, me = M.me, k = S.clim, W_ = W, R = W_.dedans ? M.room() : null, sec = 1 - cl(k.rain * 1.4, 0, 1), courant = R ? M.courant(R.b) : true, vite = W_.vite;
@@ -132,8 +132,10 @@ export function makeAmbiances(A, base = new URL('./audio/', import.meta.url).hre
       if (feux.length && Math.hypot(feux[0][0] - me.x, feux[0][2] - me.z) < 38 && attente('crieFeu', al(10, 18))) { const q = un(proches(20, q => q.a >= 14)); if (q) lancer('feu', q.c, q.x, q.z, { max: 3 }); } }
   }
   function annonce(texte, quand = 0) { const p = parTexte.get(texte); if (!p) return; const id = `voix/annonce/${p.id}`, s = son.get(id); if (!s || C.voix === false) return; tirer2(s.fichier).then(ok => ok && jouer(id, { dedans: true, force: true, quand })); }
-  let pas = 0, cote = 0; function marche(dt, S) { // les pas du joueur, selon le sol ; la synthèse du moteur se tait dès que la planche est prête
-    const me = M.me, f = S.foot, on = f && f.on; if (!pret('pas-trottoir')) return; S.foot = { on: false }; if (!on || W.vite) { pas = .5; return; } pas += f.v * dt; const l = f.run ? 1.5 : .78; if (pas < l) return; pas -= l; cote ^= 1; const id = surface(me, S.clim); jouer(id, { x: f.x, y: f.y || 0, z: f.z, g: (f.run ? 1.35 : 1) * al(.85, 1.05), d: (cote ? 1 : .95) * al(.96, 1.04), dedans: W.dedans, force: true });
+  // chaque talon qui se pose donne un son : la foulée dessinée pose un pied à chaque demi-tour de sa phase (gens.js). Jamais deux fois de suite le même enregistrement
+  let talon = null, posT = -9; const recents = [], prise = n => { let j, k = 9; do j = Math.random() * n | 0; while (recents.includes(j) && --k); recents.push(j); if (recents.length > 3) recents.shift(); return j; };
+  function marche(dt, S) { // les pas du joueur, selon le sol ; la synthèse du moteur se tait dès que la planche est prête
+    const me = M.me, f = S.foot, on = f && f.on; if (!pret('pas-trottoir')) return; S.foot = { on: false }; if (!on || W.vite) { talon = null; return; } const k = Math.floor(f.ph / Math.PI); if (talon === null) { talon = k; return; } if (k === talon || horloge - posT < .15) return; talon = k; posT = horloge; const id = surface(me, S.clim); jouer(id, { x: f.x, y: f.y || 0, z: f.z, g: (f.run ? 1.35 : 1) * al(.78, 1.08), d: (k & 1 ? 1 : .965) * (f.run ? 1.05 : 1) * al(.97, 1.03), dedans: W.dedans, force: true, prise });
   }
 
   const api = {
