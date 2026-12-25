@@ -227,7 +227,7 @@
     <header class="post-head">
       <p class="eyebrow">Game and simulation</p>
       <h1>Basse-Lumière: a city where every drone knows who’s hungry</h1>
-      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>December 24, 2026</span></time><span class="dot">•</span><span>8 min read</span></p>
+      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>December 24, 2026</span></time><span class="dot">•</span><span>9 min read</span></p>
       <div class="tags"><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">Simulation</span><span class="tag">Game</span></div>
     </header>
     <div class="post-body">
@@ -275,8 +275,15 @@
 <p>Heavy haulers come in from the horizon too. Some set containers of raw materials down on warehouse roofs, 28 that same day, and sometimes leave with finished goods. Others lower armored vehicles on their cables, for the factions that paid for them.</p>
 <figure><img src="../img/porteur.webp" width="1240" height="698" loading="lazy" alt="A hauler with four large rotors lowers a container on its cables, above a warehouse whose roof is covered with colorful containers."><figcaption>A container of raw materials for a warehouse in Les Forges.</figcaption></figure>
 
+<h2 id="signes">What passers-by have on their mind</h2>
+<p>A passer-by in a hurry has always had a reason, but you had to talk to them to find out. Now you can see it. Within fifteen meters, their wristband projects a sign above their hand: a bowl if they’re hungry, a briefcase if they’re on their way to a job interview, a heart if they’re meeting someone.</p>
+<figure><img src="../img/bracelets.webp" width="980" height="410" loading="lazy" alt="The courier in a yellow raincoat, seen from behind, facing a row of passers-by at night. Eight of them have a small glowing sign above their hand."><figcaption>Hunger, thirst, sleep, a job interview, a friend to meet, an empty wallet, cold, a power cut. The eight passers-by were gathered for the photo.</figcaption></figure>
+<p>Look at someone, and a label tells you how they feel and what they are doing. Nothing is random. At 5 pm, three walkers out of four show nothing, because all is well. At 9 am, more than half have a sign, and two times out of three it means they’re late.</p>
+<figure><img src="../img/etiquette.webp" width="810" height="455" loading="lazy" alt="In front of the pink sign of a bar called Le Terminal, three people are asleep on their feet. Farther away, a label in French points to a passer-by who is starving and on the way to a restaurant."><figcaption>Outside Le Terminal, people are asleep on their feet. The passer-by in the distance is starving, and the label says where he’s going to eat.</figcaption></figure>
+<p>If the signs bother you, the settings let you keep only some of them, or none.</p>
+
 <h2>Twelve thousand lives in a tab</h2>
-<p>The simulation runs apart from the display, in a Web Worker. Each step moves the whole city forward by a tenth of a second. It takes 1.9 ms on average for 12,000 residents, and 3.5 ms for 30,000. The page only receives the player’s surroundings: 36 KB per update.</p>
+<p>The simulation runs apart from the display, in a Web Worker. Each step moves the whole city forward by a tenth of a second. It takes 2.4 ms on average for 12,000 residents, and 4.5 ms for 30,000. The page only receives the player’s surroundings: 36 KB per update.</p>
 <p>The steps are that short because residents are not objects. Their hunger, energy and money are columns of numbers, one slot per person. Slightly simplified:</p>
 <pre><code>const F = () =&gt; new Float32Array(12000);
 
@@ -290,6 +297,7 @@ if (isHome(i) &amp;&amp; isAwake(i) &amp;&amp; hunger[i] &gt; .36 &amp;&amp; mon
 <div class="tableau"><table><thead><tr><th>Per frame, reflections included</th><th class="n">Before</th><th class="n">After</th></tr></thead><tbody>
 <tr><td>Draw calls</td><td class="n">186 to 224</td><td class="n">84 to 90</td></tr>
 <tr><td>Triangles, in millions</td><td class="n">3.6 to 4.1</td><td class="n">0.6 to 1.0</td></tr></tbody></table></div>
+<p>The factories, the vehicles and the sky have taken back part of that gain. Along the same route, the count is now 118 to 127 draw calls, up from 106 to 112 before them.</p>
 <p>These figures count the work asked of the graphics card. How smooth it feels will depend on yours. If the picture slows down, the automatic setting lowers the resolution and the reflections.</p>
 
 <h2>What broke along the way</h2>
@@ -297,7 +305,7 @@ if (isHome(i) &amp;&amp; isAwake(i) &amp;&amp; hunger[i] &gt; .36 &amp;&amp; mon
 <p><strong>Sleeping people got deliveries.</strong> The bug turned up during the search for a delivery to open this article with. A one-day count showed that 63% of meals were going to people who were asleep, and who ate without waking up. You now have to be up to order.</p>
 <p><strong>The city was hungry.</strong> At 9 am, 2,437 of the 12,000 residents were starving. Now that each household shops and keeps food at home, it’s 180.</p>
 <p><strong>The tram ran on thin air.</strong> Its beam vanished as soon as the middle of its section left the frame, even with the rest in plain sight.</p>
-<p><strong>The bus is still early.</strong> That one isn’t fixed. At 6 pm, one bus in ten comes by more than 25 game minutes ahead of the posted time. Bus lanes should help.</p>
+<p><strong>The bus is still early.</strong> That one isn’t fixed. At 6 pm, one bus in ten comes by more than 20 game minutes ahead of the posted time. Bus lanes should help.</p>
 <p>The third rule holds, though. Over 54 hours of game time, with every vehicle tracked, 9,425 departures were counted. Not one vehicle appeared or vanished in the middle of the street.</p>
 <figure><img src="../img/echangeur.webp" width="1200" height="675" loading="lazy" alt="A two-level road interchange seen from the sky, between towers and apartment blocks."><figcaption>The west interchange from above. In the distance, houses and their gardens.</figcaption></figure>
 
@@ -307,8 +315,8 @@ if (isHome(i) &amp;&amp; isAwake(i) &amp;&amp; hunger[i] &gt; .36 &amp;&amp; mon
 <p>The game, the tour and the documents are in French.</p><ul>
 <li><a href="../../../demos/basse-lumiere/jeu.html">The game</a>, on a computer, tablet or phone. Keyboard and mouse, gamepad, or an on-screen gamepad.</li>
 <li><a href="../../../demos/basse-lumiere/visite.html">The tour</a>, a page to scroll through, to see the city before you step in.</li>
-<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.0.pdf">The game specification</a> (PDF, 60 pages): the rules and their values, up to version 2.0. Factories and emergency services aren’t in it yet.</li>
-<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.0.pdf">The architecture document</a> (PDF, 59 pages): how it is split up, the simulation, the rendering and the measurements.</li>
+<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.1.pdf">The game specification</a> (PDF, 73 pages): the rules and their values, now with the factories, the emergency services, the sky and the wristbands.</li>
+<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.1.pdf">The architecture document</a> (PDF, 73 pages): how it is split up, the simulation, the rendering and the measurements.</li>
 <li><a href="../../../demos/basse-lumiere/credits.html">Credits and licenses</a> for the sounds, voices, bodies and fonts.</li></ul>
 <p>Both pages install like apps, each with its own icon: the “Installer” button in Chrome or Edge, “Share” then “Add to Home Screen” in Safari. After that they work offline, saved games included.</p></aside>
 

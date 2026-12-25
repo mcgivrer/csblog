@@ -227,7 +227,7 @@
     <header class="post-head">
       <p class="eyebrow">Jeu et simulation</p>
       <h1>Basse-Lumière : une ville où chaque drone sait qui a faim</h1>
-      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><span>8 min de lecture</span></p>
+      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><span>9 min de lecture</span></p>
       <div class="tags"><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">Simulation</span><span class="tag">Jeu</span></div>
     </header>
     <div class="post-body">
@@ -275,8 +275,15 @@
 <p>De gros porteurs arrivent aussi de l’horizon. Les uns posent des conteneurs de matières sur le toit des entrepôts, 28 ce même jour, et repartent parfois avec des marchandises. Les autres descendent des blindés au bout de leurs câbles, pour les factions qui les ont payés.</p>
 <figure><img src="img/porteur.webp" width="1240" height="698" loading="lazy" alt="Un porteur à quatre grandes hélices descend un conteneur au bout de ses câbles, au-dessus d'un entrepôt au toit couvert de conteneurs colorés."><figcaption>Un conteneur de matières pour un entrepôt des Forges.</figcaption></figure>
 
+<h2 id="signes">Ce que les passants ont en tête</h2>
+<p>Un passant pressé l’a toujours été pour une raison, mais il fallait lui parler pour la connaître. Elle se voit maintenant. À moins de quinze mètres, son bracelet projette un signe au-dessus de sa main : un bol s’il a faim, une mallette s’il va passer un entretien, un cœur s’il rejoint quelqu’un.</p>
+<figure><img src="img/bracelets.webp" width="980" height="410" loading="lazy" alt="Le coursier en ciré jaune, de dos, face à une rangée de passants, la nuit. Huit d'entre eux ont un petit signe lumineux au-dessus de la main."><figcaption>Faim, soif, sommeil, entretien, rendez-vous, bourse vide, froid, panne de courant. Les huit passants ont été réunis pour la photo.</figcaption></figure>
+<p>Regardez quelqu’un, et une étiquette dit ce qu’il ressent et ce qu’il est en train de faire. Rien n’est tiré au hasard. À 17 h, trois marcheurs sur quatre ne montrent rien, parce que tout va bien. À 9 h, plus d’un sur deux a un signe, et deux fois sur trois c’est un retard.</p>
+<figure><img src="img/etiquette.webp" width="810" height="455" loading="lazy" alt="Devant l'enseigne rose du bar Le Terminal, trois personnes dorment debout. Plus loin, une étiquette désigne un passant : Meurt de faim, va manger, Pain Synthé."><figcaption>Devant Le Terminal, on dort debout. Le passant du fond a faim, et l’on sait où il va.</figcaption></figure>
+<p>Si ces signes vous gênent, les réglages permettent de n’en garder qu’une partie, ou aucun.</p>
+
 <h2>Douze mille vies dans un onglet</h2>
-<p>La simulation tourne à part de l’affichage, dans un Web Worker. Chaque pas de calcul fait avancer toute la ville d’un dixième de seconde. Il prend 1,9 ms en moyenne pour 12 000 habitants, et 3,5 ms pour 30 000. La page ne reçoit que les environs du joueur : 36 ko par envoi.</p>
+<p>La simulation tourne à part de l’affichage, dans un Web Worker. Chaque pas de calcul fait avancer toute la ville d’un dixième de seconde. Il prend 2,4 ms en moyenne pour 12 000 habitants, et 4,5 ms pour 30 000. La page ne reçoit que les environs du joueur : 36 ko par envoi.</p>
 <p>Si le calcul est si court, c’est que les habitants ne sont pas des objets. Leur faim, leur énergie et leur argent sont des colonnes de nombres, une case par personne. En simplifiant un peu :</p>
 <pre><code>const F = () =&gt; new Float32Array(12000);
 
@@ -290,6 +297,7 @@ if (chezLui(i) &amp;&amp; eveille(i) &amp;&amp; faim[i] &gt; .36 &amp;&amp; arge
 <div class="tableau"><table><thead><tr><th>Pour une image, reflets compris</th><th class="n">Avant</th><th class="n">Après</th></tr></thead><tbody>
 <tr><td>Appels de dessin</td><td class="n">186 à 224</td><td class="n">84 à 90</td></tr>
 <tr><td>Triangles, en millions</td><td class="n">3,6 à 4,1</td><td class="n">0,6 à 1,0</td></tr></tbody></table></div>
+<p>Les usines, les véhicules et le ciel ont repris une partie de ce gain. Sur un même parcours, on compte aujourd’hui 118 à 127 appels de dessin, contre 106 à 112 avant eux.</p>
 <p>Ces chiffres comptent le travail demandé à la carte graphique. La fluidité dépendra de la vôtre. Si l’image ralentit, le réglage automatique baisse la résolution et les reflets.</p>
 
 <h2>Ce qui a cassé en route</h2>
@@ -299,7 +307,7 @@ if (chezLui(i) &amp;&amp; eveille(i) &amp;&amp; faim[i] &gt; .36 &amp;&amp; arge
 <p><strong>Les secours ne venaient plus.</strong> Le code du trafic aérien contenait une fonction du même nom qu’une fonction des pompiers, et l’a remplacée sans rien dire. En trois jours simulés, 8 appels sur 120 ont reçu de l’aide. Il a fallu refaire les mesures de cet article pour s’en apercevoir. Un nom en double empêche maintenant le jeu de démarrer.</p>
 <p><strong>Ils s’attendaient l’un l’autre.</strong> Un porteur attendait qu’un dirigeable s’en aille, et le dirigeable attendait que le porteur dégage. Ils sont restés ainsi seize heures de jeu. Le porteur cherche désormais une autre sortie.</p>
 <p><strong>Le tram roulait sur du vide.</strong> Sa poutre disparaissait dès que le milieu de son tronçon sortait du champ de la caméra, même quand le reste était bien visible.</p>
-<p><strong>Le bus reste en avance.</strong> Celui-là n’est pas réglé. À 18 h, un bus sur dix passe avec plus de 25 minutes de jeu d’avance sur l’horaire affiché. Des voies réservées devraient aider.</p>
+<p><strong>Le bus reste en avance.</strong> Celui-là n’est pas réglé. À 18 h, un bus sur dix passe avec plus de 20 minutes de jeu d’avance sur l’horaire affiché. Des voies réservées devraient aider.</p>
 <p>La troisième règle, elle, tient. Sur 54 heures de jeu suivies véhicule par véhicule, soit 9 425 départs, aucun n’est apparu ni n’a disparu en pleine rue.</p>
 <figure><img src="img/echangeur.webp" width="1200" height="675" loading="lazy" alt="Un échangeur routier à deux niveaux vu du ciel, entre des tours et des immeubles."><figcaption>L’échangeur ouest vu du ciel. Au fond, des pavillons et leurs jardins.</figcaption></figure>
 
@@ -308,8 +316,8 @@ if (chezLui(i) &amp;&amp; eveille(i) &amp;&amp; faim[i] &gt; .36 &amp;&amp; arge
 <aside class="fiche"><h2>Jouer, installer, lire</h2><ul>
 <li><a href="../../demos/basse-lumiere/jeu.html">Le jeu</a>, sur ordinateur, tablette ou téléphone. Clavier et souris, manette, ou manette dessinée à l’écran.</li>
 <li><a href="../../demos/basse-lumiere/visite.html">La visite</a>, à faire défiler, pour voir la ville avant d’y entrer.</li>
-<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.0.pdf">La spécification du jeu</a> (PDF, 60 pages) : les règles et leurs valeurs, jusqu’à la version 2.0. Les usines et les secours n’y sont pas encore.</li>
-<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.0.pdf">Le dossier d’architecture</a> (PDF, 59 pages) : le découpage, la simulation, le rendu et les mesures.</li>
+<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.1.pdf">La spécification du jeu</a> (PDF, 73 pages) : les règles et leurs valeurs, à jour des usines, des secours, du ciel et des bracelets.</li>
+<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.1.pdf">Le dossier d’architecture</a> (PDF, 73 pages) : le découpage, la simulation, le rendu et les mesures.</li>
 <li><a href="../../demos/basse-lumiere/credits.html">Les crédits et licences</a> des sons, des voix, des corps et des polices.</li></ul>
 <p>Les deux pages s’installent comme des applications, chacune avec son icône : bouton « Installer » dans Chrome ou Edge, « Partager » puis « Sur l’écran d’accueil » dans Safari. Elles marchent ensuite sans réseau, parties enregistrées comprises.</p></aside>
 

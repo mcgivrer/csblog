@@ -1,15 +1,15 @@
 /* Basse-Lumière : page de présentation. La ville du jeu tourne derrière le texte. */
 html.vit{height:auto;background:#0b1220;scroll-behavior:smooth}
-body.vit{height:auto;overflow:auto;overflow-x:clip;touch-action:auto;user-select:text;-webkit-user-select:text;font-size:17px;line-height:1.55;background:#0b1220}
+body.vit{height:auto;overflow:auto;overflow-x:clip;touch-action:auto;user-select:text;-webkit-user-select:text;font-size:17px;line-height:1.55;background:none}
 body.vit>:not(#c):not(#recit):not(#fond):not(#voile):not(#noir):not(#barre):not(dialog){visibility:hidden!important;pointer-events:none!important}
 body.vit #c{opacity:0;transition:opacity 1.4s;pointer-events:none}body.vit.direct #c{opacity:1}
 #recit,#fond,#voile,#noir,#barre{display:none}body.vit #recit{display:block}body.vit :is(#fond,#voile,#noir){display:block;position:fixed;inset:0;pointer-events:none}body.vit #barre{display:flex}
 #fond img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s}#fond img.on{opacity:1}
 #fond{z-index:-1}
 #noir{background:#0b1220;opacity:0;transition:opacity .22s}#noir.on{opacity:1}
-/* la ville vue à travers les lettres */
-#voile{background:#050709;mix-blend-mode:multiply;display:grid!important;justify-items:center;align-items:start;padding-top:max(17vh,90px);overflow:hidden}
-#voile b br{display:none}#voile b{white-space:nowrap;color:#fff;font:800 min(16.2vw,52vh)/.95 "Saira Condensed",Saira,"Arial Narrow",sans-serif;letter-spacing:-.02em;text-align:center;will-change:transform;transform-origin:7.2% 52%}
+/* la ville vue à travers les lettres : le titre donne la place des lettres, vitrine.js en perce un calque sombre */
+#voile{display:grid!important;justify-items:center;align-items:start;padding-top:max(17vh,90px);overflow:hidden}#voile canvas{position:absolute;left:0;top:0;width:100%;height:100vh;height:100lvh}
+#voile b br{display:none}#voile b{visibility:hidden;white-space:nowrap;font:800 min(16.2vw,52vh)/.95 "Saira Condensed",Saira,"Arial Narrow",sans-serif;letter-spacing:-.02em;text-align:center}
 body:not(.vit) #voile{display:none!important}
 #barre{position:fixed;z-index:3;top:0;left:0;right:0;padding:12px max(16px,3vw) 20px;background:linear-gradient(#0b1220e6,transparent);gap:8px;align-items:center}
 #barre strong{font:700 16px var(--mono);margin-right:auto;text-shadow:0 1px 8px #000}
@@ -25,7 +25,7 @@ body:not(.vit) #voile{display:none!important}
 #recit p{margin:0 0 14px;color:#c9d3e6;max-width:62ch}
 #recit small,#recit figcaption{font-size:14px;color:#8ea0c4}
 #recit #accueil{min-height:230svh}
-#accueil .pan{background:none!important;padding:0;width:min(620px,100%);top:auto!important;position:sticky;bottom:7vh;margin-top:calc(100svh - 330px);text-shadow:0 1px 14px #000,0 0 3px #000}
+#accueil .pan{--f:rgba(11,18,32,calc(var(--v,0)*.62));background:var(--f);box-shadow:0 0 0 18px var(--f);padding:0;width:min(620px,100%);top:auto!important;position:sticky;bottom:7vh;margin-top:calc(100svh - 330px);text-shadow:0 1px 14px #000,0 0 3px #000}
 #recit .go{background:var(--na);color:#1a1005;font-size:20px;min-height:52px;padding:8px 22px}#recit .go:hover{background:#ffc87f}
 #etat{display:flex;gap:10px;align-items:center;font-weight:600}#etat i{width:10px;height:10px;border-radius:50%;background:var(--na);flex:none}body.direct #etat i{background:var(--cy)}
 .rang{display:flex;flex-wrap:wrap;gap:8px}
@@ -41,17 +41,16 @@ body:not(.vit) #voile{display:none!important}
 dialog#loupe{border:0;background:rgba(11,18,32,.95);color:var(--ink);max-width:none;max-height:none;width:100%;height:100%;padding:16px;margin:0}dialog#loupe[open]{display:grid;place-items:center;align-content:center;gap:12px}#loupe img{max-width:100%;max-height:82svh;border-radius:0}#loupe div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
 #recit footer{padding:22px max(16px,5vw) 30px;background:rgba(11,18,32,.86);font-size:14px;color:#8ea0c4}#recit footer p{max-width:100ch;margin:0;color:inherit}
 #recit #fin .pan{width:min(430px,100%)}#fin{min-height:130svh!important}
-@media(max-width:900px){#voile{padding-top:15vh}#voile b{font-size:min(31vw,24vh);line-height:.86;white-space:normal}#voile b br{display:inline}#recit .pan{top:auto;bottom:16px;margin-top:62svh}#recit section{min-height:auto;padding-bottom:40svh}#recit section.d .pan{margin-left:0}#recit .pan,#recit .pan.long{position:relative;bottom:auto}#accueil .pan{margin-top:calc(100svh - 380px)}#recit #accueil{min-height:150svh}.br{grid-template-columns:88px minmax(0,1fr) 56px}#barre strong{font-size:17px}#barre button{font-size:15px;padding:6px 10px}}
-@media(pointer:coarse){#voile{mix-blend-mode:normal;background:none}#voile b br{display:none}#voile b{white-space:nowrap;color:rgba(255,255,255,.16)}}
+@media(max-width:900px){#voile{padding-top:15vh}#voile b{font-size:min(30vw,24vh);line-height:.86;white-space:normal}#voile b br{display:inline}#recit .pan{top:auto;bottom:16px;margin-top:62svh}#recit section{min-height:auto;padding-bottom:40svh}#recit section.d .pan{margin-left:0}#recit .pan,#recit .pan.long{position:relative;bottom:auto}#accueil .pan{margin-top:calc(100svh - 380px)}#recit #accueil{min-height:150svh}.br{grid-template-columns:88px minmax(0,1fr) 56px}#barre strong{font-size:17px}#barre button{font-size:15px;padding:6px 10px}}
 @media(prefers-reduced-motion:reduce){html.vit{scroll-behavior:auto}body.vit #c,#noir,#fond img{transition:none}}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px) minmax(0,1fr);gap:26px;align-items:center}.duo h3{margin-top:0}.duo p{font-size:16px}.nb.quatre{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:900px){#voile{padding-top:15vh}#voile b{font-size:min(31vw,24vh);line-height:.86;white-space:normal}#voile b br{display:inline}.duo{grid-template-columns:minmax(0,1fr);gap:4px}.duo svg{max-width:340px;margin-inline:auto!important}.nb.quatre{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){#voile{padding-top:15vh}#voile b{font-size:min(30vw,24vh);line-height:.86;white-space:normal}#voile b br{display:inline}.duo{grid-template-columns:minmax(0,1fr);gap:4px}.duo svg{max-width:340px;margin-inline:auto!important}.nb.quatre{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .suite{display:inline-flex;align-items:center;min-height:44px;color:#ffc27d;font-weight:600;text-underline-offset:4px}
 
 /* Charte McGivrer */
 #recit .pan{border:1px solid var(--line)}#accueil .pan{border:0}#recit h2{color:var(--na)}#recit h3{letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}#recit .go,#barre button{font-family:var(--mono)}#fiche{border:1px solid var(--line);border-left:2px solid var(--cy)}#fiche strong{color:var(--na)}#recit .go{font-size:16px;font-weight:700}
 @media(max-width:900px){#barre strong{white-space:nowrap;font-size:14px}#barre button{font-size:12px;white-space:nowrap;padding:6px 9px;min-height:38px}}
+/* l'accueil est plus long : le texte passe, puis les lettres grandissent jusqu'à disparaître */
+@media(max-width:900px){#recit #accueil{min-height:0;padding-bottom:125svh}#accueil .pan{background:linear-gradient(rgba(11,18,32,0),rgba(11,18,32,.9) 64px,rgba(11,18,32,.9) calc(100% - 72px),rgba(11,18,32,0));box-shadow:none;--m:max(16px,5vw);width:auto;margin-inline:calc(-1*var(--m));padding:44px var(--m) 84px}}
 /* téléphone à l'horizontale : le texte d'accueil à gauche, le titre à droite, sans recouvrement */
-@media(max-height:500px) and (orientation:landscape){#voile{padding:26px max(24px,env(safe-area-inset-right)) 0 0;justify-items:end;align-items:center}#voile b{font-size:min(17vw,42vh);line-height:.86;white-space:normal}#voile b br{display:inline}#recit #accueil{min-height:190svh}#accueil .pan{width:min(47%,430px);margin-top:0;padding-top:74px;position:relative;bottom:auto}#accueil h1{font-size:clamp(20px,6.4vh,26px)}#accueil p{font-size:15px;margin-block:8px}}
-
-@media(max-width:900px){#accueil .pan{background:linear-gradient(rgba(11,18,32,0),rgba(11,18,32,.82) 64px);margin-inline:-20px;padding:44px 20px 20px}}
+@media(max-height:500px) and (orientation:landscape){#voile{padding:26px max(24px,env(safe-area-inset-right)) 0 0;justify-items:end;align-items:center}#voile b{font-size:min(17vw,42vh);line-height:.86;white-space:normal}#voile b br{display:inline}#recit #accueil{min-height:190svh;padding-bottom:40svh}#accueil .pan{background:var(--f);box-shadow:0 0 0 18px var(--f);width:min(43%,400px);margin:0;padding:74px 0 0;position:relative;bottom:auto}#accueil h1{font-size:clamp(20px,6.4vh,26px)}#accueil p{font-size:15px;margin-block:8px}}

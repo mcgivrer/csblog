@@ -227,23 +227,27 @@
     <header class="post-head">
       <p class="eyebrow">Web and staging</p>
       <h1>Introducing an endless game without filming a single video</h1>
-      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>December 24, 2026</span></time><span class="dot">•</span><span>3 min read</span></p>
+      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>December 24, 2026</span></time><span class="dot">•</span><span>4 min read</span></p>
       <div class="tags"><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">CSS</span><span class="tag">Animated page</span></div>
     </header>
     <div class="post-body">
 
 <p class="chapo">A trailer always shows the same minute. Basse-Lumière never has two alike: its 12,000 residents work, eat and go home whether anyone is watching or not. So to introduce the game, the tour runs the city itself, live, behind the text.</p>
 <p class="actions"><a class="btn go" href="../../../demos/basse-lumiere/visite.html">Open the tour</a> <a class="btn" href="../../../demos/basse-lumiere/jeu.html">Go straight to the game</a></p>
-<figure><img src="../img/titre.webp" width="1240" height="698" loading="lazy" alt="The giant letters of the title open onto a street at night and autumn leaves."><figcaption>The title opens as you scroll. Inside the letters, the real city.</figcaption></figure>
+<figure><img src="../img/titre.webp" width="1240" height="698" loading="lazy" alt="The giant letters of the title open onto a square at night, in the rain, with a glowing tree in the middle."><figcaption>The title opens as you scroll. Inside the letters, the real city.</figcaption></figure>
 
 <h2>A title you look through</h2>
-<p>At first the screen is black, with the name of the game cut out of it. You scroll, the letters grow, and you pass through the B. The effect takes a few lines: a black veil with white letters, laid over the city and blended by multiplication. Black hides, white lets the city through.</p>
-<pre><code>#veil   { background: #050709; mix-blend-mode: multiply; }
-#veil b { color: #fff; transform-origin: 7.2% 52%; }   /* the heart of the B */
+<p>At first the screen is black, with the name of the game cut out of it. You scroll, the letters grow, and you pass through the I of LUMIÈRE. The page draws a dark layer, then erases the letters from it. The city runs behind, and you see it through the holes.</p>
+<pre><code>// k goes from 0 to 1 as you pass through; (x, y) is the middle of the I
+const z = 1 + k ** 3 * zoom;
 
-// k goes from 0 to 1 over the first screen
-title.style.transform = `scale(${1 + k ** 3 * 26})`;</code></pre>
-<p>The cube sets the pace: almost nothing moves at first, then everything opens at once. On a touch screen, plain translucent letters take the place of the veil.</p>
+layer.fillRect(0, 0, width, height);                  // everything is dark
+layer.globalCompositeOperation = 'destination-out';   // drawing erases
+layer.setTransform(z, 0, 0, z, X - x * z, Y - y * z);
+for (const l of letters) layer.fillText(l.char, l.x, l.y);</code></pre>
+<p>The cube sets the pace: almost nothing moves at first, then everything opens at once. On a phone, the text goes by first, then you pass through the title.</p>
+<figure><img src="../img/traversee.webp" width="1240" height="650" loading="lazy" alt="Four views of the opening screen on a phone: the title cut out, the text going by, the letters growing, then the city through the I."><figcaption>Four moments of the opening screen on a phone.</figcaption></figure>
+<p>At first, phones didn’t get this. The first version blended a veil with the city across the whole screen, and Claude had feared it would be too heavy for them, so they only got a pale title that faded out. I asked why. The cut-out layer does without that blending, keeps its edges sharp to the end, and now serves every screen.</p>
 
 <h2>Thirteen chapters, one camera</h2>
 <p>Each chapter gives the engine three things: a camera position, a time of day and the weather. You see the park on a June afternoon, the elevated crossing on a summer evening, and you arrive in the October rain. When a new text reaches the middle of the screen, a quarter-second fade to black hides the change.</p>
@@ -262,6 +266,7 @@ title.style.transform = `scale(${1 + k ** 3 * 26})`;</code></pre>
 <li>If the system asks for less motion, the city stays on a still picture until you start it again.</li>
 <li>The “Figer la ville” button (“Freeze the city”) stops the picture at any time, to read in peace or spare the battery.</li>
 </ul>
+<p>The first promise wasn’t being kept. The screenshots did load, but the page background covered them almost entirely. Nothing gave it away as long as the city started. They show up now.</p>
 <p>That leaves the screens nobody thinks about. A capture at the size of a phone held sideways showed the welcome text sitting on top of the title, unreadable. The text is now on the left, and the title on the right.</p>
 <figure><img src="../img/telephone.webp" width="844" height="390" loading="lazy" alt="The tour's opening screen on a phone held sideways: the text on the left, the title on the right."><figcaption>The opening screen at 844 × 390 points, after the fix.</figcaption></figure>
 
@@ -271,8 +276,8 @@ title.style.transform = `scale(${1 + k ** 3 * 26})`;</code></pre>
 <p>The game, the tour and the documents are in French.</p><ul>
 <li><a href="../../../demos/basse-lumiere/jeu.html">The game</a>, on a computer, tablet or phone. Keyboard and mouse, gamepad, or an on-screen gamepad.</li>
 <li><a href="../../../demos/basse-lumiere/visite.html">The tour</a>, a page to scroll through, to see the city before you step in.</li>
-<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.0.pdf">The game specification</a> (PDF, 60 pages): the rules and their values, up to version 2.0. Factories and emergency services aren’t in it yet.</li>
-<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.0.pdf">The architecture document</a> (PDF, 59 pages): how it is split up, the simulation, the rendering and the measurements.</li>
+<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.1.pdf">The game specification</a> (PDF, 73 pages): the rules and their values, now with the factories, the emergency services, the sky and the wristbands.</li>
+<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.1.pdf">The architecture document</a> (PDF, 73 pages): how it is split up, the simulation, the rendering and the measurements.</li>
 <li><a href="../../../demos/basse-lumiere/credits.html">Credits and licenses</a> for the sounds, voices, bodies and fonts.</li></ul>
 <p>Both pages install like apps, each with its own icon: the “Installer” button in Chrome or Edge, “Share” then “Add to Home Screen” in Safari. After that they work offline, saved games included.</p></aside>
 

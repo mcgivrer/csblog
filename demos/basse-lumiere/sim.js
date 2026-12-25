@@ -3,6 +3,7 @@
 import { DRONES, DR0 } from './drones.js';
 import { AEROS, AE0, aire, loin, toit, CREUX, DESSUS } from './aeros.js';
 import { CIEL, LO0 } from './ciel.js';
+import { HUMEURS } from './etats.js';
 import { VOIES, RONDE, armeDe } from './voies-sim.js';
 import { ARMES, LATC, portiques } from './voies.js';
 import { Climate } from './climate.js';
@@ -600,7 +601,8 @@ export class Sim {
     for (const q of this.fly) f.push(q.id, q.x, q.y, q.z, q.h, 1 + trap(q)); for (const q of this.aer) if (q.e !== 'base') f.push(q.id, q.x, q.y, q.z, q.h, (q.c === ME ? 3 : q.c >= 0 ? 2 : 0) + trap(q));
     const dr = []; for (const d of this.drs) if (d.s !== 'base' || !far(d.x, d.z)) dr.push(d.id, d.x, d.y, d.z, d.h, 3 + (d.ch & 1) * 4 + (d.ch & 2) * 8 + (d.s === 'base' ? 8 : 0)); for (const d of this.drn) if (d.s !== 'base') dr.push(d.id, d.x, d.y, d.z, d.h, d.k + (d.ch ? 4 : 0) + (d.s === 'vol' ? 0 : 8));
     for (const q of this.trains) { const L = this.city.lines[q.l]; for (let n = 0; n < 3; n++) { const [x, z, h] = linePos(L, q.s + 9.5 - n * 9.6); r.push(x, L.y, z, h, q.pax.length, q.dwell > 0 ? 1 : 0); } }
-    return { t: this.t, sky: this.sky.state(), peds: new Float32Array(p), cars: new Float32Array(k), fly: new Float32Array(f), ciel, toits: this.toitsLog(), drn: new Float64Array(dr), trains: new Float32Array(r), follow: this.follow >= 0 ? this.posOf(this.follow) : null, ride: this.myRide(), nc: this.capN || [], sc: this.scenes(fx, fz, R), pr: [...this.prio.values()].map(q => [q.i, q.j, this.t - q.t0 < 2.6 ? -1 : q.a]), sa: this.sacs(fx, fz, R) };
+    let emo; if ((this.nEmo = (this.nEmo || 0) + 1) % 4 === 1) { emo = []; for (let i = 0; i < p.length; i += 4) if (p[i] < this.pop && Math.abs(p[i + 1] - fx) < 24 && Math.abs(p[i + 2] - fz) < 24) { const e = this.etat(p[i]); if (e) emo.push(p[i], e); } if (this.room >= 0) for (let c = 0; c < this.pop; c++) if (this.st[c] === IN && this.loc[c] === this.room && this.act[c]) { const e = this.etat(c); if (e) emo.push(c, e); } } // les états réels de ceux qui sont tout près
+    return { t: this.t, emo, sky: this.sky.state(), peds: new Float32Array(p), cars: new Float32Array(k), fly: new Float32Array(f), ciel, toits: this.toitsLog(), drn: new Float64Array(dr), trains: new Float32Array(r), follow: this.follow >= 0 ? this.posOf(this.follow) : null, ride: this.myRide(), nc: this.capN || [], sc: this.scenes(fx, fz, R), pr: [...this.prio.values()].map(q => [q.i, q.j, this.t - q.t0 < 2.6 ? -1 : q.a]), sa: this.sacs(fx, fz, R) };
   }
   dehors(p, fx, fz, R) { this.capN = []; // promeneurs des parcs, enfants des rues fermées et des cours d'école
     const B = this.city.B, t = this.t, h = this.hour(), rec = h > 10 && h < 10.6 || h > 12.2 && h < 13.6 || h > 15.1 && h < 15.6, L = this.lieux ||= B.filter(b => b.type === PARC || b.sub === 'ecole').map(b => b.id), on = new Set(L.filter(i => { const b = B[i]; return Math.abs(b.x - fx) < R + b.w / 2 && Math.abs(b.z - fz) < R + b.d / 2 && (b.type === PARC || b.sub === 'ecole' && rec); })); if (!on.size) return;
@@ -617,7 +619,7 @@ export class Sim {
   }
 }
 
-for (const M of [VIE, INDUSTRIE, SECOURS, DEGATS, VOIES, DRONES, SIM_NOEL, AEROS, CIEL]) for (const k of Object.keys(M)) { if (Object.hasOwn(Sim.prototype, k)) throw new Error('fonction en double dans la simulation : ' + k); Sim.prototype[k] = M[k]; } // un nom, une seule fonction : un doublon remplacerait l'autre en silence
+for (const M of [VIE, INDUSTRIE, SECOURS, DEGATS, VOIES, DRONES, SIM_NOEL, AEROS, CIEL, HUMEURS]) for (const k of Object.keys(M)) { if (Object.hasOwn(Sim.prototype, k)) throw new Error('fonction en double dans la simulation : ' + k); Sim.prototype[k] = M[k]; } // un nom, une seule fonction : un doublon remplacerait l'autre en silence
 // Partie enregistrée : tout l'état de la ville, références comprises. La reprise est exacte : mêmes habitants, mêmes trajets, mêmes tirages.
 export const VERSION = 2; const CLASSES = () => ({ Sim, Climate, Factions });
 export const figer = sim => gz(pack(sim, CLASSES())), reveiller = async b => { const s = unpack(await ungz(b), CLASSES(), rng); if (!(s instanceof Sim) || !(s.t > 0) || !s.city?.B) throw new Error('partie illisible'); if (!s.noelB) { const b = buildCity(s.city.seed).B.at(-1); Object.assign(b, { stock: 0, raw: 0, trash: 0, price: 9, occ: 0, awake: 0, jobs: 0, res: 0, due: false, caisse: 0 }); s.city.B.push(b); s.noelB = b; s.lieux = null; } if (!s.vl) { s.reseau(); s.ronde(true); } if (!s.drn) s.initDrones(); if (!s.soif) s.adopte(buildCity(s.city.seed)); if (!s.aer) { for (const f of s.fly) { s.vb[f.c] = f.bt; s.arrive(f.c, f.to); } s.fly = []; s.initAeros(); } if (!s.gros) s.initCiel(); return s; };
@@ -637,6 +639,7 @@ export function host(post) {
     if (!sim) return;
     if (m.k === 'save') { const t = sim.t; figer(sim).then(b => post({ k: 'saved', id: m.id, b, t, pop: sim.pop, v: VERSION })).catch(e => post({ k: 'saved', id: m.id, err: e.message })); }
     if (m.k === 'me') { fx = m.fx; fz = m.fz; sim.me = { x: m.x, z: m.z, on: m.on, plat: m.plat }; sim.obs = m.obs || []; sim.obh = m.obh || []; speed = m.speed; }
+    if (m.k === 'dit') post({ k: 'dit', s: sim.dit(m.c) });
     if (m.k === 'follow') { sim.follow = m.c; post({ k: 'info', s: sim.info(m.c) }); }
     if (m.k === 'room') { sim.room = m.b; post({ k: 'room', r: sim.inRoom() }); }
     if (m.k === 'sky') { const c = sim.sky; if (m.lat !== undefined) c.setPlace(m.lat); if (m.doy !== undefined) { c.doy = m.doy; c.setPlace(c.lat); } if (m.rate !== undefined) c.rate = m.rate; if (m.force) c.force = m.force; for (let q = 0; q < 12; q++) c.step(1); post({ k: 'slow', s: (sim.second(), sim.slow()) }); }
