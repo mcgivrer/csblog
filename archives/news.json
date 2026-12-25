@@ -24,6 +24,26 @@
  },
  "news": [
   {
+    "id": "2026-12-25-basse-lumiere-sac",
+    "date": "2026-12-25",
+    "title": "Basse-Lumière: your bag, now in 3D",
+    "url": "articles/basse-lumiere/en/#sac",
+    "text": "your bag, the shops and the fridge now show a grid of small 3D objects. Tap one and its card tells you what it will do for you (<a href=\"articles/basse-lumiere/#sac\" target=\"_blank\" rel=\"noopener\">also in French</a>). On phones, the menu no longer closes as soon as you open it, and messages share a single panel at the top of the screen. <a href=\"demos/basse-lumiere/jeu.html\" target=\"_blank\" rel=\"noopener\">Play the game</a> (in French). Saved games carry over.",
+    "thumb": {
+      "img": "demos/basse-lumiere/icones/jeu-192.png"
+    },
+    "themes": [
+      "game",
+      "city",
+      "simulation",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "articles/basse-lumiere/img/sac.webp"
+  },
+  {
     "id": "2026-12-25-basse-lumiere-signes",
     "date": "2026-12-25",
     "title": "Basse-Lumière: see what passers-by have on their mind",
