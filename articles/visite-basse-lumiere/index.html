@@ -227,23 +227,27 @@
     <header class="post-head">
       <p class="eyebrow">Web et mise en scène</p>
       <h1>Présenter un jeu sans fin, sans filmer une seule vidéo</h1>
-      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><span>3 min de lecture</span></p>
+      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><span>4 min de lecture</span></p>
       <div class="tags"><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">CSS</span><span class="tag">Page animée</span></div>
     </header>
     <div class="post-body">
 
 <p class="chapo">Une bande-annonce montre toujours la même minute. Basse-Lumière n’en a pas deux pareilles : ses 12 000 habitants travaillent, mangent et rentrent chez eux que quelqu’un regarde ou non. Pour présenter le jeu, la visite fait donc tourner la ville elle-même, en direct, derrière le texte.</p>
 <p class="actions"><a class="btn go" href="../../demos/basse-lumiere/visite.html">Ouvrir la visite</a> <a class="btn" href="../../demos/basse-lumiere/jeu.html">Aller droit au jeu</a></p>
-<figure><img src="img/titre.webp" width="1240" height="698" loading="lazy" alt="Les lettres géantes du titre s'ouvrent sur une rue de nuit et des feuilles d'automne."><figcaption>Le titre s’ouvre au défilement. Dans les lettres, la vraie ville.</figcaption></figure>
+<figure><img src="img/titre.webp" width="1240" height="698" loading="lazy" alt="Les lettres géantes du titre s'ouvrent sur une place, la nuit, sous la pluie, avec un arbre lumineux au centre."><figcaption>Le titre s’ouvre au défilement. Dans les lettres, la vraie ville.</figcaption></figure>
 
 <h2>Un titre à travers lequel on regarde</h2>
-<p>Au départ, l’écran est noir et le nom du jeu y est découpé. On fait défiler, les lettres grandissent, et l’on passe à travers le B. L’effet tient en quelques lignes : un voile noir à lettres blanches, posé sur la ville et mélangé par multiplication. Le noir cache, le blanc laisse passer.</p>
-<pre><code>#voile   { background: #050709; mix-blend-mode: multiply; }
-#voile b { color: #fff; transform-origin: 7.2% 52%; }   /* le cœur du B */
+<p>Au départ, l’écran est noir et le nom du jeu y est découpé. On fait défiler, les lettres grandissent, et l’on passe à travers le I de LUMIÈRE. La page dessine un calque sombre, puis y efface les lettres. La ville tourne derrière, et on la voit par les trous.</p>
+<pre><code>// k va de 0 à 1 pendant la traversée ; (x, y) est le milieu du I
+const z = 1 + k ** 3 * zoom;
 
-// k va de 0 à 1 sur le premier écran
-titre.style.transform = `scale(${1 + k ** 3 * 26})`;</code></pre>
-<p>Le cube est là pour le rythme : presque rien ne bouge au début, puis tout s’ouvre d’un coup. Sur un écran tactile, le voile laisse la place à de simples lettres translucides.</p>
+calque.fillRect(0, 0, largeur, hauteur);               // tout est sombre
+calque.globalCompositeOperation = 'destination-out';   // dessiner efface
+calque.setTransform(z, 0, 0, z, X - x * z, Y - y * z);
+for (const l of lettres) calque.fillText(l.signe, l.x, l.y);</code></pre>
+<p>Le cube est là pour le rythme : presque rien ne bouge au début, puis tout s’ouvre d’un coup. Sur un téléphone, le texte passe d’abord, puis la traversée commence.</p>
+<figure><img src="img/traversee.webp" width="1240" height="650" loading="lazy" alt="Quatre vues de l'accueil sur un téléphone : le titre découpé, le texte qui passe, les lettres qui grandissent, puis la ville à travers le I."><figcaption>Quatre moments de l’accueil sur un téléphone.</figcaption></figure>
+<p>Au début, les téléphones n’y avaient pas droit. La première version mélangeait un voile et la ville sur tout l’écran, et Claude avait craint que ce soit trop lourd pour eux : ils ne recevaient qu’un titre pâle qui s’effaçait. J’ai demandé pourquoi. Le calque percé se passe de ce mélange, garde des bords nets jusqu’au bout, et sert maintenant à tous les écrans.</p>
 
 <h2>Treize chapitres, une seule caméra</h2>
 <p>Chaque chapitre donne au moteur trois choses : une position de caméra, une heure et un temps qu’il fait. Le parc se visite un après-midi de juin, la traversée un soir d’été, l’arrivée sous la pluie d’octobre. Quand un nouveau texte arrive au milieu de l’écran, un fondu au noir d’un quart de seconde cache le changement.</p>
@@ -262,6 +266,7 @@ titre.style.transform = `scale(${1 + k ** 3 * 26})`;</code></pre>
 <li>Si le système demande moins d’animations, la ville reste sur une image fixe jusqu’à ce qu’on la relance.</li>
 <li>« Figer la ville » arrête l’image à tout moment, pour lire tranquillement ou reposer la batterie.</li>
 </ul>
+<p>La première promesse n’était pas tenue. Les captures se chargeaient bien, mais le fond de la page les recouvrait presque entièrement. Rien ne le signalait tant que la ville démarrait. Elles se voient maintenant.</p>
 <p>Restent les écrans auxquels on ne pense pas. Une capture au format d’un téléphone tenu en largeur montrait le texte d’accueil posé sur le titre, illisible. Il est maintenant à gauche, et le titre à droite.</p>
 <figure><img src="img/telephone.webp" width="844" height="390" loading="lazy" alt="L'accueil de la visite sur un écran de téléphone en largeur : le texte à gauche, le titre à droite."><figcaption>L’accueil sur un écran de 844 × 390 points, après correction.</figcaption></figure>
 
@@ -270,8 +275,8 @@ titre.style.transform = `scale(${1 + k ** 3 * 26})`;</code></pre>
 <aside class="fiche"><h2>Jouer, installer, lire</h2><ul>
 <li><a href="../../demos/basse-lumiere/jeu.html">Le jeu</a>, sur ordinateur, tablette ou téléphone. Clavier et souris, manette, ou manette dessinée à l’écran.</li>
 <li><a href="../../demos/basse-lumiere/visite.html">La visite</a>, à faire défiler, pour voir la ville avant d’y entrer.</li>
-<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.0.pdf">La spécification du jeu</a> (PDF, 60 pages) : les règles et leurs valeurs, jusqu’à la version 2.0. Les usines et les secours n’y sont pas encore.</li>
-<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.0.pdf">Le dossier d’architecture</a> (PDF, 59 pages) : le découpage, la simulation, le rendu et les mesures.</li>
+<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.1.pdf">La spécification du jeu</a> (PDF, 73 pages) : les règles et leurs valeurs, à jour des usines, des secours, du ciel et des bracelets.</li>
+<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.1.pdf">Le dossier d’architecture</a> (PDF, 73 pages) : le découpage, la simulation, le rendu et les mesures.</li>
 <li><a href="../../demos/basse-lumiere/credits.html">Les crédits et licences</a> des sons, des voix, des corps et des polices.</li></ul>
 <p>Les deux pages s’installent comme des applications, chacune avec son icône : bouton « Installer » dans Chrome ou Edge, « Partager » puis « Sur l’écran d’accueil » dans Safari. Elles marchent ensuite sans réseau, parties enregistrées comprises.</p></aside>
 

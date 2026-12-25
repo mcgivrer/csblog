@@ -24,6 +24,26 @@
  },
  "news": [
   {
+    "id": "2026-12-25-basse-lumiere-signes",
+    "date": "2026-12-25",
+    "title": "Basse-Lumière: see what passers-by have on their mind",
+    "url": "articles/basse-lumiere/en/#signes",
+    "text": "a wristband now shows why someone is in a hurry: hungry, late, off to a job interview. Look at them, and a label tells you the rest. On phones, the tour now opens the way it does on a computer, with the city seen through the letters of the title (<a href=\"articles/basse-lumiere/#signes\" target=\"_blank\" rel=\"noopener\">also in French</a>). <a href=\"demos/basse-lumiere/jeu.html\" target=\"_blank\" rel=\"noopener\">Play the game</a> or <a href=\"demos/basse-lumiere/visite.html\" target=\"_blank\" rel=\"noopener\">take the tour</a> (both in French). Saved games carry over.",
+    "thumb": {
+      "img": "demos/basse-lumiere/icones/jeu-192.png"
+    },
+    "themes": [
+      "game",
+      "city",
+      "simulation",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "articles/basse-lumiere/img/bracelets.webp"
+  },
+  {
     "id": "2026-12-25-basse-lumiere-ciel",
     "date": "2026-12-25",
     "title": "Basse-Lumière: air taxis, airships and heavy haulers",
@@ -68,7 +88,7 @@
     "date": "2026-12-24",
     "title": "Basse-Lumière",
     "url": "articles/basse-lumiere/en/",
-    "text": "a cyberpunk city that lives in your browser tab: 12,000 residents with a home, a job and an appetite, real trams, traffic and drone deliveries, and you, a courier with rent to pay. The article tells how it runs and what broke along the way (<a href=\"articles/basse-lumiere/\" target=\"_blank\" rel=\"noopener\">also in French</a>). <a href=\"demos/basse-lumiere/jeu.html\" target=\"_blank\" rel=\"noopener\">Play the game</a> (in French), or read the <a href=\"demos/basse-lumiere/docs/basse-lumiere-specification-v2.0.pdf\" target=\"_blank\" rel=\"noopener\">game spec</a> and the <a href=\"demos/basse-lumiere/docs/basse-lumiere-architecture-v2.0.pdf\" target=\"_blank\" rel=\"noopener\">architecture</a> (PDF, in French). Installable as an app, works offline.",
+    "text": "a cyberpunk city that lives in your browser tab: 12,000 residents with a home, a job and an appetite, real trams, traffic and drone deliveries, and you, a courier with rent to pay. The article tells how it runs and what broke along the way (<a href=\"articles/basse-lumiere/\" target=\"_blank\" rel=\"noopener\">also in French</a>). <a href=\"demos/basse-lumiere/jeu.html\" target=\"_blank\" rel=\"noopener\">Play the game</a> (in French), or read the <a href=\"demos/basse-lumiere/docs/basse-lumiere-specification-v2.1.pdf\" target=\"_blank\" rel=\"noopener\">game spec</a> and the <a href=\"demos/basse-lumiere/docs/basse-lumiere-architecture-v2.1.pdf\" target=\"_blank\" rel=\"noopener\">architecture</a> (PDF, in French). Installable as an app, works offline.",
     "thumb": {
       "img": "demos/basse-lumiere/icones/jeu-192.png"
     },
