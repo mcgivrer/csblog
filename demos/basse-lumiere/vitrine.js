@@ -92,7 +92,7 @@ addEventListener('scroll', () => { att ||= requestAnimationFrame(defile); }, { p
 for (const e of ['keydown', 'keyup']) document.addEventListener(e, v => { if (body.classList.contains('vit')) v.stopPropagation(); }); // les touches du jeu attendent l'entrée en ville
 
 // --- captures en grand
-const G = [...document.querySelectorAll('.gal button')]; let gi = 0; const voir = i => { gi = (i + G.length) % G.length; const im = G[gi].querySelector('img'); $('gi').src = im.src; $('gi').alt = im.alt; $('gl').textContent = G[gi].textContent; if (!$('loupe').open) $('loupe').showModal(); };
+const G = [...document.querySelectorAll('.gal button')]; let gi = 0; const voir = i => { gi = (i + G.length) % G.length; const im = G[gi].querySelector('img'); $('gi').src = im.src; $('gi').alt = im.alt; $('gl').textContent = G[gi].textContent; $('gt').textContent = `Capture ${gi + 1} sur ${G.length}`; if (!$('loupe').open) $('loupe').showModal(); };
 G.forEach((b, i) => b.onclick = () => voir(i)); $('gp').onclick = () => voir(gi - 1); $('gn').onclick = () => voir(gi + 1); $('gx').onclick = () => $('loupe').close(); $('loupe').onkeydown = e => { if (e.key === 'ArrowLeft') voir(gi - 1); if (e.key === 'ArrowRight') voir(gi + 1); };
 
 // --- démarrage du direct, pause, entrée dans la ville
