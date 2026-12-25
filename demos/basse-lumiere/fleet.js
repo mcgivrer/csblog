@@ -7,6 +7,7 @@ import { build, fitHelmet } from './cyber/vehicles.js';
 import { crew, buildCrewMember } from './cyber/personnages.js';
 import { PLANCHES } from './autos.js';
 import { MIL, milOf } from './factions.js';
+import { PORTEURS } from './porteurs.js';
 import { sosDe } from './secours-sim.js';
 
 // Matières : 0 peinture, 1 vitrage, 2 phare, 3 feu, 4 néon, 5 mat noir, 6 propulseur, 7 métal, 8 couleur propre, 9 girouette, 10 éclairage intérieur, 11 vitres éclairées, 12 écran publicitaire, 13 gyrophare
@@ -148,7 +149,7 @@ function vtol(s, t) { const [A, D, L, G] = VT[t], N = '#16191d', k = (x, y) => (
   if (!s.hi) return; const fl = y => .86 * k(0, y); s.two(1.24, .92, .06, 'caisse', -.42, 1.10, .80, [-.06, 0, 0], t === 'evac' ? '#8fa6ad' : N); s.two(1.02, .72, .05, 'caisse', -.42, 1.10, .84, [-.06, 0, 0], D); if (t === 'evac') { s.etoile(.72, 1.86, y => .90, .26, '#2fb4d6'); s.two(.40, .13, .02, 'led', -1.62, 1.72, .90, [0, .10, 0], '#2fb4d6'); s.two(.13, .40, .02, 'led', -1.62, 1.72, .902, [0, .10, 0], '#2fb4d6'); s.box(.42, .02, .13, 'led', -.40, 2.60, 0, null, '#2fb4d6'); s.box(.13, .02, .42, 'led', -.40, 2.602, 0, null, '#2fb4d6'); } else { s.plaque([[-.42, 1.38], [-.68, .92], [-.16, .92]], () => .885, 'led', '#e09a18'); s.plaque([[-.42, 1.26], [-.57, .98], [-.27, .98]], () => .890, 'bande', '#101215'); }
   for (let q = 0; q < 6; q++) s.two(.10, .26, .02, 'bande', 1.55 + q * .20, 2.14, .60 - q * .05, [0, .24, .5], t === 'evac' ? '#c23a30' : '#d9a01c'); for (const x of [-1.32, .48]) { s.two(.42, .34, .10, 'caisse', x, .86, .72, null, N); s.two(.16, .16, .12, 'chassis', x, .86, .73); } s.two(.46, .40, .06, 'caisse', -2.10, 1.42, .74, [0, .20, -.2], N); for (let q = 0; q < 4; q++) s.two(.40, .03, .07, 'chassis', -2.10, 1.30 + q * .08, .76, [0, .20, -.2]); s.two(.8, .05, .05, 'caisse', .2, 2.60, .30, null, D); s.box(.9, .06, .7, 'caisse', .55, 2.58, 0, null, D); s.box(.015, .85, .015, 'caisse', 1.5, 3.0, 0, null, N); s.box(.30, .10, .30, 'led', 3.24, 2.22, 0, null, '#ffb23a'); s.two(.50, .16, .05, 'caisse', .4, 1.58, .86, null, N); if (q4) for (const x of [-1.05, 1.42]) s.zebre(x - .34, x + .10, 1.82, 2.02, 2.42 + .88 * 1.17, 3, '#d9a01c'); s.box(.6, .05, .05, 'caisse', -1.5, .30, .20, [0, 0, .5], '#30353b'); }
 for (const t of ['evac', 'feu', 'sar']) OWN['vtol_' + t] = s => { vtol(s, t); s.g.scale.setScalar(.62); };
-Object.assign(OWN, PLANCHES, { ctruck: s => PLANCHES.camion(s, 5.9, -4.42, true), ctruckc: s => PLANCHES.camion(s, 4.3, -3.52, false) });
+Object.assign(OWN, PLANCHES, PORTEURS, { ctruck: s => PLANCHES.camion(s, 5.9, -4.42, true), ctruckc: s => PLANCHES.camion(s, 4.3, -3.52, false) });
 const own = (n, hi) => { const s = shop(hi); OWN[n](s); s.evide(); return s.g; };
 const his = (kind, opts, lod, crew) => build(kind, { body: '#888888', neon: '#22e0d6', trim: '#3c434c' }, opts, crew ? { driver: crew } : {}, lod);
 const kit = (g, hi, police) => { if (police) { const s = shop(hi); s.box(.26, .10, 1.15, 'gyro', .15, 1.52, 0); s.two(1.6, .22, .02, 'pub', 0, .62, .985); g.add(s.g); } return g; };
@@ -161,11 +162,12 @@ export const MODELS = [ // le poids du tirage et les essieux sont repris dans AX
   P(2, 'C-VAN 680', 4, 'van'), P(2, 'C-VAN 500 VIP', 2, 'vip'), P(2, 'C-VAN 820 EXP', 2, 'exp'),
   P(3, 'M-CYBER 350', 3, 'm350'), P(3, 'MS-CYBER 900', 2, 'ms900'),
   { kind: 4, n: 'Bus', part: 1, f: h => his('bus', { ligne: 'L2' }, h ? 1 : 2) },
-  { kind: 5, n: 'Navette', part: 3, paint: 2, f: h => own('aero', h) }, { kind: 5, n: 'Aérotaxi', part: 2, paint: 2, f: h => own('aerotaxi', h) },
+  P(5, 'Navette', 3, 'aero'), P(5, 'Aérotaxi', 2, 'aerotaxi', 3), P(5, 'CD-HEAVY 1200', 0, 'cargo', 3), P(5, 'VT-UAV 3200', 0, 'titan', 3),
   { kind: 2, n: 'Ambulance', part: 0, paint: 3, f: h => own('ambulance', h) }, { kind: 1, n: 'Engin de pompiers', part: 0, paint: 3, f: h => own('pompe', h) }, { kind: 1, n: 'Unité de secours', part: 0, paint: 3, f: h => own('secours', h) }, ...['evac', 'feu', 'sar'].map((t, i) => ({ kind: 5, n: ['EVAC-01', 'INCENDIE 04', 'SECOURS 07'][i], part: 0, paint: 3, f: h => own('vtol_' + t, h) })),
   ...['jeep', 'vab', 'apc', 'mbt', 'x9'].map((k, i) => ({ kind: MIL[i].kind, n: MIL[i].n, part: 0, mil: 1, paint: 4, f: h => own(k, h) })),
 ];
 const MILB = MODELS.length - 5;
 export const LENGTH = [5, 8.6, 5.7, 3.7, 12.1]; // encombrement retenu par la simulation
+export const pickPorteur = k => MILB - 8 + k; // 0 fret, 1 blindés
 export const pickVtol = t => MILB - 3 + t; // 0 évacuation, 1 incendie, 2 recherche
 export const pickModel = (kind, id) => { const M = milOf(id); if (M) return MILB + M.m; const S = sosDe(id); if (S) return MILB - 7 + S; let s = 0; for (const m of MODELS) if (m.kind === kind) s += m.part; let r = (id * 7919) % s; for (let i = 0; i < MODELS.length; i++) if (MODELS[i].kind === kind && (r -= MODELS[i].part) < 0) return i; return 0; };

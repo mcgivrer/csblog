@@ -56,7 +56,7 @@ export const DEGATS = {
     for (const q of B) if (q !== b && q.block === b.block && q.type !== PARC && this.ouvert(q)) q.dm = Math.max(q.dm || 0, Math.min(.6, (q.dm || 0) + .14)); const r = this.boom(b.door.x, b.door.z, 7, false, 0); this.emit('chute', { b: id, r, bl, reloges, nom }); this.emit('news', { m: `Effondrement, ${nom} : ${reloges ? reloges + ' habitants à reloger, ' : ''}${bl ? bl + ' blessés' : 'aucun blessé'}` });
   },
   crash(id, v) { // un véhicule de la circulation est percuté violemment : il s'arrête, son conducteur descend ou tombe
-    const k = this.cars.find(k => k.id === id); if (!k || k.ph) return null; const s = k.v, c = k.c, fac = k.fac; k.v = 0; const r = this.take(id); if (!r) { k.v = s; return null; } r.v = s; r.fac = fac; r.pol = !!k.pol || fac === 0; if (c >= 0 && v > 9 && this.st[c] === WALK) this.hit(c, r.x + Math.cos(r.h) * 1.9, r.z - Math.sin(r.h) * 1.9, v * .6, true); return r;
+    const k = this.cars.find(k => k.id === id); if (!k || k.ph || k.susp) return null; const s = k.v, c = k.c, fac = k.fac; k.v = 0; const r = this.take(id); if (!r) { k.v = s; return null; } r.v = s; r.fac = fac; r.pol = !!k.pol || fac === 0; if (c >= 0 && v > 9 && this.st[c] === WALK) this.hit(c, r.x + Math.cos(r.h) * 1.9, r.z - Math.sin(r.h) * 1.9, v * .6, true); return r;
   },
   bilan() { return this.city.B.filter(b => b.dm > 0 || b.chg).map(b => ({ i: b.id, d: b.dm || 0, f: b.fi || 0, a: b.al ? 1 : 0, r: b.type === RUINE ? b.ru : -1, n: b.name, s: b.sub, h: b.h, im: b.im || [], o: b.fo || null })); },
 };

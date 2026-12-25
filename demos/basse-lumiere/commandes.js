@@ -16,13 +16,14 @@ export const CMD = {
   tram: { nom: 'Passager du tram', ok: ['Demander l\'arrêt ; à quai, descendre', 'KeyE', 'E'], veh: ['Prendre les commandes', 'KeyX', 'X'], top: VUE },
   rame: { nom: 'Aux commandes du tram', rt: ['Avancer', null, 'Z'], lt: ['Freiner', null, 'S'], ok: ['À quai, descendre', 'KeyE', 'E'], no: ['Avertisseur', 'KeyK', 'K'], veh: ['Rendre les commandes', 'KeyX', 'X'], top: VUE },
   bus: { nom: 'Passager du bus', ok: ['Demander l\'arrêt ; à l\'arrêt, descendre', 'KeyE', 'E'], veh: ['Prendre le volant', 'KeyX', 'X'], top: VUE },
-  taxi: { nom: 'En taxi', top: VUE },
+  taxi: { nom: 'En taxi, en aérotaxi', top: VUE },
+  toit: { nom: 'Sur un toit', stick: ['Marcher', null, 'ZQSD'], ok: ['Monter dans l\'aérotaxi, ou redescendre dans la rue', 'KeyE', 'E'] },
   lit: { nom: 'Endormi', ok: ['Se réveiller', 'KeyE', 'E'] },
   rien: { nom: 'Un instant' },
 };
-export const LISTE = ['pied', 'salle', 'quai', 'route', 'lourd', 'moto', 'navette', 'arme', 'canon', 'tram', 'rame', 'bus', 'taxi'], ORDRE = ['stick', 'rt', 'lt', 'ok', 'no', 'veh', 'top', 'lb', 'rb'];
+export const LISTE = ['pied', 'salle', 'quai', 'route', 'lourd', 'moto', 'navette', 'arme', 'canon', 'tram', 'rame', 'bus', 'taxi', 'toit'], ORDRE = ['stick', 'rt', 'lt', 'ok', 'no', 'veh', 'top', 'lb', 'rb'];
 export const TOUJOURS = { view: ['Plan et GPS', 'KeyM', 'M'], menu: ['Menu : sac, aide, factions, ville, ciel, taxi, réglages', 'menu', 'I, H, L, C, V, T, O'] };
 export function situation(me, ride) {
   if (me.mode === 'drive') return ride.s.fly ? ride.s.gun ? 'canon' : 'navette' : ride.s.gun ? 'arme' : ride.kind === 3 ? 'moto' : ride.kind === 1 || ride.kind === 4 ? 'lourd' : 'route';
-  if (me.mode === 'train') return me.bus ? 'bus' : me.man !== undefined ? 'rame' : 'tram'; if (me.mode === 'taxi') return 'taxi'; if (me.mode === 'sleep') return 'lit'; if (me.mode !== 'walk') return 'rien'; return me.plat ? 'quai' : me.in ? 'salle' : 'pied';
+  if (me.mode === 'train') return me.bus ? 'bus' : me.man !== undefined ? 'rame' : 'tram'; if (me.mode === 'taxi') return 'taxi'; if (me.mode === 'sleep') return 'lit'; if (me.mode !== 'walk') return 'rien'; return me.toit !== undefined ? 'toit' : me.plat ? 'quai' : me.in ? 'salle' : 'pied';
 }
