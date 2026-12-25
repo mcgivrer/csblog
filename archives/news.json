@@ -24,6 +24,26 @@
  },
  "news": [
   {
+    "id": "2026-12-25-basse-lumiere-secours",
+    "date": "2026-12-25",
+    "title": "Basse-Lumière: help gets through again",
+    "url": "articles/basse-lumiere/en/#nouveau",
+    "text": "after an explosion or a crash, ambulances and fire trucks now reach the scene. Before this, one attack could leave the whole city without help (<a href=\"articles/basse-lumiere/#nouveau\" target=\"_blank\" rel=\"noopener\">also in French</a>). Passers-by now hold their umbrella by the handle, and your footsteps match your stride and the ground you walk on. <a href=\"demos/basse-lumiere/jeu.html\" target=\"_blank\" rel=\"noopener\">Play the game</a> (in French). Saved games carry over, and stuck ambulances sort themselves out when you load one.",
+    "thumb": {
+      "img": "demos/basse-lumiere/icones/jeu-192.png"
+    },
+    "themes": [
+      "game",
+      "city",
+      "simulation",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "articles/basse-lumiere/img/secours.webp"
+  },
+  {
     "id": "2026-12-25-basse-lumiere-sac",
     "date": "2026-12-25",
     "title": "Basse-Lumière: your bag, now in 3D",
