@@ -1,6 +1,8 @@
 // Basse-Lumière — cœur de simulation. Aucun rendu, aucun DOM : tourne dans un Web Worker ou sous Node.
 // Unités : mètres, secondes simulées. 1 minute de jeu = 2 s simulées (journée = 48 min à vitesse x1).
 import { DRONES, DR0 } from './drones.js';
+import { AEROS, AE0, aire, loin, toit, CREUX, DESSUS } from './aeros.js';
+import { CIEL, LO0 } from './ciel.js';
 import { VOIES, RONDE, armeDe } from './voies-sim.js';
 import { ARMES, LATC, portiques } from './voies.js';
 import { Climate } from './climate.js';
@@ -202,7 +204,7 @@ export class Sim {
     this.reseau();
     this.gates = [[20, 180], [620, 540], [230, 620], [620, 90], [400, 20]].map(([x, z]) => B.filter(b => b.type !== 0 && b.type !== PARC && !b.sub).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]); this.depot = B.filter(b => b.type === 4).sort((a, b) => Math.hypot(a.x - 470, a.z - 520) - Math.hypot(b.x - 470, b.z - 520))[0]; // terminaux de fret et dépôt de bus
     this.buses = []; this.trains = []; lines.forEach((L, l) => { L.id = l; L.wait = L.stops.map(() => []); if (L.bus) { for (let q = 0; q < 6; q++) this.buses.push({ l, at: Math.floor(q * L.stops.length / 6), car: null, pax: [], dwell: 3 }); return; } const m = l === 2 ? 5 : 6; for (let q = 0; q < m; q++) { const s = L.len * q / m; let nx = L.stops.findIndex(o => o.s > s); if (nx < 0) nx = 0; this.trains.push({ id: this.trains.length, l, s, v: 0, dwell: 0, nx, pax: [] }); } });
-    this.fac = new Factions(this.city, rng(seed + 77)); this.capacity = 0; this.initVie(); this.initIndustrie(); this.initSecours(); this.ronde(true); this.initDrones(); this.second();
+    this.fac = new Factions(this.city, rng(seed + 77)); this.capacity = 0; this.initVie(); this.initIndustrie(); this.initSecours(); this.ronde(true); this.initDrones(); this.initAeros(); this.initCiel(); this.second();
   }
   hour() { return this.t / SPM / 60 % 24; }
   onShift(c, m = 0) { if (this.work[c] < 0) return false; const h = (this.hour() + m - this.shift[c] + 24) % 24; return h < 8.5; }
@@ -217,7 +219,7 @@ export class Sim {
     if (a === 2 && this.age[c] >= 18 || a === 9 && this.st[c] === MIS) this.money[c] += h * [9, 17, 60][this.cls[c]];
     this.soif[c] = Math.min(1, this.soif[c] + h * (a === 0 ? .045 : .13) * (1 + .05 * Math.max(0, this.sky.T - 23)));
   }
-  near(type, x, z, ok) { let b = null, bd = 1e9; for (const q of this.city.B) if (q.type === type && !q.al && this.pow[q.block] && (!ok || ok(q))) { const d = (Math.abs(q.door.x - x) + Math.abs(q.door.z - z)) * (.7 + this.R() * .8); if (d < bd) { bd = d; b = q; } } return b; }
+  near(type, x, z, ok) { let b = null, bd = 1e9; for (const q of this.city.B) if (q.type === type && !q.al && this.pow[q.block] && (!ok || ok(q))) { const d = (Math.abs(q.door.x - x) + Math.abs(q.door.z - z)) * (.7 + this.R() * .8) * (type < 4 && this.annonce(q.id, x, z) ? .7 : 1); if (d < bd) { bd = d; b = q; } } return b; }
   think(c) {
     this.tick(c); const B = this.city.B, R = this.R, t = this.t, loc = this.loc[c], here = B[loc], min = m => this.until[c] = t + m * SPM * (.7 + R() * .6), but = this.but[c]; if (but === BUT.MALADE) { this.until[c] = t + 60; return; } if (but) { this.but[c] = 0; if (but === BUT.ENTRETIEN) this.repond(c, here); if (but === BUT.SOIGNE) { this.energy[c] = Math.max(this.energy[c], .8); return this.go(c, this.home[c], 1); } }
     if (this.act[c] === 0 && this.energy[c] < .95 && !(this.onShift(c) && this.energy[c] > .45)) return min(30);
@@ -261,10 +263,11 @@ export class Sim {
     a.occ--; this.dest[c] = to; this.next[c] = act; this.trip[c] = this.t; this.gate[c] = -1; this.md[c] = 0; if (b === this.noelB && act === 4) b.route = (b.route || 0) + 1;
     const d = Math.abs(a.door.x - b.door.x) + Math.abs(a.door.z - b.door.z), R = this.R, W = this.sky, bad = W.rain + W.snow * 1.5 + W.storm, v = this.vt[c], here = v && this.vb[c] === a.id, back = to === this.home[c];
     if (d > 140 && here && b !== this.noelB) { // au marché de Noël, on vient à pied ou en transports
-      if (v === 3 && W.storm < .5 && this.fly.length < 165) { this.st[c] = FLY; this.md[c] = 5; this.addFly(c, a, b); return; }
+      if (v === 3 && W.storm < .5 && this.fly.length < 165 && toit(a) && toit(b) && !this.visee(b.id, null, 1) && loin(a, b) > 60) { this.st[c] = FLY; this.md[c] = 5; this.addFly(c, a, b); return; }
       if (v === 1 && this.vs[c] >= 0) { if (back || R() < .9) { this.st[c] = WALK; this.md[c] = 3; this.gate[c] = WALKTO + this.vs[c]; this.walkers.push(c); this.leg[c] = 4; [this.x[c], this.z[c]] = a.fd; this.tx[c] = a.door.x; this.tz[c] = a.door.z; return; } }
       else if (v === 2 && (back || bad < .7 && W.depth < 4) || v === 1 && (back || R() < .9)) { this.st[c] = CAR; this.md[c] = v === 1 ? 3 : 4; this.x[c] = a.gar.x; this.z[c] = a.gar.z; this.gq.push({ c, b: a, to: b, kind: v === 1 ? 0 : 3, t: this.t }); return; }
     }
+    if (d > 200 && this.age[c] >= 14 && this.money[c] > 2.2 * this.tarif(a, b) && R() < [.05, .32, .85][this.cls[c]] * (1 + .5 * bad) && this.hele(c, a, b)) { this.st[c] = FLY; this.md[c] = 5; return; }
     this.onFoot(c, a, b, d, bad);
   }
   onFoot(c, a, b, d, bad) { const m = d > 170 ? this.bestMetro(a.door, b.door) : null, w = d / 1.95 * (1.25 + .5 * bad + (d > 420 ? .35 : 0)); if (m && m.time * (.85 + this.R() * .3) < w) { this.gate[c] = m.code; this.md[c] = this.city.lines[m.code / 10000 | 0].bus ? 2 : 1; } this.st[c] = WALK; this.walkers.push(c); this.leg[c] = 4; [this.x[c], this.z[c]] = a.fd; this.tx[c] = a.door.x; this.tz[c] = a.door.z; } // on passe la porte, puis le trottoir
@@ -391,6 +394,7 @@ export class Sim {
   stepCars(dt) {
     const S = NSEG, me = this.me, grip = this.sky.grip; let gone = false; this.urgs = this.iv.length ? this.cars.filter(k => k.urg && !k.ph && !k.vq) : null;
     for (const k of this.cars) {
+      if (k.susp) { k.v = 0; continue; } // encore au bout des câbles
       if (k.vq) { this.vrStep(k, dt); continue; }
       if (k.ph) { if (k.sl !== undefined && k.ph !== 'in' && k.ph !== 'out') this.parkStep(k, dt); else this.garStep(k, dt); if (k.dead) gone = true; continue; }
       const len = LEN[k.kind], d = k.seg & 3, vm = k.job?.k === 'rond', last = k.seg === k.to.seg && k.p <= k.to.p + .5 && !k.skip, i = (k.seg >> 2) % (N + 1) + DX[d], j = ((k.seg >> 2) / (N + 1) | 0) + DZ[d], e = k.alt ?? (vm && i === ARMES[k.job.a].i && j === ARMES[k.job.a].j ? ARMES[k.job.a].d : this.itin(k)[k.to.seg * S + k.seg]), arme = i === 0 || j === 0 || i === N || j === N ? armeDe(i, j, e) : -1, turn = !last && e !== d, left = !last && e === (d + 3) % 4;
@@ -483,22 +487,6 @@ export class Sim {
     for (const b of [...this.posts, this.city.B[this.fac.hq[0]]].sort((a, b) => d(a) - d(b))) { if (i >= n) break; const m = n > 3 && i === 0 ? 2 : 0, k = this.out(b, -1, D, MIL[m].kind, milId(m, 0, this.fac.q)); if (!k) continue; this.fac.q++; k.mil = m; k.fac = 0; k.pol = true; k.base = b; k.job = { door: D, k: 'police' }; k.tour = [{ door: this.dock(b, k.kind), k: 'home' }]; i++; }
   }
   stepBuses() { for (const u of this.buses) if (!u.car) { const L = this.city.lines[u.l], D = this.city.stations[L.stops[u.at].st].door, k = this.out(this.depot, -1, D, 4); if (k) { u.car = k; k.bus = u; k.base = this.depot; } } }
-  // --- navettes volantes : couloirs aériens au-dessus des rues
-  addFly(c, a, b) { // décollage du toit, trajet au-dessus des rues, atterrissage sur l'autre toit
-    const rd = D => D.side < 2 ? [D.x, Math.round(D.z / P) * P] : [Math.round(D.x / P) * P, D.z], pad = q => [q.x + q.w * .15, q.z + q.d * .15], A = rd(a.door), Z = rd(b.door), w = [], ah = a.door.side < 2, bh = b.door.side < 2, alt = 26 + this.R() * 26, pa = pad(a), pb = pad(b);
-    if (ah && bh) { const x = Math.round(Z[0] / P) * P; w.push([x, A[1]], [x, Z[1]]); } else if (!ah && !bh) { const z = Math.round(Z[1] / P) * P; w.push([A[0], z], [Z[0], z]); } else w.push(ah ? [Z[0], A[1]] : [A[0], Z[1]]);
-    const W = [[...pa, a.h + 5], [...A, a.h + 5], ...w.map(q => [...q, alt]), [...Z, alt], [...Z, b.h + 5], [...pb, b.h + 5], [...pb, b.h - 2.2]];
-    this.fly.push({ id: 2e6 + c, c, x: pa[0], z: pa[1], y: a.h - 2.2, v: 0, w: W, k: 0, to: b.door, bt: b.id, h: Math.atan2(A[0] - pa[0], A[1] - pa[1]) });
-  }
-  stepFly(dt) {
-    let gone = false;
-    for (const f of this.fly) {
-      const [x, z, y] = f.w[f.k], dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz), dy = y - f.y, last = f.k === f.w.length - 1, up = d < .3; f.y += Math.sign(dy) * Math.min(Math.abs(dy), (last ? 2.4 : up ? 9 : 7) * dt);
-      if (up) f.v = 0; else { f.v = Math.min(24, f.v + 7 * dt, Math.sqrt(12 * d) + 1); const m = Math.min(d, f.v * dt); f.x += dx / d * m; f.z += dz / d * m; const w = Math.atan2(dx, dz); let e = w - f.h; e -= Math.round(e / 6.2832) * 6.2832; f.h += e * Math.min(1, dt * 2.5); }
-      if (d < .5 && Math.abs(dy) < (f.k > 1 && f.k < f.w.length - 3 ? 99 : .3)) { f.k++; if (f.k >= f.w.length) { f.dead = gone = true; this.vb[f.c] = f.bt; this.arrive(f.c, f.to); this.done.fly++; } }
-    }
-    if (gone) this.fly = this.fly.filter(f => !f.dead);
-  }
   stepTrains(dt) {
     const S = this.city.stations;
     for (const r of this.trains) {
@@ -532,7 +520,7 @@ export class Sim {
     }
     // des marcheurs ont pu être ajoutés pendant la boucle : ils sont déjà en fin de liste
     W.length = o;
-    if (this.downs.length) this.stepDowns(); this.stepBuses(); this.stepGar(); this.stepPark(); this.stepCars(dt); this.stepFly(dt); this.stepDrones(dt); this.stepEssaim(dt); this.stepTrains(dt);
+    if (this.downs.length) this.stepDowns(); this.stepBuses(); this.stepGar(); this.stepPark(); this.stepCars(dt); this.stepCiel(dt); this.stepFly(dt); this.stepDrones(dt); this.stepEssaim(dt); this.stepTrains(dt);
     if (t - (this.ls || 0) >= 2) { this.ls = t; this.second(); }
   }
   second() { // énergie, fret, météo, statistiques
@@ -562,14 +550,14 @@ export class Sim {
     this.stats = { cnt, dehors, hungry, broke, jobless, power: used, demand: tot, cap, cut, goods: goods / shops, dry, cars: this.cars.length, kinds: [...this.nk, 0].slice(0, 5).concat(this.drn.reduce((a, d) => a + (d.s === 'vol'), 0)), slow, ten, done: this.done, waiting: cnt[4 + WAIT], sky: this.sky.state(), hurt: this.hurt, acc: this.acc, comm: this.comm, commY: this.commY, park: [this.ps.reduce((a, v) => a + (v >= 0), 0), this.ps.length], owners: this.vt.reduce((a, v) => a + (v > 0), 0), vie: this.bilanVie(), ind: this.bilanUsines(), sos: this.bilanSecours() };
   }
   who(id) { // qui est à bord, et pourquoi
-    const B = this.city.B, W = ['rentre dormir', 'rentre chez lui', 'va au travail', 'va manger', 'sort se détendre'], T = o => ({ id, ...o }); if (id >= SD0 && id < SD0 + 1e5) return this.quiEssaim(id); if (id >= DR0 && !sosDe(id)) return this.qui(id); const f = this.fly.find(f => f.id === id); if (f) return T({ t: 'Navette', w: this.name(f.c), d: `${W[this.next[f.c]]} : ${B[f.bt].name}`, from: B[this.loc[f.c]].name, c: f.c });
+    const B = this.city.B, W = ['rentre dormir', 'rentre chez lui', 'va au travail', 'va manger', 'sort se détendre'], T = o => ({ id, ...o }); if (id >= SD0 && id < SD0 + 1e5) return this.quiEssaim(id); if (id >= DR0 && !sosDe(id)) return this.qui(id); if (id >= LO0 && id < DR0) return this.quiCiel(id); if (id >= AE0 && !sosDe(id)) return this.quiVol(id); const f = this.fly.find(f => f.id === id); if (f) return T({ t: 'Navette privée', w: this.name(f.c), d: `${W[this.next[f.c]]} : ${B[f.b].name}`, from: B[this.loc[f.c]].name, c: f.c });
     const k = this.cars.find(k => k.id === id); if (!k) { const c = id - 1e6; if (c < 0 || c >= this.pop || this.vs[c] < 0) return null; const s = this.st[c]; return T({ t: 'Voiture garée', w: `À ${this.name(c)}, ${this.age[c]} ans`, d: s === CAR ? 'Au volant, attend de pouvoir sortir' : s ? 'En chemin' : `${ACT[this.act[c]]} : ${B[this.loc[c]].name}`, c }); } if (k.bus) { const n = [0, 0, 0, 0, 0]; for (const q of k.bus.pax) if (q.c >= 0) n[this.next[q.c]]++; const L = this.city.lines[k.bus.l], S = this.city.stations; return T({ t: L.name, w: `${k.bus.pax.length} voyageurs`, d: `Prochain arrêt : ${S[L.stops[k.bus.at].st].name.replace(', bus', '')}`, n, from: this.depot.name }); }
     if (k.c >= 0) return T({ t: k.kind === 3 ? 'Moto' : 'Voiture', w: `${this.name(k.c)}, ${this.age[k.c]} ans`, d: `${W[this.next[k.c]]} : ${B[this.dest[k.c]].name}`, from: B[this.loc[k.c]].name, c: k.c }); const base = k.base ? k.base.name : ''; if (k.cab || k.taxi) return T({ t: 'Taxi', w: k.cab ? 'Course en cours' : 'Libre, rentre au garage', d: '', from: base }); if (k.eq) return T(this.quiSecours(k)); if (k.fac !== undefined) return T({ t: MIL[k.mil].n, w: 'Patrouille', d: k.pol ? 'Recherche un suspect' : k.job && k.job.bl !== undefined ? `Vers ${B.find(b => b.block === k.job.bl)?.name || 'son secteur'}` : 'Rentre au quartier général', from: base, f: k.fac });
     if (k.job?.k === 'rond') return T({ t: ['Taxi autonome', 'Camion autonome', 'Van autonome', 'Coursier autonome'][k.kind], w: k.rond ? 'En ronde sur les voies rapides' : 'Rejoint la rocade', d: k.rond ? `Rentre dans ${Math.max(1, Math.round((k.rond - this.t) / SPM / 60))} h` : '', from: base }); const j = k.job, V = { stock: 'livre', raw: 'apporte des matières à', trash: 'collecte les déchets de' }; return T({ t: k.kind === 1 ? 'Camion' : 'Van de livraison', w: j && j.b ? `${V[j.k][0].toUpperCase() + V[j.k].slice(1)} ${j.b.name}` : 'Rentre au dépôt', d: k.tour && k.tour.length > 1 ? `Encore ${k.tour.length - 1} étape${k.tour.length > 2 ? 's' : ''} ensuite` : '', from: base });
   }
   info(c) {
     if (c < 0 || c >= this.pop) return null; this.tick(c); const B = this.city.B, w = this.work[c], s = this.st[c], b = s ? B[this.dest[c]] : B[this.loc[c]], f = this.friend[c], wt = w < 0 ? 0 : B[w].type;
-    const why = ['pour dormir', 'pour rentrer', 'pour travailler', 'pour manger', 'pour se détendre'][this.next[c]], how = ['', 'Marche', 'Attend le monorail', 'Dans le monorail', 'En voiture', 'En navette volante', 'Blessé, au sol, en route'][s], cr = this.cross[c] < 0 && s === WALK && this.gate[c] >= WALKTO ? ' (rejoint sa voiture)' : s === WALK && this.gate[c] >= 0 ? ' (via le monorail)' : '';
+    const why = ['pour dormir', 'pour rentrer', 'pour travailler', 'pour manger', 'pour se détendre'][this.next[c]], how = ['', 'Marche', 'Attend le monorail', 'Dans le monorail', 'En voiture', this.vt[c] === 3 && this.fly.some(f => f.c === c) ? 'En navette volante' : this.aer.some(f => f.cli === c) ? 'Attend un aérotaxi sur le toit, puis' : 'En aérotaxi', 'Blessé, au sol, en route'][s], cr = this.cross[c] < 0 && s === WALK && this.gate[c] >= WALKTO ? ' (rejoint sa voiture)' : s === WALK && this.gate[c] >= 0 ? ' (via le monorail)' : '';
     const say = this.age[c] < 18 && this.hunger[c] < .7 ? s && this.next[c] === 2 ? 'Je vais être en retard en classe !' : b.sub === 'noel' ? ['Il est plus haut que la gare !', 'J\'ai demandé une peluche de lumia.', 'On peut avoir une crêpe ? Allez…', 'J\'ai compté cent boules, après j\'ai perdu.'][c % 4] : b.type === PARC ? ['On joue, tu veux être le loup ?', 'T\'as vu mon ballon ?', 'C\'est moi qui compte !', 'Il est à qui, ce lumia ?'][c % 4] : this.act[c] === 2 && !s ? 'Vivement la récré.' : s && this.next[c] === 4 ? 'Je vais jouer dehors !' : 'J\'ai encore des devoirs.' : !s && b.sub === 'noel' ? (this.act[c] === 2 ? ['Trois semaines de travail. C\'est déjà ça.', 'Goûtez, c\'est encore chaud.', 'Ça fait du bien de voir du monde sourire.'] : ['Un vrai sapin. Enfin, presque.', 'Ça sent la cannelle jusqu\'à la station.', 'Je viens tous les ans pour les marrons.', 'On oublierait presque la pluie.', 'Je cherche un cadeau, je n\'ai aucune idée.'])[c % (this.act[c] === 2 ? 3 : 5)]: this.hunger[c] > .75 ? (this.money[c] < 9 ? 'J\'ai faim et plus un crédit. Classique.' : 'Je tuerais pour un bol de nouilles.') : !this.pow[B[this.home[c]].block] ? 'Plus de courant chez moi. La Couronne, elle, brille toujours.' : this.money[c] < 30 ? 'Le loyer tombe à six heures. Je ne l\'ai pas.' : this.energy[c] < .3 ? 'Je dors debout.' : s && this.next[c] === 4 && B[this.loc[f]] === b ? `Je rejoins ${this.name(f)}.` : w < 0 && this.age[c] < 68 ? 'Toujours pas d\'embauche aux Forges.' : s && this.next[c] === 2 ? 'Pas le temps, je prends mon service.' : this.sky.storm > .35 ? 'Ça tonne. Je ne traîne pas.' : this.sky.snow > .1 ? 'Même la neige est grise, ici.' : this.rain ? 'Cette pluie a un goût de métal.' : this.sky.T < -4 ? 'Il gèle à fendre le béton.' : this.sky.T > 29 ? 'On étouffe. Le bitume colle.' : this.sky.fog > .35 ? 'On n\'y voit pas à dix mètres.' : this.fun[c] < .35 ? 'Il faut que je sorte un peu.' : 'Tranquille. Autant que possible, ici.';
     const J = JOBS[wt], V = this.dire(c), met = w >= 0 && this.metier(c, B[w]);
     return { c, name: this.name(c), age: this.age[c], job: w >= 0 && B[w].sub === 'noel' ? `tient le chalet « ${CHALETS[Math.max(0, this.chaletDe(c)) % CHALETS.length].n} » jusqu'au 31 décembre` : this.age[c] < 18 && w >= 0 ? `élève, ${B[w].name}` : w >= 0 && B[w].sub === 'ecole' ? `enseigne, ${B[w].name}` : w < 0 ? (this.age[c] >= 68 ? 'à la retraite' : 'sans emploi') : `${met || J[c % J.length]}, ${B[w].name}`, home: `${B[this.home[c]].name}, ${ZONES[B[this.home[c]].zone]}`, now: V.now ? V.now : s ? `${how} vers ${b.name}${cr}, ${why}` : `${b.sub === 'noel' ? this.act[c] === 2 ? 'Sert les clients' : 'Flâne entre les chalets' : this.act[c] === 4 && b.type === PARC ? this.age[c] < 18 ? 'Joue dehors' : 'Se promène' : this.act[c] === 4 && b.type === 2 ? 'Fait des achats' : this.act[c] === 2 && this.age[c] < 18 ? 'En classe' : this.act[c] === 4 && SHOW[b.sub] ? `${b.sub === 'cine' ? 'Au cinéma' : 'Au théâtre'}, « ${showOf(b, this.hour(), 0).title} »` : ACT[this.act[c]]} (${b.name})`, hunger: this.hunger[c], energy: this.energy[c], fun: this.fun[c], money: Math.round(this.money[c]), friend: this.name(f), cls: this.cls[c], st: s, act: this.act[c], shift: this.shift[c], hasJob: w >= 0, say: V.say || say, soif: this.soif[c], foyer: this.foyerDe(c), cand: w < 0 && this.age[c] >= 18 && this.age[c] < 66 ? this.cand[c] : -1 };
@@ -581,7 +569,7 @@ export class Sim {
   eject(c, x, z) { if (c < 0) return; const D = this.city.B.map(b => b.door).reduce((a, b) => Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b); this.x[c] = D.x; this.z[c] = D.z; this.gate[c] = -1; this.cross[c] = -1; this.walkTo(c, D, this.city.B[this.dest[c]].door); }
   take(id, fly) {
     if (fly) { const f = this.fly.find(f => f.id === id); if (!f || f.y > 3.5) return null; this.fly = this.fly.filter(q => q !== f); this.eject(f.c, f.x, f.z); return { id, kind: 5, x: f.x, z: f.z, h: f.h, who: f.c >= 0 ? this.name(f.c) : null }; }
-    const k = this.cars.find(k => k.id === id); if (!k || k.c === ME || k.v > 5 || k.ph) return null; if (k.eq) this.debarque(k); this.unspot(k); if (k.c >= 0) this.vt[k.c] = 0; const [x, z, h] = this.carPos(k), l = this.lane(k); l.splice(l.indexOf(k), 1); k.dead = true; this.cars = this.cars.filter(q => q !== k); this.nk[k.kind]--; let n = 0;
+    const k = this.cars.find(k => k.id === id); if (!k || k.c === ME || k.v > 5 || k.ph || k.susp) return null; if (k.eq) this.debarque(k); this.unspot(k); if (k.c >= 0) this.vt[k.c] = 0; const [x, z, h] = this.carPos(k), l = this.lane(k); l.splice(l.indexOf(k), 1); k.dead = true; this.cars = this.cars.filter(q => q !== k); this.nk[k.kind]--; let n = 0;
     if (k.bus) { for (const q of k.bus.pax) { if (q.c !== ME) this.eject(q.c, x, z); n++; } if (this.mv && this.mv.v === k.bus) this.mv = null; k.bus.pax = []; k.bus.ta = 0; k.bus.car = null; } else if (k.tour) { for (const j of [k.job, ...k.tour]) if (j?.b) { if (j.k === 'raw') j.b.dueRaw = false; else if (j.k === 'trash') j.b.dueT = false; else j.b.due = false; } } else this.eject(k.c, x, z);
     return { id, kind: k.kind, x, z, h, y: k.y || 0, pi: k.pi || 0, n, who: k.c >= 0 && !k.tour && !k.bus ? this.name(k.c) : null };
   }
@@ -593,7 +581,7 @@ export class Sim {
     return null;
   }
   posOf(c) { // position rendue d'un citoyen, où qu'il soit
-    const s = this.st[c]; if (s === CAR) { const k = this.cars.find(k => k.c === c); if (k) { const p = this.carPos(k); return [p[0], 1 + (k.y || 0), p[1], s]; } } if (s === FLY) { const f = this.fly.find(f => f.c === c); if (f) return [f.x, f.y, f.z, s]; }
+    const s = this.st[c]; if (s === CAR) { const k = this.cars.find(k => k.c === c); if (k) { const p = this.carPos(k); return [p[0], 1 + (k.y || 0), p[1], s]; } } if (s === FLY) { const f = this.volDe(c); if (f) { if (f.c === c) return [f.x, f.y, f.z, s]; const b = this.city.B[this.loc[c]], q = aire(b); return [q[0], b.h, q[1], s]; } }
     if (s === RIDE) for (const u of this.buses) if (u.car && u.pax.some(q => q.c === c)) { const p = this.carPos(u.car); return [p[0], 1, p[1], CAR]; }
     if (s === RIDE) for (const r of this.trains) if (r.pax.some(q => q.c === c)) { const L = this.city.lines[r.l], p = linePos(L, r.s); return [p[0], L.y, p[1], s]; }
     if (s === MIS) { const k = this.cars.find(k => k.eq?.includes(c)); if (k) return [k.x, 0, k.z, s]; } if (s === IN) { const d = this.city.B[this.loc[c]].door; return [d.x, 0, d.z, s]; } return [this.x[c], 0, this.z[c], s];
@@ -607,11 +595,12 @@ export class Sim {
     for (const o of this.downs) if (!far(o.x, o.z)) p.push(o.c, o.x, o.z, -1);
     this.dehors(p, fx, fz, R);
     const k = [], f = [], r = [];
-    for (const q of this.cars) { const [x, z, h] = this.carPos(q); k.push(q.id, x, z, h, q.kind, q.v < .3 || q.v < q.pv - .02 ? 1 : 0, q.c === ME ? 1 : q.amb ? q.sur !== undefined ? 10 : q.urg ? 7 : 3 : q.pomp ? q.sur !== undefined ? 11 : q.urg ? 9 : 8 : q.pol ? 5 : q.cab || q.taxi ? 6 : 0, q.odo, q.sa || 0, q.y || 0, q.pi || 0); q.pv = q.v; }
-    for (const q of this.fly) f.push(q.id, q.x, q.y, q.z, q.h);
+    for (const q of this.cars) { const [x, z, h] = this.carPos(q); k.push(q.id, x, z, h, q.kind, q.v < .3 || q.v < q.pv - .02 ? 1 : 0, q.c === ME ? 1 : q.susp ? 12 : q.amb ? q.sur !== undefined ? 10 : q.urg ? 7 : 3 : q.pomp ? q.sur !== undefined ? 11 : q.urg ? 9 : 8 : q.pol ? 5 : q.cab || q.taxi ? 6 : 0, q.odo, q.sa || 0, q.y || 0, q.pi || 0); q.pv = q.v; }
+    const trap = q => { const w = q.w; if (!w) return 0; return q.s < 14 && w.w[1] < this.city.B[q.a].h + 2 || q.s > w.L - 26 && w.w[w.n * 5 + 1] < this.city.B[q.b].h + 2 ? 8 : 0; }, ciel = this.hautDuCiel(k); // + 8 : il sort de son hangar, ou y rentre
+    for (const q of this.fly) f.push(q.id, q.x, q.y, q.z, q.h, 1 + trap(q)); for (const q of this.aer) if (q.e !== 'base') f.push(q.id, q.x, q.y, q.z, q.h, (q.c === ME ? 3 : q.c >= 0 ? 2 : 0) + trap(q));
     const dr = []; for (const d of this.drs) if (d.s !== 'base' || !far(d.x, d.z)) dr.push(d.id, d.x, d.y, d.z, d.h, 3 + (d.ch & 1) * 4 + (d.ch & 2) * 8 + (d.s === 'base' ? 8 : 0)); for (const d of this.drn) if (d.s !== 'base') dr.push(d.id, d.x, d.y, d.z, d.h, d.k + (d.ch ? 4 : 0) + (d.s === 'vol' ? 0 : 8));
     for (const q of this.trains) { const L = this.city.lines[q.l]; for (let n = 0; n < 3; n++) { const [x, z, h] = linePos(L, q.s + 9.5 - n * 9.6); r.push(x, L.y, z, h, q.pax.length, q.dwell > 0 ? 1 : 0); } }
-    return { t: this.t, sky: this.sky.state(), peds: new Float32Array(p), cars: new Float32Array(k), fly: new Float32Array(f), drn: new Float64Array(dr), trains: new Float32Array(r), follow: this.follow >= 0 ? this.posOf(this.follow) : null, ride: this.myRide(), nc: this.capN || [], sc: this.scenes(fx, fz, R), pr: [...this.prio.values()].map(q => [q.i, q.j, this.t - q.t0 < 2.6 ? -1 : q.a]), sa: this.sacs(fx, fz, R) };
+    return { t: this.t, sky: this.sky.state(), peds: new Float32Array(p), cars: new Float32Array(k), fly: new Float32Array(f), ciel, toits: this.toitsLog(), drn: new Float64Array(dr), trains: new Float32Array(r), follow: this.follow >= 0 ? this.posOf(this.follow) : null, ride: this.myRide(), nc: this.capN || [], sc: this.scenes(fx, fz, R), pr: [...this.prio.values()].map(q => [q.i, q.j, this.t - q.t0 < 2.6 ? -1 : q.a]), sa: this.sacs(fx, fz, R) };
   }
   dehors(p, fx, fz, R) { this.capN = []; // promeneurs des parcs, enfants des rues fermées et des cours d'école
     const B = this.city.B, t = this.t, h = this.hour(), rec = h > 10 && h < 10.6 || h > 12.2 && h < 13.6 || h > 15.1 && h < 15.6, L = this.lieux ||= B.filter(b => b.type === PARC || b.sub === 'ecole').map(b => b.id), on = new Set(L.filter(i => { const b = B[i]; return Math.abs(b.x - fx) < R + b.w / 2 && Math.abs(b.z - fz) < R + b.d / 2 && (b.type === PARC || b.sub === 'ecole' && rec); })); if (!on.size) return;
@@ -624,14 +613,14 @@ export class Sim {
     const R_ = this.rangs ||= new Map(), id = this.noelB?.id; if (!on.has(id)) return; const la = new Set(this.pres.filter(c => this.loc[c] === id && this.act[c] !== 2)); for (const c of R_.keys()) if (!la.has(c)) R_.delete(c); const pris = new Set(R_.values()); let k = 0; for (const c of la) if (!R_.has(c)) { while (pris.has(k)) k++; if (k >= NOEL.max) break; pris.add(k); R_.set(c, k); }
   }
   slow() { // état lent, une fois par seconde
-    return { stats: this.stats, pow: this.pow, usines: this.city.B.map(b => b.type === 4 ? [Math.round(b.stock), Math.round(b.raw), b.awake, b.jobs, Math.round(b.pj || 0), b.pv === undefined ? null : Math.round(b.pv)] : b.sub === 'hopital' || b.sub === 'clinic' ? [b.lits, b.awake, b.jobs] : b.sub === 'caserne' ? [this.dehorsDe(b), b.awake, b.jobs] : 0), an: [...this.walkers, ...(this.pres || [])].filter(c => this.chien(c) && this.t - this.prom[c] < 170 * SPM), lit: this.city.B.map(b => { if (b.type === RUINE || b.type === PARC || b.al) return 0; const q = b.type === 0 ? b.awake / (b.res || 1) * 1.1 : b.type === 1 || b.type === 4 ? b.awake / (b.jobs || 1) * .95 : .35 + Math.min(.5, b.awake / 60); return Math.min(.9, .05 + q * .85); }), shops: this.city.B.map(b => b.type === 2 ? [Math.floor(b.stock), b.price] : 0), info: this.follow >= 0 ? this.info(this.follow) : null, room: this.inRoom(), boards: this.boards(), fac: this.fac.state(), bat: this.bilan() };
+    return { stats: this.stats, pow: this.pow, usines: this.city.B.map(b => b.type === 4 ? [Math.round(b.stock), Math.round(b.raw), b.awake, b.jobs, Math.round(b.pj || 0), b.pv === undefined ? null : Math.round(b.pv)] : b.sub === 'hopital' || b.sub === 'clinic' ? [b.lits, b.awake, b.jobs] : b.sub === 'caserne' ? [this.dehorsDe(b), b.awake, b.jobs] : 0), an: [...this.walkers, ...(this.pres || [])].filter(c => this.chien(c) && this.t - this.prom[c] < 170 * SPM), lit: this.city.B.map(b => { if (b.type === RUINE || b.type === PARC || b.al) return 0; const q = b.type === 0 ? b.awake / (b.res || 1) * 1.1 : b.type === 1 || b.type === 4 ? b.awake / (b.jobs || 1) * .95 : .35 + Math.min(.5, b.awake / 60); return Math.min(.9, .05 + q * .85); }), shops: this.city.B.map(b => b.type === 2 ? [Math.floor(b.stock), b.price] : 0), info: this.follow >= 0 ? this.info(this.follow) : null, room: this.inRoom(), boards: this.boards(), pubs: this.dirig.map(d => d.pub), fac: this.fac.state(), bat: this.bilan() };
   }
 }
 
-Object.assign(Sim.prototype, VIE, INDUSTRIE, SECOURS, DEGATS, VOIES, DRONES, SIM_NOEL);
+for (const M of [VIE, INDUSTRIE, SECOURS, DEGATS, VOIES, DRONES, SIM_NOEL, AEROS, CIEL]) for (const k of Object.keys(M)) { if (Object.hasOwn(Sim.prototype, k)) throw new Error('fonction en double dans la simulation : ' + k); Sim.prototype[k] = M[k]; } // un nom, une seule fonction : un doublon remplacerait l'autre en silence
 // Partie enregistrée : tout l'état de la ville, références comprises. La reprise est exacte : mêmes habitants, mêmes trajets, mêmes tirages.
 export const VERSION = 2; const CLASSES = () => ({ Sim, Climate, Factions });
-export const figer = sim => gz(pack(sim, CLASSES())), reveiller = async b => { const s = unpack(await ungz(b), CLASSES(), rng); if (!(s instanceof Sim) || !(s.t > 0) || !s.city?.B) throw new Error('partie illisible'); if (!s.noelB) { const b = buildCity(s.city.seed).B.at(-1); Object.assign(b, { stock: 0, raw: 0, trash: 0, price: 9, occ: 0, awake: 0, jobs: 0, res: 0, due: false, caisse: 0 }); s.city.B.push(b); s.noelB = b; s.lieux = null; } if (!s.vl) { s.reseau(); s.ronde(true); } if (!s.drn) s.initDrones(); if (!s.soif) s.adopte(buildCity(s.city.seed)); return s; };
+export const figer = sim => gz(pack(sim, CLASSES())), reveiller = async b => { const s = unpack(await ungz(b), CLASSES(), rng); if (!(s instanceof Sim) || !(s.t > 0) || !s.city?.B) throw new Error('partie illisible'); if (!s.noelB) { const b = buildCity(s.city.seed).B.at(-1); Object.assign(b, { stock: 0, raw: 0, trash: 0, price: 9, occ: 0, awake: 0, jobs: 0, res: 0, due: false, caisse: 0 }); s.city.B.push(b); s.noelB = b; s.lieux = null; } if (!s.vl) { s.reseau(); s.ronde(true); } if (!s.drn) s.initDrones(); if (!s.soif) s.adopte(buildCity(s.city.seed)); if (!s.aer) { for (const f of s.fly) { s.vb[f.c] = f.bt; s.arrive(f.c, f.to); } s.fly = []; s.initAeros(); } if (!s.gros) s.initCiel(); return s; };
 
 // Hôte : reçoit des messages, publie des instantanés. Identique dans un Worker et dans la page.
 export function host(post) {
@@ -674,6 +663,8 @@ export function host(post) {
     if (m.k === 'metro') { const L = sim.city.lines; let best = null; L.forEach((l, li) => l.stops.forEach((s, i) => s.st === m.from && l.stops.forEach((e, j) => { if (e.st !== m.to) return; const d = (e.s - s.s + l.len) % l.len; if (!best || d < best.d) best = { d, li, i, j }; }))); if (best) L[best.li].wait[best.i].unshift({ c: ME, j: best.j }); post({ k: 'metro', ok: !!best }); }
     if (m.k === 'taxi') { // une vraie voiture part d'une station de taxis et vient vous chercher
       const S = sim.city, d = m.b !== undefined ? S.B[m.b].door : S.stations[m.st].door, D = S.B.map(b => b.door).reduce((a, b) => Math.hypot(a.x - m.x, a.z - m.z) < Math.hypot(b.x - m.x, b.z - m.z) ? a : b); let k = false; for (const b of [...sim.cabs].sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))) { k = sim.out(b, -1, D, 0); if (k) { k.base = b; k.cab = { dest: d }; break; } } post({ k: 'taxi', ok: !!k, id: k && k.id }); }
+    if (m.k === 'aero') { const a = sim.city.B[m.a], b = sim.city.B[m.b]; post({ k: 'aero', ok: !!a && !!b && sim.hele(ME, a, b), why: sim.sky.storm > .45 ? 'Orage : aucun aérotaxi ne décolle.' : '' }); }
+    if (m.k === 'abord') post({ k: 'abord', ok: sim.embarque() });
     if (m.k === 'cabin') { const k = sim.cars.find(k => k.id === m.id && k.cab && k.cab.here); if (k) { k.cab.here = false; k.c = ME; k.to = k.cab.dest; k.dwell = .6; } post({ k: 'cabin', ok: !!k }); }
     if (m.k === 'abat') sim.abat(m.x, m.y, m.z, m.r);
     if (m.k === 'who') post({ k: 'who', id: m.id, r: sim.who(m.id) });

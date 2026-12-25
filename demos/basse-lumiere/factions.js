@@ -31,14 +31,14 @@ export class Factions {
     this.hq.forEach((id, f) => this.add(B[id].block, f, .05)); // un quartier général ne tombe pas
     // l'influence se propage de proche en proche ; les coupures et la faim affaiblissent la Garde
     for (let q = 0; q < 10; q++) { const b = R() * n | 0, x = b % N, z = b / N | 0, [dx, dz] = [[1, 0], [-1, 0], [0, 1], [0, -1]][R() * 4 | 0], X = x + dx, Z = z + dz; if (X >= 0 && Z >= 0 && X < N && Z < N) this.add(b, this.owner(Z * N + X), .006); const home = this.city.zone[b]; this.add(b, home, .0035); if (!sim.pow[b]) { this.add(b, 0, -.012); this.add(b, home || 2, .01); } }
-    const mine = [[], [], [], [], []]; for (const k of sim.cars) if (k.fac !== undefined) mine[k.fac].push(k); this.out = mine.map(l => l.length);
+    const mine = [[], [], [], [], []]; for (const k of sim.cars) if (k.fac !== undefined && !k.susp) mine[k.fac].push(k); this.out = mine.map(l => l.length);
     for (let f = 0; f < 5; f++) { const cap = 2 + Math.min(5, land[f] / 7 | 0); if (mine[f].length < cap && R() < .10) this.patrol(sim, f); }
     // accrochages entre patrouilles hostiles
     const all = mine.flat(); for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { const a = all[i], b = all[j]; if (a.fac === b.fac || a.x === undefined || b.x === undefined || this.rel[a.fac][b.fac] > -.2) continue; if (Math.hypot(a.x - b.x, a.z - b.z) > 24) continue; const key = Math.min(a.id, b.id) + '/' + Math.max(a.id, b.id); if (this.cd.get(key) > sim.t) continue; this.cd.set(key, sim.t + 240); if (this.cd.size > 300) this.cd.clear(); this.clash(sim, a, b); }
   }
   patrol(sim, f) {
     const R = this.R, Q = this.city.B[this.hq[f]], H = Q.door, g = this.gold[f], r = R(), m = f === 0 && g > 260 && r < .22 || g > 520 && r < .15 ? 3 : g > 160 && r < .42 ? 2 : g > 90 && r < .66 ? 1 : 0; if (g < MIL[m].cost + 20) return;
-    const L = this.city.B.filter(b => { const i = b.block * 5; return this.inf[i + f] > .22 && b.door !== H; }); if (L.length < 3) return; const pts = []; for (let q = 0; q < 3; q++) pts.push(L[R() * L.length | 0]); const k = sim.out(Q, -1, pts[0].door, MIL[m].kind, milId(m, f, this.q)); if (!k) return;
+    const L = this.city.B.filter(b => { const i = b.block * 5; return this.inf[i + f] > .22 && b.door !== H; }); if (L.length < 3) return; const pts = []; for (let q = 0; q < 3; q++) pts.push(L[R() * L.length | 0]); if (m < 3 && R() < .25 && sim.livraison(f, m, pts)) { this.gold[f] -= MIL[m].cost * .35; return; } const k = sim.out(Q, -1, pts[0].door, MIL[m].kind, milId(m, f, this.q)); if (!k) return;
     this.q++; k.mil = m; k.fac = f; k.base = Q; const J = [...pts.map(b => ({ door: b.door, k: 'pat', bl: b.block })), { door: sim.dock(Q, k.kind), k: 'home' }]; k.job = J[0]; k.tour = J.slice(1); this.gold[f] -= MIL[m].cost * .35;
   }
   clash(sim, a, b) {
