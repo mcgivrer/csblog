@@ -8,6 +8,7 @@ import { VOIES, RONDE, armeDe } from './voies-sim.js';
 import { ARMES, LATC, portiques } from './voies.js';
 import { Climate } from './climate.js';
 import { Factions, MIL, milOf, milId } from './factions.js';
+import { PASSAGES, portillon, attente } from './passages.js';
 import { SIM_NOEL, NOEL, CHALETS, placeNoel, placeForain } from './noel-sim.js';
 import { pack, unpack, gz, ungz } from './archive.js';
 import { DEGATS, RUINE } from './degats.js';
@@ -18,7 +19,7 @@ import { INDUSTRIE } from './industrie.js';
 import { SECOURS, MIS, sosDe, SD0 } from './secours-sim.js';
 import { PARC, PARCS, RUES, ECOLES, usage, segFerme, faceFermee, bancs, placeDe, placeRue, placeCour, cour } from './quartiers.js';
 export const N = 10, P = 64, H = 9, LANES = [1.6, 4.25], SPM = 2, NSEG = (N + 1) ** 2 * 4; // deux voies par sens : 0 intérieure, 1 extérieure, puis les places de stationnement (PLAT)
-const LEN = [5, 8.6, 5.7, 3.7, 12.1], VMAX = [13, 10, 12, 15, 10.5], CAP = [270, 60, 75, 150].map((v, i) => v + RONDE[i]); // voiture, camion, van, moto, bus
+export const LEN = [5, 8.6, 5.7, 3.7, 12.1], VMAX = [13, 10, 12, 15, 10.5], CAP = [270, 60, 75, 150].map((v, i) => v + RONDE[i]); // voiture, camion, van, moto, bus
 // Essieux réels des modèles, dans l'ordre de MODELS (fleet.js) : [poids du tirage, avant, pivot arrière]
 const AXLES = [[[2, 1.42, 1.36], [4, 1.5, 1.44], [4, .97, .97], [3, 1.28, 1.24], [3, 1.32, 1.32], [2, 1.66, 1.62], [1, 1.5, 1.44]], [[4, 2.46, 2.07], [4, 3.36, 2.53], [2, 3.5, 2.75]], [[4, 1.7, 1.62], [2, 1.76, 1.68], [2, 1.72, 1.58]], [[3, .73, .72], [2, .73, .72]], [[1, 3.4, 3]]];
 export function axles(kind, id) { const M = milOf(id); if (M) return MIL[M.m].ax; const S = sosDe(id); if (S) return [0, [1, 1.86, 1.72], [1, 3.1, 2.09], [1, 2.34, 1.78]][S]; const L = AXLES[kind]; if (!L) return null; let w = 0; for (const a of L) w += a[0]; let r = (id * 7919) % w; for (const a of L) if ((r -= a[0]) < 0) return a; return L[0]; }
@@ -77,7 +78,7 @@ function makeSlots(B, st) {
   } return out;
 }
 export const segId = (i, j, d) => (j * (N + 1) + i) * 4 + d;
-const SEGL = P - 20;
+export const SEGL = P - 20;
 
 export function buildCity(seed) {
   const R = rng(seed), B = [], zone = [];
@@ -265,13 +266,13 @@ export class Sim {
     const d = Math.abs(a.door.x - b.door.x) + Math.abs(a.door.z - b.door.z), R = this.R, W = this.sky, bad = W.rain + W.snow * 1.5 + W.storm, v = this.vt[c], here = v && this.vb[c] === a.id, back = to === this.home[c];
     if (d > 140 && here && b !== this.noelB) { // au marché de Noël, on vient à pied ou en transports
       if (v === 3 && W.storm < .5 && this.fly.length < 165 && toit(a) && toit(b) && !this.visee(b.id, null, 1) && loin(a, b) > 60) { this.st[c] = FLY; this.md[c] = 5; this.addFly(c, a, b); return; }
-      if (v === 1 && this.vs[c] >= 0) { if (back || R() < .9) { this.st[c] = WALK; this.md[c] = 3; this.gate[c] = WALKTO + this.vs[c]; this.walkers.push(c); this.leg[c] = 4; [this.x[c], this.z[c]] = a.fd; this.tx[c] = a.door.x; this.tz[c] = a.door.z; return; } }
-      else if (v === 2 && (back || bad < .7 && W.depth < 4) || v === 1 && (back || R() < .9)) { this.st[c] = CAR; this.md[c] = v === 1 ? 3 : 4; this.x[c] = a.gar.x; this.z[c] = a.gar.z; this.gq.push({ c, b: a, to: b, kind: v === 1 ? 0 : 3, t: this.t }); return; }
+      if (v === 1 && this.vs[c] >= 0) { if (back || R() < .9) { this.md[c] = 3; this.gate[c] = WALKTO + this.vs[c]; this.sort(c, a); return; } }
+      else if (v === 2 && (back || bad < .7 && W.depth < 4) || v === 1 && (back || R() < .9)) { this.md[c] = v === 1 ? 3 : 4; if (a.type === PARC || a.sub === 'ecole' && this.dansLaCour(c)) return this.auGarage(c, a, v === 1 ? 0 : 3); this.st[c] = CAR; this.x[c] = a.gar.x; this.z[c] = a.gar.z; this.gq.push({ c, b: a, to: b, kind: v === 1 ? 0 : 3, t: this.t }); return; }
     }
     if (d > 200 && this.age[c] >= 14 && this.money[c] > 2.2 * this.tarif(a, b) && R() < [.05, .32, .85][this.cls[c]] * (1 + .5 * bad) && this.hele(c, a, b)) { this.st[c] = FLY; this.md[c] = 5; return; }
     this.onFoot(c, a, b, d, bad);
   }
-  onFoot(c, a, b, d, bad) { const m = d > 170 ? this.bestMetro(a.door, b.door) : null, w = d / 1.95 * (1.25 + .5 * bad + (d > 420 ? .35 : 0)); if (m && m.time * (.85 + this.R() * .3) < w) { this.gate[c] = m.code; this.md[c] = this.city.lines[m.code / 10000 | 0].bus ? 2 : 1; } this.st[c] = WALK; this.walkers.push(c); this.leg[c] = 4; [this.x[c], this.z[c]] = a.fd; this.tx[c] = a.door.x; this.tz[c] = a.door.z; } // on passe la porte, puis le trottoir
+  onFoot(c, a, b, d, bad) { const m = d > 170 ? this.bestMetro(a.door, b.door) : null, w = d / 1.95 * (1.25 + .5 * bad + (d > 420 ? .35 : 0)); if (m && m.time * (.85 + this.R() * .3) < w) { this.gate[c] = m.code; this.md[c] = this.city.lines[m.code / 10000 | 0].bus ? 2 : 1; } this.sort(c, a); } // on passe la porte, puis le trottoir
   bestMetro(a, b) {
     const D = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.z - q.z), S = this.city.stations; let best = null;
     this.city.lines.forEach((L, l) => L.stops.forEach((s, i) => { const w1 = D(a, S[s.st].door); if (w1 > 330) return; L.stops.forEach((e, j) => { if (e.st === s.st) return; const w2 = D(b, S[e.st].door); if (w2 > 330) return; const ride = (e.s - s.s + L.len) % L.len, time = (w1 + w2) / 1.95 + (L.bus ? ride / 5 + 45 : ride / 13 + 24) + L.wait[i].length * (L.bus ? .9 : .35) * Math.min(1, 12000 / this.pop); if (!best || time < best.time) best = { time, code: l * 10000 + i * 100 + j, from: s.st, to: e.st }; }); }));
@@ -287,18 +288,18 @@ export class Sim {
     const g = to.nodes.reduce((a, b) => F(a) <= F(b) ? a : b);
     this.u[c] = s[0]; this.v[c] = s[1]; this.gu[c] = g[0]; this.gv[c] = g[1]; this.leg[c] = 0; this.tx[c] = nodeX(s[0]); this.tz[c] = nodeX(s[1]);
   }
-  comes(arm) { for (const q of [0, 1]) { const l = this.seg[arm * 2 + q], k = l[l.length - 1]; if (k && k.p < 6 && k.v > .5) return true; } const d = arm & 3, i = (arm >> 2) % (N + 1) + DX[d], j = ((arm >> 2) / (N + 1) | 0) + DZ[d]; if (i < 0 || j < 0 || i > N || j > N) return false; for (const q of [0, 1]) { const k = this.seg[segId(i, j, (d + 2) % 4) * 2 + q][0]; if (k && k.p > SEGL - 14 && k.v > 3) return true; } return false; } // un véhicule engagé arrive sur ce passage
+  comes(arm) { if (this.urgs) for (const u of this.urgs) if (u.p >= 0 && u.end < 40 && u.nj === arm >> 2 && ((arm & 3) === u.ex || (arm & 3) === ((u.seg + 2) & 3))) return true; /* une sirène approche : les piétons restent sur le trottoir */ for (const q of [0, 1]) { const l = this.seg[arm * 2 + q], k = l[l.length - 1]; if (k && k.p < 6 && k.v > .5) return true; } const d = arm & 3, i = (arm >> 2) % (N + 1) + DX[d], j = ((arm >> 2) / (N + 1) | 0) + DZ[d]; if (i < 0 || j < 0 || i > N || j > N) return false; for (const q of [0, 1]) { const k = this.seg[segId(i, j, (d + 2) % 4) * 2 + q][0]; if (k && k.p > SEGL - 14 && k.v > 3) return true; } return false; } // un véhicule engagé arrive sur ce passage
   uncross(c) { const a = this.cross[c]; if (a < 0) return; this.xc[a]--; this.cross[c] = -1; const l = this.xl.get(a), i = l.indexOf(c); if (i >= 0) l.splice(i, 1); }
-  target(c) { return this.gate[c] >= WALKTO ? this.city.slots[this.gate[c] - WALKTO].door : this.gate[c] >= 0 ? this.city.stations[this.city.lines[this.gate[c] / 10000 | 0].stops[(this.gate[c] / 100 | 0) % 100].st].door : this.city.B[this.dest[c]].door; }
+  target(c) { return this.gate[c] >= WALKTO ? this.city.slots[this.gate[c] - WALKTO].door : this.gate[c] >= 0 ? portillon(this.city, this.city.lines[this.gate[c] / 10000 | 0].stops[(this.gate[c] / 100 | 0) % 100]) : this.city.B[this.dest[c]].door; }
   walkStep(c, dt) { // renvoie false quand la marche est terminée
     if (c === this.hold && this.cross[c] < 0) return true; // en pleine conversation
-    if (this.halt[c] > this.t) return true; // laisse passer le véhicule qui lui barre la route
+    if (this.leg[c] === 5) return this.trajet(c, dt); if (this.halt[c] > this.t) return true; // laisse passer le véhicule qui lui barre la route
     const dx = this.tx[c] - this.x[c], dz = this.tz[c] - this.z[c], d = Math.hypot(dx, dz), m = this.sp[c] * (this.cross[c] >= 0 ? 1.3 : this.rain ? 1.12 : 1) * (1 - .3 * Math.min(1, this.sky.depth / 15)) * dt;
     if (d > m) { this.x[c] += dx / d * m; this.z[c] += dz / d * m; return true; }
     if (this.cross[c] >= 0) this.uncross(c);
     this.x[c] = this.tx[c]; this.z[c] = this.tz[c];
     if (this.leg[c] === 4) { this.path(c, this.city.B[this.loc[c]].door, this.target(c)); return true; } if (this.leg[c] === 3) return false;
-    if (this.leg[c] === 2) { if (this.gate[c] >= 0) return false; const f = this.city.B[this.dest[c]].fd; this.leg[c] = 3; this.tx[c] = f[0]; this.tz[c] = f[1]; return true; }
+    if (this.leg[c] === 2) return this.gate[c] >= WALKTO ? this.monte(c) : this.gate[c] >= 0 ? this.versArret(c) : this.entre(c); // la suite dans passages.js
     const u = this.u[c], v = this.v[c], du = Math.sign(this.gu[c] - u), dv = Math.sign(this.gv[c] - v);
     if (!du && !dv) { const t = this.target(c); this.leg[c] = 2; this.tx[c] = t.x; this.tz[c] = t.z; return true; }
     this.leg[c] = 1; const first = (c + u + v) & 1;
@@ -317,7 +318,7 @@ export class Sim {
   arrive(c, to) {
     if (c === ME) { this.emit('arrive', { x: to.x, z: to.z }); return; }
     if (c < 0) return;
-    const b = this.city.B[this.dest[c]]; this.tick(c); this.st[c] = IN; this.loc[c] = b.id; this.dest[c] = -1; this.gate[c] = -1; b.occ++; let a = this.next[c], m = 30; if (b.sub === 'noel') this.trip[c] = this.t; if (a === 2) this.comm[this.md[c]]++; if (this.panier[c] && b.id === this.home[c]) { const f = this.foy[c]; this.prov[f] += this.panier[c]; this.panier[c] = 0; this.fqui[f] = -1; } if (this.but[c] && this.arriveBut(c, b, this.but[c])) { if (!this.ouvert(b)) this.until[c] = this.t + 2; return; }
+    const b = this.city.B[this.dest[c]]; this.tick(c); if (b.type === PARC) { if (this.st[c] === CAR) (this.vu ||= new Map()).set(c, [...this.parking(b), this.t]); this.presT = -9; } if (b.id === this.room) this.emit('entre', { c, a: this.next[c] }); this.st[c] = IN; this.loc[c] = b.id; this.dest[c] = -1; this.gate[c] = -1; b.occ++; let a = this.next[c], m = 30; if (b.sub === 'noel') this.trip[c] = this.t; if (a === 2) this.comm[this.md[c]]++; if (this.panier[c] && b.id === this.home[c]) { const f = this.foy[c]; this.prov[f] += this.panier[c]; this.panier[c] = 0; this.fqui[f] = -1; } if (this.but[c] && this.arriveBut(c, b, this.but[c])) { if (!this.ouvert(b)) this.until[c] = this.t + 2; return; }
     if (a === 3) { if (b.stock >= 1 && this.pow[b.block] && this.money[c] >= b.price) { b.stock--; this.money[c] -= b.price; this.hunger[c] = 0; this.meals[c]++; } else { this.missed = (this.missed || 0) + 1; this.hunger[c] = Math.max(this.hunger[c], .56); m = 8; } }
     if (a === 4 && b.sub === 'noel') { this.trip[c] = this.t; const p = Math.min(this.money[c], 3 + this.R() * 14); this.money[c] -= p; b.caisse += p; b.vus = (b.vus || 0) + 1; this.hunger[c] = Math.max(0, this.hunger[c] - .25 * this.R()); this.fun[c] = Math.min(1, this.fun[c] + .3); const f = (22.75 - this.hour()) * 60; this.act[c] = a; this.until[c] = this.t + (b.occ > NOEL.max + 12 ? 2 : Math.max(60, Math.min(f * SPM, 85 * SPM * (.6 + this.R() * .8)))); return; } else if (a === 4 && b.type === PARC) { this.trip[c] = this.t; m = b.sub === 'rue' ? 45 : 35; } else if (a === 4 && b.type === 2) { if (b.stock >= 1) { this.money[c] -= Math.min(this.money[c], 6 + this.R() * 22); b.stock--; } this.fun[c] = Math.min(1, this.fun[c] + .15); m = 14; }
     else if (a === 4 && SHOW[b.sub]) { const S = showOf(b, this.hour(), 0), late = S.on ? S.len - S.left : 0; if (b.occ <= SHOW[b.sub].cap && (late < .4) && (S.on || S.wait < 2)) { this.money[c] -= S.cost; this.act[c] = a; this.until[c] = this.t + (S.on ? S.left : S.wait + S.len) * 60 * SPM + this.R() * 5 * SPM; b.seen = (b.seen || 0) + 1; return; } m = 4; } else if (a === 4) { if (b.stock >= 1) { this.money[c] -= 12; b.stock -= .4; m = 90; } else m = 25; }
@@ -342,7 +343,7 @@ export class Sim {
   }
   garStep(k, dt) {
     const L = this.garLen(k), len = LEN[k.kind], near = Math.abs(k.x - this.me.x) + Math.abs(k.z - this.me.z) < 190; let stop = false; const sn = Math.sin(k.h), cs = Math.cos(k.h), see = (x, z, c) => { const rx = x - k.x, rz = z - k.z; if (rx * rx + rz * rz > 120) return; const f = rx * sn + rz * cs, l = Math.abs(rx * cs - rz * sn); if (f > len / 2 - .3 && f < len / 2 + 2.4 && l < 1.7) { if (k.wait < 7) stop = true; else if (c >= 0) this.halt[c] = this.t + .5; else stop = true; } else if (c >= 0 && Math.abs(f) < len / 2 + 1 && l < 2.1) this.halt[c] = this.t + .4; };
-    if (near) { for (const c of this.walkers) see(this.x[c], this.z[c], c); if (this.me.on) see(this.me.x, this.me.z, -1); for (const o of this.obs) see(o[0], o[1], -1); } if (k.ph === 'out' && k.s > L - 5) { const l = this.lane(k), q = l[l.indexOf(k) - 1]; if (q && q.p - k.p < (LEN[q.kind] + len) / 2 + 1) stop = true; }
+    if (near) { for (const c of this.walkers) if (!(this.leg[c] === 5 && this.rt?.get(c)?.y > 2)) see(this.x[c], this.z[c], c); if (this.me.on) see(this.me.x, this.me.z, -1); for (const o of this.obs) see(o[0], o[1], -1); } if (k.ph === 'out' && k.s > L - 5) { const l = this.lane(k), q = l[l.indexOf(k) - 1]; if (q && q.p - k.p < (LEN[q.kind] + len) / 2 + 1) stop = true; }
     if (stop) { k.v = Math.max(0, k.v - 8 * dt); k.wait += dt; } else k.v = Math.min(3.4, k.v + 2.2 * dt); k.s += k.v * dt; k.odo += k.v * dt; this.pose(k);
     if (k.ph === 'in' && !k.off && k.s > RAD[k.kind] * 1.57 + len * .35) { const l = this.lane(k), i = l.indexOf(k); if (i >= 0) l.splice(i, 1); k.off = true; }
     if (k.s >= L) { k.wait = 0; if (k.ph === 'out') { k.ph = null; return; } if (!k.off) { const l = this.lane(k), i = l.indexOf(k); if (i >= 0) l.splice(i, 1); } k.dead = true; this.nk[k.kind]--; if (k.eq) this.rentre(k); if (k.job?.lot && k.job.g?.type === 4) k.job.g.raw = Math.min(24000, k.job.g.raw + k.job.lot.q); if (k.c >= 0) { this.vb[k.c] = k.to.g.id; this.done.car++; if (k.kind === 3) this.done.moto = (this.done.moto || 0) + 1; this.arrive(k.c, k.to); } }
@@ -364,7 +365,7 @@ export class Sim {
     if (Math.abs(k.x - me.x) + Math.abs(k.z - me.z) < 190) { if (me.on) see(me.x, me.z, 0); for (const q of this.obs) see(q[0], q[1], .8); } if (!back && i > 0) { const q = l[i - 1]; if (q.p - (LEN[q.kind] + LEN[0]) / 2 - (q.tail || 0) < k.p + .5) stop = true; }
     if (!stop) k.stk = 0; else if ((k.stk = (k.stk || 0) + dt) > 20) stop = false;
     k.v = stop ? Math.max(0, k.v - 6 * dt) : Math.min(back ? 1.5 : 2.6, k.v + 1.6 * dt); k.s = Math.max(0, Math.min(k.L, k.s - dir * k.v * dt)); k.odo += dir * k.v * dt; this.parkPose(k);
-    if (back && k.s >= k.L) { l.splice(i, 1); k.dead = true; this.nk[0]--; const c = k.c; this.ps[k.sl] = c; this.pr[k.sl] = 0; this.vs[c] = k.sl; this.vb[c] = k.to.fb.id; this.done.car++; this.pstat.in++; this.emit('pk', { s: k.sl, c }); const m = this.md[c]; this.walkOn(c, o.door); this.md[c] = m; }
+    if (back && k.s >= k.L) { l.splice(i, 1); k.dead = true; this.nk[0]--; const c = k.c; this.ps[k.sl] = c; this.pr[k.sl] = 0; this.vs[c] = k.sl; this.vb[c] = k.to.fb.id; this.done.car++; this.pstat.in++; this.emit('pk', { s: k.sl, c }); const m = this.md[c]; this.descend(c, o); this.md[c] = m; }
     if (!back && k.s <= 0) { k.ph = null; k.tail = 0; k.lat = LANES[1]; k.sa = 0; }
   }
   stepPark() { // conducteurs assis dans leur voiture garée : ils attendent un créneau dans le trafic
@@ -407,21 +408,22 @@ export class Sim {
     return [i * i * ax + 2 * i * t * cx + t * t * sx, i * i * az + 2 * i * t * cz + t * t * sz, Math.atan2(2 * i * (cx - ax) + 2 * t * (sx - cx), 2 * i * (cz - az) + 2 * t * (sz - cz))];
   }
   stepCars(dt) {
-    const S = NSEG, me = this.me, grip = this.sky.grip; let gone = false; if (this.ecarts) this.ecarts = this.cars.some(k => k.dec) ? 1 : 0; this.urgs = this.iv.length ? this.cars.filter(k => k.urg && !k.ph && !k.vq) : null;
+    const S = NSEG, me = this.me, grip = this.sky.grip; let gone = false; if (this.ecarts) this.ecarts = this.cars.some(k => k.dec) ? 1 : 0; this.urgs = this.iv.length ? this.cars.filter(k => k.urg && !k.ph && !k.vq) : null; if (this.urgs) { if (!this.urgs.length) this.urgs = null; else for (const u of this.urgs) u.im = u.v < .5 ? (u.im || 0) + dt : 0; }
     for (const k of this.cars) {
       if (k.susp) { k.v = 0; continue; } // encore au bout des câbles
       if (k.vq) { this.vrStep(k, dt); continue; }
       if (k.ph) { if (k.sl !== undefined && k.ph !== 'in' && k.ph !== 'out') this.parkStep(k, dt); else this.garStep(k, dt); if (k.dead) gone = true; continue; }
       const len = LEN[k.kind], d = k.seg & 3, vm = k.job?.k === 'rond', last = k.seg === k.to.seg && k.p <= k.to.p + .5 && !k.skip, i = (k.seg >> 2) % (N + 1) + DX[d], j = ((k.seg >> 2) / (N + 1) | 0) + DZ[d], e = k.alt ?? (vm && i === ARMES[k.job.a].i && j === ARMES[k.job.a].j ? ARMES[k.job.a].d : this.itin(k)[k.to.seg * S + k.seg]), arme = i === 0 || j === 0 || i === N || j === N ? armeDe(i, j, e) : -1, turn = !last && e !== d, left = !last && e === (d + 3) % 4;
-      if (k.dwell > 0) { k.dwell -= dt; k.v = 0; continue; }
+      if (k.dwell > 0) { if (k.bus && k.dwell < .6 && (k.dm = (k.dm || 0) + dt) < 18 && this.enCours(k.bus, 'bus')) { k.v = 0; continue; } k.dwell -= dt; k.v = 0; continue; } k.dm = 0;
       let l = this.lane(k), idx = l.indexOf(k), lead = l[idx - 1];
       // changement de voie : la file de droite pour tourner à droite ou s'arrêter, celle de gauche pour tourner à gauche, sinon la plus fluide
       if (k.p > 3 && !k.go && k.p < SEGL - len / 2 - 4 && Math.abs(k.lat - LANES[k.lane]) < (k.kind === 3 ? .8 : .3)) {
-        const cede = !k.urg && this.urgs?.some(u => u.seg === k.seg && u.lane === k.lane && u.p < k.p && k.p - u.p < 42), slow = cede || k.bl > 2.5 || lead && lead.p - k.p < 16 && lead.v < k.v + .5 && k.v < 8, want = last || turn && !left ? 1 : left ? 0 : slow && k.kind !== 4 ? 1 - k.lane : k.lane;
-        if (want !== k.lane && !(want === 0 && lead?.tail && lead.p - k.p < (LEN[lead.kind] + len) / 2 + 6.5)) { const o = this.seg[k.seg * 2 + want], q = this.slot(o, k.p, len, last || turn ? 2 : 6, 2.5); if (q >= 0 && (last || turn || k.bl > 2.5 || !o[q - 1] || o[q - 1].p - k.p > (lead ? lead.p - k.p + 4 : 0))) { l.splice(idx, 1); o.splice(q, 0, k); k.lane = want; l = o; idx = q; lead = l[idx - 1]; } }
+        const cede = !k.urg && !!this.urgs && this.cedeVoie(k), slow = cede || k.bl > 2.5 || lead && lead.p - k.p < 16 && lead.v < k.v + .5 && k.v < 8, want = cede ? 1 : k.urg && SEGL - k.p > (turn && !left ? 24 : last ? 60 : 0) && !(last && k.to.p - k.p < 26) ? 0 : last || turn && !left ? 1 : left ? 0 : slow && k.kind !== 4 ? 1 - k.lane : k.lane;
+        if (want !== k.lane && !(want === 0 && lead?.tail && lead.p - k.p < (LEN[lead.kind] + len) / 2 + 6.5)) { const o = this.seg[k.seg * 2 + want], q = this.slot(o, k.p, len, last || turn || cede || k.urg ? 2 : 6, cede || k.urg ? 1.2 : 2.5); if (q >= 0 && (last || turn || cede || k.urg || k.bl > 2.5 || !o[q - 1] || o[q - 1].p - k.p > (lead ? lead.p - k.p + 4 : 0))) { l.splice(idx, 1); o.splice(q, 0, k); k.lane = want; l = o; idx = q; lead = l[idx - 1]; } }
       }
       const tl = LANES[k.lane] + (k.kind === 3 ? ((k.id * 37 % 11) / 11 - .5) * 1.1 : 0), dl = tl - k.lat, m = Math.sign(dl) * Math.min(Math.abs(dl), Math.min(1.5, k.v * Math.min(len > 7 ? .2 : .36, Math.abs(dl) / len * 1.5 + .012)) * dt); k.lat += m; const pass = Math.abs(dl) > .7 ? this.seg[k.seg * 2 + 1 - k.lane].reduce((a, q) => q.p > k.p && (!a || q.p < a.p) ? q : a, null) : null;
       let gap = lead ? lead.p - k.p - (LEN[lead.kind] + len) / 2 - (lead.tail || 0) : 200; k.tail = last && k.to.s !== undefined && k.lane === 1 && k.to.p - k.p < 22 ? 6.8 : 0;
+      if (k.urg) for (const q of this.seg[k.seg * 2 + 1 - k.lane]) if (q.p > k.p - 1 && q.p - k.p < 26 && Math.abs(q.lat - k.lat) < (q.kind === 3 ? 1.7 : 2.2)) gap = Math.min(gap, Math.max(4, q.p - k.p - (LEN[q.kind] + len) / 2)); // celui qui se range n'a pas encore libéré la voie
       const sw = k.lane === 0 && this.sw.size ? this.swing(k.seg) : null; if (sw) { const e = this.city.slots[sw.sl].p + .6 - k.p - len / 2; if (e > -.5) gap = Math.min(gap, e + 1.2); }
       if (this.ecarts) for (const q of this.seg[k.seg * 2 + 1 - k.lane]) if (q.dec && q.p > k.p && q.p - k.p < 22 && (k.lane ? q.dec > .4 : q.dec < -.4)) gap = Math.min(gap, q.p - k.p - (LEN[q.kind] + len) / 2); // une voiture déborde sur notre voie
       const stop = last && k.lane === 1;
@@ -429,15 +431,15 @@ export class Sim {
       else if (last && k.to.p - k.p < 14) { gap = Math.min(gap, Math.max(0, k.to.p - k.p) + 3); if (k.v < 1 && (k.wait += dt) > 5) { if (k.to.s !== undefined && ++k.miss > 2) { this.unspot(k); k.to = this.dock(k.to.fb, 0); } if (k.to.g || k.cab || k.to.s !== undefined) { k.miss ||= 1; k.skip = true; k.wait = 0; } else k.drop = true; } }
       else if (!k.go) {
         const end = SEGL - len / 2 + .5 - k.p; // jusqu'à la ligne d'arrêt
-        if (k.urg && end < 46) this.priorite(i, j, d & 1); if (end < 28) {
+        if (k.urg) this.ouvreRoute(k, i, j, e, end); if (end < 28) {
           const nl0 = arme >= 0 ? this.bretelle(k, arme)[0] % 4 === 0 ? 1 : 0 : left ? 0 : turn ? 1 : k.lane, ns = segId(i, j, e), [g, ph] = this.feu(i, j, d & 1), nl = this.seg[ns * 2 + nl0], tail = nl[nl.length - 1];
-          let ok = g && ph < 16 && (arme >= 0 ? this.vrPlace(this.bretelle(k, arme)[0], len) : !tail || tail.p - LEN[tail.kind] / 2 > len * .5 + 1 || tail.p > 2 && tail.v > 5) && (this.xc[ns] === 0 && this.xc[segId(i, j, (d + 2) % 4)] === 0 || k.wait > 6);
+          let ok = g && ph < 16 && (arme >= 0 ? this.vrPlace(this.bretelle(k, arme)[0], len) : !tail || tail.p - LEN[tail.kind] / 2 > len * .5 + 1 || tail.p > 2 && tail.v > 5) && (this.xc[ns] === 0 && this.xc[segId(i, j, (d + 2) % 4)] === 0 || k.wait > 6); k.rouge = false; if (!k.urg) { if (ok && this.urgs && this.cedeCarrefour(k, i, j)) ok = false; } else if (!g) { k.rouge = true; ok = arme < 0 && end < 20 && this.carrefourLibre(k, i, j, ns, nl0, len); k.lent = ok ? 12 : Math.max(3.5, end * .8); }
           if (ok && left && k.wait < 8) { const oi = i + DX[d], oj = j + DZ[d]; if (oi >= 0 && oi <= N && oj >= 0 && oj <= N) for (const q of [0, 1]) { const o = this.seg[segId(oi, oj, (d + 2) % 4) * 2 + q][0]; if (o && o.p > SEGL - 17 && o.v > 2) ok = false; } }
-          if (!ok) { gap = Math.min(gap, end + 2.2); if (end < .8 && (k.wait += dt) > 14 && g && ph < 16) { // carrefour bouché : prendre une autre rue
+          if (!ok) { gap = Math.min(gap, end + 2.2); if (k.urg && k.rouge) { /* il s'avance au pas, prêt à passer */ } else if (end < .8 && (k.wait += dt) > 14 && g && ph < 16) { // carrefour bouché : prendre une autre rue
             for (let q = 0; q < 4; q++) { const w = (q + k.id) % 4, a = i + DX[w], b = j + DZ[w]; if (w === e || (w + 2) % 4 === d || a < 0 || a > N || b < 0 || b > N || segFerme(i, j, w)) continue; const z = this.seg[segId(i, j, w) * 2 + (w === (d + 3) % 4 ? 0 : w === d ? k.lane : 1)], y = z[z.length - 1]; if (!y || y.p - LEN[y.kind] / 2 > len + 2) { k.alt = w; k.wait = 9; break; } } } } else if (end <= .6) { k.go = true; k.nl = nl0; if (arme >= 0) (this.vre ??= [0, 0, 0, 0, 0, 0])[arme] = this.t + 3; }
         }
       }
-      if (k.go && k.p >= SEGL - .4) { const ns = segId(i, j, e); l.splice(l.indexOf(k), 1); k.from = k.seg; k.lat0 = k.lat; k.seg = ns; k.lane = k.nl; k.tl = turn ? (left ? 23 : 12.5) : 20; k.p = -k.tl; k.lat = LANES[k.lane]; k.wait = 0; k.go = false; k.skip = false; k.alt = undefined; if (arme >= 0) { this.vrEntre(k, arme); this.pose(k); continue; } this.seg[ns * 2 + k.lane].push(k); }
+      if (k.go && k.p >= SEGL - .4) { const ns = segId(i, j, e); l.splice(l.indexOf(k), 1); k.from = k.seg; k.lat0 = k.lat; k.seg = ns; k.lane = k.nl; k.tl = turn ? (left ? 23 : 12.5) : 20; k.p = -k.tl; k.lat = LANES[k.lane]; k.wait = 0; k.go = false; k.skip = false; k.alt = undefined; k.force = !!k.rouge; if (k.force) { this.auRouge = (this.auRouge || 0) + 1; k.rouge = false; } if (arme >= 0) { this.vrEntre(k, arme); this.pose(k); continue; } this.seg[ns * 2 + k.lane].push(k); }
       let blk = false, soft = 200, creep = false; if (me.on || this.obs.length || this.downs.length) { const [x, z, h] = this.carPos(k), sn = Math.sin(h), cs = Math.cos(h); if (me.on) { const rx = me.x - x, rz = me.z - z, f = rx * sn + rz * cs, s = Math.abs(rx * cs - rz * sn); if (f > 0 && f < 18 + len / 2 && s < 1.7) soft = Math.min(soft, f - len / 2 - 1); }
         if (this.downs.length || k.dec) { const w = this.contourne(k, len, dt); soft = Math.min(soft, w); if (w < 200) blk = true; }
         if (!(k.ign > this.t)) for (const o of this.obs) { const rx = o[0] - x, rz = o[1] - z; if (rx * rx + rz * rz > 1200) continue; const f = rx * sn + rz * cs, s = Math.abs(rx * cs - rz * sn), c = Math.abs(Math.cos(o[2] - h)), q = Math.abs(Math.sin(o[2] - h)), fe = c * o[3] + q * o[4], se = c * o[4] + q * o[3]; if (f > 0 && f < 30 && s < se + (k.kind === 3 ? .45 : k.kind === 1 || k.kind === 4 ? 1.3 : 1.05)) { gap = Math.min(gap, f - len / 2 - fe - .8); blk = true; } } }
@@ -445,7 +447,7 @@ export class Sim {
           if (f > H - .3) { if (f < H + .3 && s < hw - .1 && k.v > 2.2) { this.hit(c, x + sn * (f + k.v * .5) + cs * l * 1.5, z + cs * (f + k.v * .5) - sn * l * 1.5, k.v); k.v *= .7; } else if (s < hw + .5 || vl && s < hw + 2.6) { soft = Math.min(soft, f - H - .8); if (s > hw - .1 && k.v > .5 && f - H < k.v * .9) { if (vl) this.halt[c] = this.t + .4; if (s < hw + .5) { const e = Math.sign(l) * 1.8 * dt; this.x[c] += cs * e; this.z[c] -= sn * e; } } } }
           else if (s < hw + 1 && s > hw - .6) { if (vl && k.v > .3) this.halt[c] = this.t + .4; else if (vl) { const e = (f < 0 ? -1.4 : 1.4) * dt; this.x[c] += sn * e; this.z[c] += cs * e; } /* véhicule arrêté en travers : on le longe pour passer devant ou derrière */ if (s < hw + .3) { const e = Math.sign(l) * 1.8 * dt; this.x[c] += cs * e; this.z[c] -= sn * e; } } } } }
       k.bl = blk && k.v < .4 ? (k.bl || 0) + dt : Math.max(0, (k.bl || 0) - dt * (blk ? 0 : 1)); if (k.bl > 16) { k.ign = this.t + 7; k.bl = 0; } // obstacle abandonné : on finit par passer
-      const curve = k.p < 0 && k.from >= 0 && (k.from & 3) !== d ? 6.5 : 99;
+      const curve = Math.min(k.p < 0 && k.from >= 0 && (k.from & 3) !== d ? k.urg ? 7.5 : 6.5 : 99, k.lent ?? 99, !k.urg && this.urgs && this.seRange(k) ? 3.4 : 99); k.lent = undefined;
       const v0 = k.v; k.sf = soft < 40; k.v = Math.max(0, Math.min(k.v + [3.6, 2, 3, 5.5, 2][k.kind] * (.4 + .6 * grip) * dt, VMAX[k.kind] * (k.urg ? 1.45 : 1) * (.45 + .55 * grip), curve, pass && pass.p - k.p < (LEN[pass.kind] + len) / 2 + 3 + (pass.tail || 0) ? 2.4 : 99, (gap - 2) * .9, k.dv !== undefined ? 1.9 : 99)); if (k.hail > this.t) k.v = Math.max(0, Math.min(k.v, v0 - 7 * dt)); if (creep && k.v > 2) k.v = Math.min(k.v, Math.max(2, v0 - 7 * grip * dt)); if (k.sf) k.v = Math.max(Math.min(k.v, Math.max(0, (soft - 1) * .9)), v0 - 9.5 * grip * dt, 0); k.p += k.v * dt; k.odo += k.v * dt; this.pose(k);
       if (k.urg && k.job?.k === 'sos' && !k.job.fini && this.presque(k, dt)) { k.dwell = this.surPlace(k, k.job); k.drop = false; k.wait = 0; k.att = 0; continue; }
       if (stop && k.p > k.to.p - .7 || k.drop) {
@@ -465,9 +467,9 @@ export class Sim {
   deliver(j) { const b = j.b; if (j.k === 'home' || j.k === 'rond') return; if (j.k === 'pat') { this.fac.add(j.bl, j.f, .05); return; } if (j.k === 'police') return; if (j.k === 'annule') return; this.done.freight++; if (j.k === 'foyers') { const n = this.livreFoyers(b); j.f.stock = Math.max(0, j.f.stock - n); b.due = false; } else if (j.k === 'raw') { b.raw += j.n; b.dueRaw = false; } else if (j.k === 'trash') { if (j.lot) j.lot.q += b.trash; b.trash = 0; b.dueT = false; } else { b.stock += j.n; b.due = false; } }
   tour(kind, from, jobs) { jobs = jobs.map(j => j.g ? { ...j, door: this.dock(j.g, kind) } : j); if (this.nk[kind] + this.gq.reduce((a, q) => a + (q.jobs && q.kind === kind), 0) >= CAP[kind]) return false; this.gq.push({ b: from, kind, jobs, c: -1, t: this.t }); for (const j of jobs) if (j.b) { if (j.k === 'raw') j.b.dueRaw = true; else if (j.k === 'trash') j.b.dueT = true; else j.b.due = true; } return true; }
   busStop(k) { // descente, montée, puis cap sur l'arrêt suivant
-    const u = k.bus, L = this.city.lines[u.l], S = this.city.stations, j = u.at; this.timed(L, j, u); const D = S[L.stops[j].st].door, keep = []; k.drop = false; k.wait = 0;
-    for (const q of u.pax) if (q.j === j) { if (q.c === ME) { this.mv = null; this.emit('alight', { st: L.stops[j].st, l: L.id, j }); } else { this.x[q.c] = D.x; this.z[q.c] = D.z; this.gate[q.c] = -1; this.walkTo(q.c, D, this.city.B[this.dest[q.c]].door); } this.done.bus = (this.done.bus || 0) + 1; } else keep.push(q);
-    u.pax = keep; const w = L.wait[j]; if (u.off) { u.off = false; } while (w.length && u.pax.length < 70 * Math.max(1, this.pop / 12000)) { const q = w.shift(); if (q.c === ME) { this.mv = { q, v: u }; this.emit('board', { bus: k.id, l: u.l }); } else this.st[q.c] = RIDE; u.pax.push(q); }
+    const u = k.bus, L = this.city.lines[u.l], S = this.city.stations, j = u.at; this.timed(L, j, u); const D = S[L.stops[j].st].door, keep = [], bas = [], haut = []; k.drop = false; k.wait = 0;
+    for (const q of u.pax) if (q.j === j) { if (q.c === ME) { this.mv = null; this.emit('alight', { st: L.stops[j].st, l: L.id, j }); } else bas.push(q); this.done.bus = (this.done.bus || 0) + 1; } else keep.push(q); if (bas.length && !this.auBus(u, k, L, j, bas, true)) for (const { c } of bas) { this.gate[c] = -1; this.x[c] = D.x; this.z[c] = D.z; this.walkTo(c, D, this.city.B[this.dest[c]].door); }
+    u.pax = keep; const w = L.wait[j]; if (u.off) { u.off = false; } while (w.length && u.pax.length < 70 * Math.max(1, this.pop / 12000)) { const q = w.shift(); if (q.c === ME) { this.mv = { q, v: u }; this.emit('board', { bus: k.id, l: u.l }); } else haut.push(q); u.pax.push(q); } if (haut.length && !this.auBus(u, k, L, j, haut)) for (const { c } of haut) this.st[c] = RIDE;
     k.dwell = Math.hypot(D.x - this.me.x, D.z - this.me.z) < 9 && this.me.on ? 9 : 5; u.at = (j + 1) % L.stops.length; const T = S[L.stops[u.at].st].door; k.to = { ...T, p: Math.max(LEN[4] / 2 + 1, Math.min(T.p, SEGL - LEN[4] / 2 - 1)) };
   }
   timed(L, j, v) { const o = L.stops[j]; if (v.ta) { o.leg += (Math.min(o.leg * 2, this.t - v.ta) - o.leg) * (o.n ? .3 : .8); o.n = 1; } v.ta = this.t; }
@@ -480,16 +482,16 @@ export class Sim {
     return out.map(o => o.sort((a, b) => a[2] - b[2]).slice(0, 6));
   }
   hop(st, l, to) { // montée directe dans un tram ou un bus à quai
-    const S = this.city.lines, dj = L => to === undefined ? -1 : L.stops.findIndex(o => o.st === to); for (const r of this.trains) { const L = S[r.l]; if (r.l === l && r.dwell > 0 && L.stops[r.nx].st === st) { const n = L.stops.length; let j = -1; for (let k = 1; k < n && to !== undefined; k++) if (L.stops[(r.nx + k) % n].st === to) { j = (r.nx + k) % n; break; } const q = { c: ME, j }; r.pax.push(q); this.mv = { q, v: r }; this.emit('board', { train: r.id, l }); return true; } }
-    for (const u of this.buses) { const L = S[u.l], n = L.stops.length; if (u.car && u.car.dwell > 0 && L.stops[(u.at + n - 1) % n].st === st) { const q = { c: ME, j: dj(L) }; u.pax.push(q); this.mv = { q, v: u }; this.emit('board', { bus: u.car.id, l: u.l }); return true; } } return false;
+    const S = this.city.lines, dj = L => to === undefined ? -1 : L.stops.findIndex(o => o.st === to); for (const r of this.trains) { const L = S[r.l]; if (r.l === l && r.dwell > 0 && L.stops[r.nx].st === st) { const n = L.stops.length; let j = -1; for (let k = 1; k < n && to !== undefined; k++) if (L.stops[(r.nx + k) % n].st === to) { j = (r.nx + k) % n; break; } const q = { c: ME, j }; r.pax.push(q); this.mv = { q, v: r }; r.dwell = Math.max(r.dwell, 4); /* le temps d'entrer */ this.emit('board', { train: r.id, l }); return true; } }
+    for (const u of this.buses) { const L = S[u.l], n = L.stops.length; if (u.car && u.car.dwell > 0 && L.stops[(u.at + n - 1) % n].st === st) { const q = { c: ME, j: dj(L) }; u.pax.push(q); this.mv = { q, v: u }; u.car.dwell = Math.max(u.car.dwell, 4); this.emit('board', { bus: u.car.id, l: u.l }); return true; } } return false;
   }
   off() { // demande d'arrêt, ou descente immédiate si les portes sont ouvertes
-    const m = this.mv; if (!m) return; const v = m.v, L = this.city.lines[v.l], n = L.stops.length, bus = !!L.bus, open = bus ? v.car && v.car.dwell > 0 : v.dwell > 0; if (open) { const j = bus ? (v.at + n - 1) % n : v.nx; v.pax = v.pax.filter(q => q !== m.q); v.man = undefined; this.mv = null; this.emit('alight', { st: L.stops[j].st, l: v.l, j }); } else m.q.j = bus ? v.at : v.nx;
+    const m = this.mv; if (!m) return; const v = m.v, L = this.city.lines[v.l], n = L.stops.length, bus = !!L.bus, open = bus ? v.car && v.car.dwell > 0 : v.dwell > 0; if (open) { const j = bus ? (v.at + n - 1) % n : v.nx; v.pax = v.pax.filter(q => q !== m.q); v.man = undefined; this.mv = null; const k = bus ? v.car : v; k.dwell = Math.max(k.dwell, 5); this.emit('alight', { st: L.stops[j].st, l: v.l, j }); } else m.q.j = bus ? v.at : v.nx;
   }
   myRide() { const m = this.mv; if (!m) return null; const v = m.v, L = this.city.lines[v.l], n = L.stops.length, bus = !!L.bus, open = bus ? !!(v.car && v.car.dwell > 0) : v.dwell > 0, j = open ? bus ? (v.at + n - 1) % n : v.nx : bus ? v.at : v.nx, nx = open ? (j + 1) % n : j, d = bus ? 0 : (L.stops[v.nx].s - v.s + L.len) % L.len; return { l: v.l, open, at: L.stops[j].st, next: L.stops[nx].st, to: m.q.j >= 0 ? L.stops[m.q.j].st : -1, n: v.pax.length, v: bus ? v.car ? v.car.v : 0 : v.v, d, man: v.man !== undefined, dir: L.stops[nx].to }; }
   // Accident : une personne heurtée tombe ; légère, elle se relève ; grave, une ambulance vient la chercher
   hit(c, x, z, v, by) {
-    if (c < 0 || c >= this.pop) return; const s = this.st[c]; if (s !== WALK && s !== WAIT) return; this.tick(c); if (s === WALK) { this.uncross(c); const i = this.walkers.indexOf(c); if (i >= 0) this.walkers.splice(i, 1); } else for (const L of this.city.lines) L.wait = L.wait.map(w => w.filter(q => q.c !== c));
+    if (c < 0 || c >= this.pop) return; const s = this.st[c]; if (s !== WALK && s !== WAIT) return; this.tick(c); if (s === WALK) { this.lache(c); this.uncross(c); const i = this.walkers.indexOf(c); if (i >= 0) this.walkers.splice(i, 1); } else for (const L of this.city.lines) L.wait = L.wait.map(w => w.filter(q => q.c !== c));
     this.st[c] = DOWN; this.x[c] = x; this.z[c] = z; this.ox[c] = this.oz[c] = 0; this.gate[c] = -1; const g = v > 6.5; this.downs.push({ c, x, z, g, t: this.t + (g ? 80 : 7 + this.R() * 8), by }); this.energy[c] *= g ? .2 : .6; this.hurt++; if (by === undefined) { this.acc++; if (g) this.emit('news', { m: `Accident : ${this.name(c)} renversé, secours en route` }); }
     if (by) this.emit('hurt', { c, n: this.name(c), g, auto: by === 'auto' }); if (g) this.samu(x, z);
   }
@@ -497,11 +499,11 @@ export class Sim {
   boom(x, z, rad, crush, by = true, y = 0, feu = false) { // explosion ou écrasement : véhicules détruits, passants soufflés
     const w = [], f = []; let v = 0; for (const k of [...this.cars]) { if (k.c === ME || k.x === undefined || Math.abs((k.y || 0) - y) > 5 || Math.hypot(k.x - x, k.z - z) > rad + (crush ? 0 : LEN[k.kind] * .3)) continue; if (crush && k.mil >= 2) continue; w.push({ id: k.id, kind: k.kind, x: k.x, z: k.z, h: k.h, y: k.y || 0, pi: k.pi || 0 }); if (k.fac !== undefined) f.push(k.fac); const c = k.c; this.scrap(k); if (c >= 0 && this.st[c] === WALK) { this.hit(c, k.x + Math.cos(k.h) * 2.2, k.z - Math.sin(k.h) * 2.2, crush ? 4 : 8, by); v++; } }
     if (y < 3) this.city.slots.forEach((o, q) => { if (this.ps[q] >= 0 && Math.hypot(o.x - x, o.z - z) < rad + (crush ? 0 : 1.5)) { const g = this.grab(q); w.push(g); } });
-    if (!crush && y < 3) for (const c of [...this.walkers]) { const dx = this.x[c] + this.ox[c] - x, dz = this.z[c] + this.oz[c] - z, d = Math.hypot(dx, dz); if (d > rad) continue; const q = (rad - d) * .9 / (d || 1); this.hit(c, this.x[c] + this.ox[c] + dx * q, this.z[c] + this.oz[c] + dz * q, d < rad * .6 ? 9 : 4, by); v++; } if (!crush && y < 3 && (feu || w.length)) this.epave(x, z, 'un véhicule en feu', true); return { w, f, v, x, z, crush: !!crush };
+    if (!crush && y < 3) for (const c of [...this.walkers]) { const [px, pz] = this.vuEn(c), dx = px - x, dz = pz - z, d = Math.hypot(dx, dz); if (d > rad || this.leg[c] === 5 && this.rt?.get(c)?.y > 2) continue; const q = (rad - d) * .9 / (d || 1); this.hit(c, px + dx * q, pz + dz * q, d < rad * .6 ? 9 : 4, by); v++; } if (!crush && y < 3 && (feu || w.length)) this.epave(x, z, 'un véhicule en feu', true); return { w, f, v, x, z, crush: !!crush };
   }
   police(x, z, n) { // on détourne d'abord les patrouilles déjà en route, puis on fait sortir celles des postes
-    const D = this.city.B.map(b => b.door).reduce((a, b) => Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b), d = q => Math.hypot(q.x - x, q.z - z); let i = 0; for (const k of this.cars.filter(k => k.fac === 0 && !k.ph && d(k) < 340).sort((a, b) => d(a) - d(b))) { if (i >= n) break; k.pol = true; k.to = D; k.job = { door: D, k: 'police' }; if (!k.tour?.length) k.tour = [{ door: this.dock(k.base || this.posts[0], k.kind), k: 'home' }]; i++; }
-    for (const b of [...this.posts, this.city.B[this.fac.hq[0]]].sort((a, b) => d(a) - d(b))) { if (i >= n) break; const m = n > 3 && i === 0 ? 2 : 0, k = this.out(b, -1, D, MIL[m].kind, milId(m, 0, this.fac.q)); if (!k) continue; this.fac.q++; k.mil = m; k.fac = 0; k.pol = true; k.base = b; k.job = { door: D, k: 'police' }; k.tour = [{ door: this.dock(b, k.kind), k: 'home' }]; i++; }
+    const D = this.city.B.map(b => b.door).reduce((a, b) => Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b), d = q => Math.hypot(q.x - x, q.z - z); let i = 0; for (const k of this.cars.filter(k => k.fac === 0 && !k.ph && d(k) < 340).sort((a, b) => d(a) - d(b))) { if (i >= n) break; k.pol = true; k.tpol = this.t; k.to = D; k.job = { door: D, k: 'police' }; if (!k.tour?.length) k.tour = [{ door: this.dock(k.base || this.posts[0], k.kind), k: 'home' }]; i++; }
+    for (const b of [...this.posts, this.city.B[this.fac.hq[0]]].sort((a, b) => d(a) - d(b))) { if (i >= n) break; const m = n > 3 && i === 0 ? 2 : 0, k = this.out(b, -1, D, MIL[m].kind, milId(m, 0, this.fac.q)); if (!k) continue; this.fac.q++; k.mil = m; k.fac = 0; k.pol = true; k.tpol = this.t; k.base = b; k.job = { door: D, k: 'police' }; k.tour = [{ door: this.dock(b, k.kind), k: 'home' }]; i++; }
   }
   stepBuses() { for (const u of this.buses) if (!u.car) { const L = this.city.lines[u.l], D = this.city.stations[L.stops[u.at].st].door, k = this.out(this.depot, -1, D, 4); if (k) { u.car = k; k.bus = u; k.base = this.depot; } } }
   stepTrains(dt) {
@@ -509,7 +511,7 @@ export class Sim {
     for (const r of this.trains) {
       const L = this.city.lines[r.l];
       if (r.man !== undefined && r.dwell > 0 && r.dwell < 1 && r.man <= 0) continue; // au poste de conduite : on attend l'ordre de départ
-      if (r.dwell > 0) { r.dwell -= dt; if (r.dwell <= 0) r.nx = (r.nx + 1) % L.stops.length; continue; }
+      if (r.dwell > 0) { if (r.dwell < .6 && (r.dm = (r.dm || 0) + dt) < 18 && this.enCours(r, 'rame')) continue; r.dwell -= dt; if (r.dwell <= 0) r.dm = 0; if (r.dwell <= 0) r.nx = (r.nx + 1) % L.stops.length; continue; }
       let d = (L.stops[r.nx].s - r.s + L.len) % L.len; if (d > L.len - 2) d = 0;
       let lim = d; for (const o of this.trains) if (o !== r && o.l === r.l) lim = Math.min(lim, Math.max(0, (o.s - r.s + L.len) % L.len - 46));
       if (r.man !== undefined) { // conduite manuelle : traction, freinage, arrêt à quai seulement si l'on s'arrête devant
@@ -517,27 +519,27 @@ export class Sim {
       } else
       r.v = Math.min(19, r.v + 3 * dt, Math.sqrt(6 * lim) + (lim > .1 ? .25 : 0)); r.s = (r.s + Math.min(r.v * dt, d)) % L.len;
       if (d < .4) {
-        r.v = 0; r.dwell = this.me.plat === L.stops[r.nx].st ? 9 : 5; const j = r.nx; this.timed(L, j, r); const D = S[L.stops[j].st].door, keep = [];
-        for (const q of r.pax) if (q.j === j) { if (q.c === ME) { this.mv = null; this.emit('alight', { st: L.stops[j].st, l: L.id, j }); } else { this.x[q.c] = D.x; this.z[q.c] = D.z; this.gate[q.c] = -1; this.walkTo(q.c, D, this.city.B[this.dest[q.c]].door); } this.done.metro++; } else keep.push(q);
-        r.pax = keep; const w = L.wait[j]; while (w.length && r.pax.length < 140 * Math.max(1, this.pop / 12000)) { const q = w.shift(); if (q.c === ME) { this.mv = { q, v: r }; this.emit('board', { train: r.id, l: r.l }); } else this.st[q.c] = RIDE; r.pax.push(q); }
+        { const F = L.stops[r.nx].pf, q = linePos(L, r.s); r.cq = (F.x - q[0]) * -Math.cos(q[2]) + (F.z - q[1]) * Math.sin(q[2]) > 0 ? 1 : -1; } r.v = 0; r.dwell = this.me.plat === L.stops[r.nx].st ? 9 : 5; const j = r.nx; this.timed(L, j, r); const D = portillon(this.city, L.stops[j]), keep = [], bas = [], haut = [];
+        for (const q of r.pax) if (q.j === j) { if (q.c === ME) { this.mv = null; this.emit('alight', { st: L.stops[j].st, l: L.id, j }); } else bas.push(q); this.done.metro++; } else keep.push(q); if (bas.length && !this.auTram(r, L, j, bas, true)) for (const { c } of bas) { this.gate[c] = -1; this.x[c] = D.x; this.z[c] = D.z; this.walkTo(c, D, this.city.B[this.dest[c]].door); }
+        r.pax = keep; const w = L.wait[j]; while (w.length && r.pax.length < 140 * Math.max(1, this.pop / 12000)) { const q = w.shift(); if (q.c === ME) { this.mv = { q, v: r }; this.emit('board', { train: r.id, l: r.l }); } else haut.push(q); r.pax.push(q); } if (haut.length && !this.auTram(r, L, j, haut)) for (const { c } of haut) this.st[c] = RIDE;
       }
     }
   }
   step(dt) {
     this.t += dt; const t = this.t;
     for (let c = 0; c < this.pop; c++) if (this.st[c] === IN && this.until[c] < t) this.think(c);
-    const near = c => Math.abs(this.x[c] - this.me.x) + Math.abs(this.z[c] - this.me.z) < 260, W = this.walkers; this.fr = (this.fr | 0) + 1; let o = 0;
+    const vx = this.vx ?? this.me.x, vz = this.vz ?? this.me.z, near = c => Math.abs(this.x[c] - this.me.x) + Math.abs(this.z[c] - this.me.z) < 260 || Math.abs(this.x[c] - vx) < 160 && Math.abs(this.z[c] - vz) < 160, W = this.walkers; this.fr = (this.fr | 0) + 1; let o = 0;
     for (let i = 0; i < W.length; i++) { // niveau de détail : loin du joueur, on avance un pas sur quatre, quatre fois plus grand
       const c = W[i]; let on = true;
       if (near(c)) on = this.walkStep(c, dt); else if ((this.fr + c) % 4 === 0) on = this.walkStep(c, dt * 4);
-      if (on) { W[o++] = c; continue; }
+      if (on === 2) continue; if (on) { W[o++] = c; continue; } // 2 : il est passé à autre chose (quai, rame, garage)
       if (this.gate[c] >= WALKTO) { const q = this.gate[c] - WALKTO; if (this.vs[c] !== q) { if (c >= 0) this.walkOn(c, this.city.slots[q].door); continue; } this.gate[c] = -1; this.st[c] = CAR; this.pq.push({ c, s: q, t: this.t }); continue; } // il monte dans sa voiture, ou constate qu'elle a disparu
       if (this.gate[c] >= 0) { const g = this.gate[c]; this.st[c] = WAIT; this.city.lines[g / 10000 | 0].wait[(g / 100 | 0) % 100].push({ c, j: g % 100 }); }
       else { this.done.walk++; this.arrive(c); }
     }
     // des marcheurs ont pu être ajoutés pendant la boucle : ils sont déjà en fin de liste
     W.length = o;
-    if (this.downs.length) this.stepDowns(); this.stepBuses(); this.stepGar(); this.stepPark(); this.stepCars(dt); this.stepCiel(dt); this.stepFly(dt); this.stepDrones(dt); this.stepEssaim(dt); this.stepTrains(dt);
+    if (this.downs.length) this.stepDowns(); this.stepBuses(); this.stepGar(); this.stepPark(); this.stepCars(dt); this.stepCiel(dt); this.stepFly(dt); this.stepDrones(dt); this.stepEssaim(dt); this.stepTrains(dt); this.stepAsc(dt);
     if (t - (this.ls || 0) >= 2) { this.ls = t; this.second(); }
   }
   second() { // énergie, fret, météo, statistiques
@@ -580,10 +582,10 @@ export class Sim {
     return { c, name: this.name(c), age: this.age[c], job: w >= 0 && B[w].sub === 'noel' ? `tient le chalet « ${CHALETS[Math.max(0, this.chaletDe(c)) % CHALETS.length].n} » jusqu'au 31 décembre` : this.age[c] < 18 && w >= 0 ? `élève, ${B[w].name}` : w >= 0 && B[w].sub === 'ecole' ? `enseigne, ${B[w].name}` : w < 0 ? (this.age[c] >= 68 ? 'à la retraite' : 'sans emploi') : `${met || J[c % J.length]}, ${B[w].name}`, home: `${B[this.home[c]].name}, ${ZONES[B[this.home[c]].zone]}`, now: V.now ? V.now : s ? `${how} vers ${b.name}${cr}, ${why}` : `${b.sub === 'noel' ? this.act[c] === 2 ? 'Sert les clients' : 'Flâne entre les chalets' : this.act[c] === 4 && b.type === PARC ? this.age[c] < 18 ? 'Joue dehors' : 'Se promène' : this.act[c] === 4 && b.type === 2 ? 'Fait des achats' : this.act[c] === 2 && this.age[c] < 18 ? 'En classe' : this.act[c] === 4 && SHOW[b.sub] ? `${b.sub === 'cine' ? 'Au cinéma' : 'Au théâtre'}, « ${showOf(b, this.hour(), 0).title} »` : ACT[this.act[c]]} (${b.name})`, hunger: this.hunger[c], energy: this.energy[c], fun: this.fun[c], money: Math.round(this.money[c]), friend: this.name(f), cls: this.cls[c], st: s, act: this.act[c], shift: this.shift[c], hasJob: w >= 0, say: V.say || say, soif: this.soif[c], foyer: this.foyerDe(c), cand: w < 0 && this.age[c] >= 18 && this.age[c] < 66 ? this.cand[c] : -1 };
   }
   inRoom() { // occupants réels du lieu où se trouve le joueur : [citoyen, activité]
-    if (!(this.room >= 0)) return null; const o = []; for (let c = 0; c < this.pop && o.length < (this.city.B[this.room].sub ? 100 : 40); c++) if (this.st[c] === IN && this.loc[c] === this.room && this.act[c]) o.push([c, this.act[c]]); return { b: this.room, o };
+    if (!(this.room >= 0)) return null; const o = []; for (let c = 0; c < this.pop && o.length < (this.city.B[this.room].sub ? 140 : 90); c++) if (this.st[c] === IN && this.loc[c] === this.room && this.act[c]) o.push([c, this.act[c]]); return { b: this.room, o };
   }
   // Prise d'un véhicule par le joueur : le conducteur et les passagers descendent et finissent à pied
-  eject(c, x, z) { if (c < 0) return; const D = this.city.B.map(b => b.door).reduce((a, b) => Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b); this.x[c] = D.x; this.z[c] = D.z; this.gate[c] = -1; this.cross[c] = -1; this.walkTo(c, D, this.city.B[this.dest[c]].door); }
+  eject(c, x, z) { if (c < 0) return; const D = this.city.B.map(b => b.door).reduce((a, b) => Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b), r = this.rt?.get(c); this.gate[c] = -1; this.cross[c] = -1; if (r && this.st[c] === WALK) return this.sur(c, this.x[c], this.z[c], [[D.x + this.ox[c], D.z + this.oz[c], 0]], 'rue', { d: D }); this.st[c] = WALK; this.walkers.push(c); if (this.enVue(x, z) && Math.hypot(D.x - x, D.z - z) < 26) this.sur(c, x + this.ox[c] * .5, z + this.oz[c] * .5, [[D.x + this.ox[c], D.z + this.oz[c]]], 'rue', { d: D }); else { this.x[c] = D.x; this.z[c] = D.z; this.path(c, D, this.city.B[this.dest[c]].door); } }
   take(id, fly) {
     if (fly) { const f = this.fly.find(f => f.id === id); if (!f || f.y > 3.5) return null; this.fly = this.fly.filter(q => q !== f); this.eject(f.c, f.x, f.z); return { id, kind: 5, x: f.x, z: f.z, h: f.h, who: f.c >= 0 ? this.name(f.c) : null }; }
     const k = this.cars.find(k => k.id === id); if (!k || k.c === ME || k.v > 5 || k.ph || k.susp) return null; if (k.eq) this.debarque(k); this.unspot(k); if (k.c >= 0) this.vt[k.c] = 0; const [x, z, h] = this.carPos(k), l = this.lane(k); l.splice(l.indexOf(k), 1); k.dead = true; this.cars = this.cars.filter(q => q !== k); this.nk[k.kind]--; let n = 0;
@@ -601,32 +603,40 @@ export class Sim {
     const s = this.st[c]; if (s === CAR) { const k = this.cars.find(k => k.c === c); if (k) { const p = this.carPos(k); return [p[0], 1 + (k.y || 0), p[1], s]; } } if (s === FLY) { const f = this.volDe(c); if (f) { if (f.c === c) return [f.x, f.y, f.z, s]; const b = this.city.B[this.loc[c]], q = aire(b); return [q[0], b.h, q[1], s]; } }
     if (s === RIDE) for (const u of this.buses) if (u.car && u.pax.some(q => q.c === c)) { const p = this.carPos(u.car); return [p[0], 1, p[1], CAR]; }
     if (s === RIDE) for (const r of this.trains) if (r.pax.some(q => q.c === c)) { const L = this.city.lines[r.l], p = linePos(L, r.s); return [p[0], L.y, p[1], s]; }
-    if (s === MIS) { const k = this.cars.find(k => k.eq?.includes(c)); if (k) return [k.x, 0, k.z, s]; } if (s === IN) { const d = this.city.B[this.loc[c]].door; return [d.x, 0, d.z, s]; } return [this.x[c], 0, this.z[c], s];
+    if (s === MIS) { const k = this.cars.find(k => k.eq?.includes(c)); if (k) return [k.x, 0, k.z, s]; } if (s === IN) { const d = this.city.B[this.loc[c]].door; return [d.x, 0, d.z, s]; } const r = s === WALK && this.leg[c] === 5 ? this.rt?.get(c) : null; return [this.x[c], r ? r.cab || r.e ? this.asc[r.a].cy : r.y : 0, this.z[c], s];
   }
   mission() { const B = this.city.B, R = this.R, S = B.filter(b => b.type === 2 && this.pow[b.block]), from = S.sort((a, b) => Math.hypot(a.x - this.me.x, a.z - this.me.z) - Math.hypot(b.x - this.me.x, b.z - this.me.z))[R() * Math.min(5, S.length) | 0]; let c = 0; for (let k = 0; k < 60; k++) { c = R() * this.pop | 0; const d = B[this.home[c]].door; const l = Math.abs(d.x - from.door.x) + Math.abs(d.z - from.door.z); if (l > 120 && l < 420) break; } const to = B[this.home[c]], d = Math.abs(to.door.x - from.door.x) + Math.abs(to.door.z - from.door.z); return { from: from.id, to: to.id, who: this.name(c), pay: Math.round(18 + d * .11 + (this.rain ? 8 : 0)), min: Math.round(d / 2.2 / SPM + 45) }; }
-  snapshot(fx, fz, R = 150) {
-    const p = [], far = (x, z) => Math.abs(x - fx) > R || Math.abs(z - fz) > R; let C = CAGES.get(this.city); if (!C) { CAGES.set(this.city, C = []); for (const L of this.city.lines) if (!L.bus) for (const o of L.stops) { const F = o.pf; C.push({ x: F.x, z: F.z, hz: F.hz, q: F.q }); } COL.set(this.city, portiques(this.city)); } C = C.filter(c => !far(c.x, c.z)); const K = COL.get(this.city).filter(x => !far(x, 4 * P));
-    const passe = (c, x, z, h) => { for (const g of C) { const u = Math.abs(g.hz ? x - g.x : z - g.z), v = ((g.hz ? z - g.z : x - g.x)) * g.q; if (u < 2.8 && v > 1.6 && v < 4.95) { const t = Math.min(1, (2.8 - u) / 1.4), w = v + (5.05 - v) * t * t * (3 - 2 * t); g.hz ? z = g.z + w * g.q : x = g.x + w * g.q; } } { const v = z - 4 * P, a = Math.abs(v); if (a > LATC - 1.1 && a < LATC + .5) for (const cx of K) { const u = Math.abs(x - cx); if (u < 1.7) { const t = Math.min(1, (1.7 - u) / .9); z = 4 * P + Math.sign(v) * (a + (LATC - .95 - a) * t * t * (3 - 2 * t)); break; } } } p.push(c, x, z, h); }; // on contourne la cage des ascenseurs
-    for (const c of this.walkers) if (!far(this.x[c], this.z[c]) && p.length < 2800) { const g = this.leg[c], f = g > 2 ? this.city.B[g === 3 ? this.dest[c] : this.loc[c]].fd : null, k = f ? Math.min(1, Math.hypot(this.x[c] - f[0], this.z[c] - f[1]) / 2.4) : 1; passe(c, this.x[c] + this.ox[c] * k, this.z[c] + this.oz[c] * k, 1); }
-    for (const L of this.city.lines) L.wait.forEach((w, i) => { const D = this.city.stations[L.stops[i].st].door; if (!far(D.x, D.z)) w.forEach((q, k) => { const F = L.stops[i].pf; if (F && q.c >= 0 && k < 30) { const a = (q.c * .618 % 1 - .5) * 21, b = (q.c * .377 % 1 - .5) * 1.9 + F.q * .3; p.push(q.c, F.x + (F.hz ? a : b), F.z + (F.hz ? b : a), F.y); return; } if (q.c >= 0 && k < 30) { const a = (q.c * .618 % 1 - .5) * 11, b = (q.c * .377 % 1 - .5) * 3; p.push(q.c, D.x + (D.side < 2 ? a : b), D.z + (D.side < 2 ? b : a), 0); } }); });
-    for (const o of this.downs) if (!far(o.x, o.z)) p.push(o.c, o.x, o.z, -1);
+  contour(x, z) { // on contourne la cage des ascenseurs et les piles des portiques
+    let C = CAGES.get(this.city); if (!C) { CAGES.set(this.city, C = []); for (const L of this.city.lines) if (!L.bus) for (const o of L.stops) { const F = o.pf; C.push({ x: F.x, z: F.z, hz: F.hz, q: F.q }); } COL.set(this.city, portiques(this.city)); }
+    for (const g of C) { const u0 = g.hz ? x - g.x : z - g.z, u = u0 < 0 ? Math.max(0, -2.6 - u0) : u0, v = ((g.hz ? z - g.z : x - g.x)) * g.q; if (u < 5 && v > 1.6 && v < 4.95) { const t = Math.min(1, (5 - u) / 3.6), w = v + (5.05 - v) * t * t * (3 - 2 * t); g.hz ? z = g.z + w * g.q : x = g.x + w * g.q; } }
+    const v = z - 4 * P, a = Math.abs(v); if (a > LATC - 1.1 && a < LATC + .5) for (const cx of COL.get(this.city)) { const u = Math.abs(x - cx); if (u < 1.7) { const t = Math.min(1, (1.7 - u) / .9); z = 4 * P + Math.sign(v) * (a + (LATC - .95 - a) * t * t * (3 - 2 * t)); break; } } return [x, z];
+  }
+  snapshot(fx, fz, R = 150) { // peds : [habitant, x, z, activité ou hauteur du quai, hauteur]
+    this.vx = fx; this.vz = fz; const p = [], far = (x, z) => Math.abs(x - fx) > R || Math.abs(z - fz) > R;
+    for (const c of this.walkers) if (!far(this.x[c], this.z[c]) ) { if (this.leg[c] !== 5) { const [x, z] = this.contour(this.x[c] + this.ox[c], this.z[c] + this.oz[c]); p.push(c, x, z, 1, 0); continue; } const r = this.rt.get(c); if (!r || r.cache && r.w > this.t) continue; const y = r.cab || r.e ? this.asc[r.a].cy + .06 : r.y; p.push(c, this.x[c], this.z[c], r.as === 1 && r.i > 0 || r.as === 2 && r.w > this.t ? 1.25 : y > 2 ? y : 1, y); }
+    for (const L of this.city.lines) L.wait.forEach((w, i) => { const o = L.stops[i], D = this.city.stations[o.st].door; if (!far(D.x, D.z)) w.forEach((q, k) => { if (q.c < 0) return; const [x, z, y] = attente(o, D, q.c); p.push(q.c, x, z, y, y); }); });
+    for (const o of this.downs) if (!far(o.x, o.z)) p.push(o.c, o.x, o.z, -1, 0);
     this.dehors(p, fx, fz, R);
     const k = [], f = [], r = [];
-    for (const q of this.cars) { const [x, z, h] = this.carPos(q); k.push(q.id, x, z, h, q.kind, q.v < .3 || q.v < q.pv - .02 ? 1 : 0, q.c === ME ? 1 : q.susp ? 12 : q.amb ? q.sur !== undefined ? 10 : q.urg ? 7 : 3 : q.pomp ? q.sur !== undefined ? 11 : q.urg ? 9 : 8 : q.pol ? 5 : q.cab || q.taxi ? 6 : 0, q.odo, q.sa || 0, q.y || 0, q.pi || 0); q.pv = q.v; }
+    for (const q of this.cars) { if (q.pol && !(this.t - q.tpol < 110)) q.pol = false; /* l'alerte s'éteint quand plus personne ne l'appelle */ const [x, z, h] = this.carPos(q); k.push(q.id, x, z, h, q.kind, (q.v < .3 || q.v < q.pv - .02 ? 1 : 0) + (q.urg && (q.rouge || q.p < 0 && q.force) ? 2 : 0), q.c === ME ? 1 : q.susp ? 12 : q.amb ? q.sur !== undefined ? 10 : q.urg ? 7 : 3 : q.pomp ? q.sur !== undefined ? 11 : q.urg ? 9 : 8 : q.pol ? 5 : q.cab || q.taxi ? 6 : 0, q.odo, q.sa || 0, q.y || 0, q.pi || 0); q.pv = q.v; }
     const trap = q => { const w = q.w; if (!w) return 0; return q.s < 14 && w.w[1] < this.city.B[q.a].h + 2 || q.s > w.L - 26 && w.w[w.n * 5 + 1] < this.city.B[q.b].h + 2 ? 8 : 0; }, ciel = this.hautDuCiel(k); // + 8 : il sort de son hangar, ou y rentre
     for (const q of this.fly) f.push(q.id, q.x, q.y, q.z, q.h, 1 + trap(q)); for (const q of this.aer) if (q.e !== 'base') f.push(q.id, q.x, q.y, q.z, q.h, (q.c === ME ? 3 : q.c >= 0 ? 2 : 0) + trap(q));
     const dr = []; for (const d of this.drs) if (d.s !== 'base' || !far(d.x, d.z)) dr.push(d.id, d.x, d.y, d.z, d.h, 3 + (d.ch & 1) * 4 + (d.ch & 2) * 8 + (d.s === 'base' ? 8 : 0)); for (const d of this.drn) if (d.s !== 'base') dr.push(d.id, d.x, d.y, d.z, d.h, d.k + (d.ch ? 4 : 0) + (d.s === 'vol' ? 0 : 8));
-    for (const q of this.trains) { const L = this.city.lines[q.l]; for (let n = 0; n < 3; n++) { const [x, z, h] = linePos(L, q.s + 9.5 - n * 9.6); r.push(x, L.y, z, h, q.pax.length, q.dwell > 0 ? 1 : 0); } }
-    let emo; if ((this.nEmo = (this.nEmo || 0) + 1) % 4 === 1) { emo = []; for (let i = 0; i < p.length; i += 4) if (p[i] < this.pop && Math.abs(p[i + 1] - fx) < 24 && Math.abs(p[i + 2] - fz) < 24) { const e = this.etat(p[i]); if (e) emo.push(p[i], e); } if (this.room >= 0) for (let c = 0; c < this.pop; c++) if (this.st[c] === IN && this.loc[c] === this.room && this.act[c]) { const e = this.etat(c); if (e) emo.push(c, e); } } // les états réels de ceux qui sont tout près
-    return { t: this.t, emo, sky: this.sky.state(), peds: new Float32Array(p), cars: new Float32Array(k), fly: new Float32Array(f), ciel, toits: this.toitsLog(), drn: new Float64Array(dr), trains: new Float32Array(r), follow: this.follow >= 0 ? this.posOf(this.follow) : null, ride: this.myRide(), nc: this.capN || [], sc: this.scenes(fx, fz, R), pr: [...this.prio.values()].map(q => [q.i, q.j, this.t - q.t0 < 2.6 ? -1 : q.a]), sa: this.sacs(fx, fz, R) };
+    for (const q of this.trains) { const L = this.city.lines[q.l]; for (let n = 0; n < 3; n++) { const [x, z, h] = linePos(L, q.s + 9.5 - n * 9.6); r.push(x, L.y, z, h, q.pax.length, q.dwell > 0 ? q.cq || 1 : 0); } }
+    let emo; if ((this.nEmo = (this.nEmo || 0) + 1) % 4 === 1) { emo = []; for (let i = 0; i < p.length; i += 5) if (p[i] < this.pop && Math.abs(p[i + 1] - fx) < 24 && Math.abs(p[i + 2] - fz) < 24) { const e = this.etat(p[i]); if (e) emo.push(p[i], e); } if (this.room >= 0) for (let c = 0; c < this.pop; c++) if (this.st[c] === IN && this.loc[c] === this.room && this.act[c]) { const e = this.etat(c); if (e) emo.push(c, e); } } // les états réels de ceux qui sont tout près
+    return { t: this.t, emo, sky: this.sky.state(), peds: new Float32Array(p), cars: new Float32Array(k), fly: new Float32Array(f), ciel, toits: this.toitsLog(), drn: new Float64Array(dr), trains: new Float32Array(r), follow: this.follow >= 0 ? this.posOf(this.follow) : null, ride: this.myRide(), nc: this.capN || [], sc: this.scenes(fx, fz, R), pr: [...this.prio.values()].map(q => [q.i, q.j, this.t - q.t0 < 2.6 ? -1 : q.a]), sa: this.sacs(fx, fz, R), as: this.ascVus(), oc: this.aBord(), bp: this.buses.filter(u => u.car?.dwell > 0).map(u => u.car.id) };
   }
   dehors(p, fx, fz, R) { this.capN = []; // promeneurs des parcs, enfants des rues fermées et des cours d'école
-    const B = this.city.B, t = this.t, h = this.hour(), rec = h > 10 && h < 10.6 || h > 12.2 && h < 13.6 || h > 15.1 && h < 15.6, L = this.lieux ||= B.filter(b => b.type === PARC || b.sub === 'ecole').map(b => b.id), on = new Set(L.filter(i => { const b = B[i]; return Math.abs(b.x - fx) < R + b.w / 2 && Math.abs(b.z - fz) < R + b.d / 2 && (b.type === PARC || b.sub === 'ecole' && rec); })); if (!on.size) return;
-    if (!this.pres || Math.abs(t - this.presT) > .9) { this.presT = t; this.pres = []; for (let c = 0; c < this.pop; c++) if (this.st[c] === IN && this.act[c] && on.has(this.loc[c])) this.pres.push(c); this.ranger(on); }
-    const BK = this.bk ||= PARCS.map(bancs); let n = 0; for (const c of this.pres) { if (this.st[c] !== IN || !on.has(this.loc[c]) || n++ > 420) continue; const b = B[this.loc[c]], e = this.age[c] < 18, q = b.sub === 'noel' ? null : b.sub === 'ecole' ? placeCour(c, b, t) : b.sub === 'rue' ? placeRue(c, RUES[b.plein], t) : placeDe(c, e, PARCS[b.plein], t, BK[b.plein]);
-      if (b.sub === 'noel') { const i = this.act[c] === 2 ? this.chaletDe(c) : -1; if (i < 0 && !this.rangs.has(c)) continue; const r = i < 0 ? placeNoel(this.rangs.get(c), t, t - this.trip[c], this.until[c] - t) : placeForain(i, t, t - this.trip[c], (this.shift[c] + 8.5 - this.hour()) * 60 * SPM); p.push(c, r[0], r[1], r[2]); if (r[4]) this.capN.push(c, r[3]); continue; }
-      if (b.sub === 'ecole') { if (!e && c % 3) continue; p.push(c, q[0], q[1], q[2]); continue; } const k = Math.max(0, Math.min(1, (t - this.trip[c]) / 9, (this.until[c] - t) / 9)); p.push(c, b.door.x + (q[0] - b.door.x) * k, b.door.z + (q[1] - b.door.z) * k, k < 1 ? 1 : q[2]); }
+    const B = this.city.B, t = this.t, h = this.hour(), rec = h > 10 && h < 10.6 || h > 12.2 && h < 13.6 || h > 15.1 && h < 15.6; if (this.rec !== rec) { this.recT = this.rec === undefined ? -99 : t; this.rec = rec; this.parts = undefined; } const dr = t - (this.recT ?? -99), cours = rec || dr < 34; // la récréation finie, les élèves rentrent à pied
+    const L = this.lieux ||= B.filter(b => b.type === PARC || b.sub === 'ecole').map(b => b.id), on = new Set(L.filter(i => { const b = B[i]; return Math.abs(b.x - fx) < R + b.w / 2 && Math.abs(b.z - fz) < R + b.d / 2 && (b.type === PARC || b.sub === 'ecole' && cours); })); if (!on.size) return;
+    if (!this.pres || Math.abs(t - this.presT) > .9) { this.presT = t; this.pres = []; for (let c = 0; c < this.pop; c++) if (this.st[c] === IN && this.act[c] && on.has(this.loc[c])) this.pres.push(c); this.ranger(on); const N_ = this.cour_ = new Map(); for (const c of this.pres) if (B[this.loc[c]].sub === 'ecole') N_.set(this.loc[c], (N_.get(this.loc[c]) || 0) + 1); } // une cour ne tient que 240 élèves à la fois
+    const BK = this.bk ||= PARCS.map(bancs); for (const c of this.pres) { if (this.st[c] !== IN || !on.has(this.loc[c])) continue; const b = B[this.loc[c]], e = this.age[c] < 18, q = b.sub === 'noel' ? null : b.sub === 'ecole' ? placeCour(c, b, t) : b.sub === 'rue' ? placeRue(c, RUES[b.plein], t) : placeDe(c, e, PARCS[b.plein], t, BK[b.plein]);
+      if (b.sub === 'noel') { const i = this.act[c] === 2 ? this.chaletDe(c) : -1; if (i < 0 && !this.rangs.has(c)) { const o = this.vu?.get(c); if (o) this.montre(p, c, o[0], o[1], 1); continue; } /* complet : il attend devant l'entrée, puis repart */ const r = i < 0 ? placeNoel(this.rangs.get(c), t, t - this.trip[c], this.until[c] - t) : placeForain(i, t, t - this.trip[c], (this.shift[c] + 8.5 - this.hour()) * 60 * SPM); this.montre(p, c, r[0], r[1], r[2], r[4] ? r[3] : undefined); continue; }
+      if (b.sub === 'ecole') { if (!e && c % 3 || c * .377 % 1 > this.partCour(b.id)) continue; const k = c * .618 % 1, D = this.porteCour(b, c), o = this.vu?.get(c); if (rec) { if (dr < k * 16) continue; if (dr < k * 16 + 4 && (!o || t - o[2] > 4)) (this.vu ||= new Map()).set(c, [...D, t, 1]); this.montre(p, c, q[0], q[1], q[2]); } else if (o && t - o[2] < 4) { if (dr < k * 9) this.montre(p, c, q[0], q[1], q[2]); else if (Math.hypot(o[0] - D[0], o[1] - D[1]) > .25) { o[3] = 1; this.montre(p, c, D[0], D[1], 1); } } continue; }
+      const T = Math.max(3, Math.hypot(q[0] - b.door.x, q[1] - b.door.z) / 1.5), k = Math.max(0, Math.min(1, (t - this.trip[c]) / T, (this.until[c] - t) / T)); /* au pas, de l'entrée à sa place */ this.montre(p, c, b.door.x + (q[0] - b.door.x) * k, b.door.z + (q[1] - b.door.z) * k, k < 1 ? 1 : q[2]); }
+    if (this.vu?.size > 900) for (const [c, o] of this.vu) if (t - o[2] > 30) this.vu.delete(c);
   }
+  ascVus() { const o = []; for (const a of this.asc || []) if (this.enVue(a.x, a.z, 185)) o.push(a.k, a.cy, a.bas, a.haut, a.vers); return o; }
   ranger(on) { // chaque visiteur du marché garde le même rang tant qu'il reste : c'est ce qui fixe ses places
     const R_ = this.rangs ||= new Map(), id = this.noelB?.id; if (!on.has(id)) return; const la = new Set(this.pres.filter(c => this.loc[c] === id && this.act[c] !== 2)); for (const c of R_.keys()) if (!la.has(c)) R_.delete(c); const pris = new Set(R_.values()); let k = 0; for (const c of la) if (!R_.has(c)) { while (pris.has(k)) k++; if (k >= NOEL.max) break; pris.add(k); R_.set(c, k); }
   }
@@ -635,7 +645,7 @@ export class Sim {
   }
 }
 
-for (const M of [VIE, INDUSTRIE, SECOURS, DEGATS, VOIES, DRONES, SIM_NOEL, AEROS, CIEL, HUMEURS]) for (const k of Object.keys(M)) { if (Object.hasOwn(Sim.prototype, k)) throw new Error('fonction en double dans la simulation : ' + k); Sim.prototype[k] = M[k]; } // un nom, une seule fonction : un doublon remplacerait l'autre en silence
+for (const M of [VIE, INDUSTRIE, SECOURS, DEGATS, VOIES, DRONES, PASSAGES, SIM_NOEL, AEROS, CIEL, HUMEURS]) for (const k of Object.keys(M)) { if (Object.hasOwn(Sim.prototype, k)) throw new Error('fonction en double dans la simulation : ' + k); Sim.prototype[k] = M[k]; } // un nom, une seule fonction : un doublon remplacerait l'autre en silence
 // Partie enregistrée : tout l'état de la ville, références comprises. La reprise est exacte : mêmes habitants, mêmes trajets, mêmes tirages.
 export const VERSION = 2; const CLASSES = () => ({ Sim, Climate, Factions });
 export const figer = sim => gz(pack(sim, CLASSES())), reveiller = async b => { const s = unpack(await ungz(b), CLASSES(), rng); if (!(s instanceof Sim) || !(s.t > 0) || !s.city?.B) throw new Error('partie illisible'); if (!s.noelB) { const b = buildCity(s.city.seed).B.at(-1); Object.assign(b, { stock: 0, raw: 0, trash: 0, price: 9, occ: 0, awake: 0, jobs: 0, res: 0, due: false, caisse: 0 }); s.city.B.push(b); s.noelB = b; s.lieux = null; } if (!s.vl) { s.reseau(); s.ronde(true); } if (!s.drn) s.initDrones(); if (!s.soif) s.adopte(buildCity(s.city.seed)); if (!s.aer) { for (const f of s.fly) { s.vb[f.c] = f.bt; s.arrive(f.c, f.to); } s.fly = []; s.initAeros(); } if (!s.gros) s.initCiel(); if (s.sosV !== 2) s.remetSecours(); return s; };
@@ -654,7 +664,8 @@ export function host(post) {
     if (m.k === 'load') { reveiller(m.b).then(s => { s.events.length = 0; s.hold = -1; s.follow = -1; s.room = -1; sim = s; speed = 0; acc = 0; last = performance.now(); post({ k: 'loaded', t: s.t, pop: s.pop, ages: Uint8Array.from(s.age), pk: Array.from(s.ps) }); post({ k: 'slow', s: s.slow() }); }).catch(e => post({ k: 'loaded', err: e.message })); return; }
     if (!sim) return;
     if (m.k === 'save') { const t = sim.t; figer(sim).then(b => post({ k: 'saved', id: m.id, b, t, pop: sim.pop, v: VERSION })).catch(e => post({ k: 'saved', id: m.id, err: e.message })); }
-    if (m.k === 'me') { fx = m.fx; fz = m.fz; sim.me = { x: m.x, z: m.z, on: m.on, plat: m.plat }; sim.obs = m.obs || []; sim.obh = m.obh || []; speed = m.speed; }
+    if (m.k === 'me') { fx = m.fx; fz = m.fz; sim.me = { x: m.x, z: m.z, on: m.on, plat: m.plat, y: m.y, asc: m.asc }; sim.obs = m.obs || []; sim.obh = m.obh || []; speed = m.speed; }
+    if (m.k === 'asc') sim.appelle(m.i, m.n);
     if (m.k === 'dit') post({ k: 'dit', s: sim.dit(m.c) });
     if (m.k === 'follow') { sim.follow = m.c; post({ k: 'info', s: sim.info(m.c) }); }
     if (m.k === 'room') { sim.room = m.b; post({ k: 'room', r: sim.inRoom() }); }
@@ -672,6 +683,7 @@ export function host(post) {
     if (m.k === 'hop') post({ k: 'hop', ok: sim.hop(m.st, m.l, m.to) });
     if (m.k === 'off') sim.off();
     if (m.k === 'man' && sim.mv) sim.mv.v.man = m.th;
+    if (m.k === 'siege') post({ k: 'siege', s: m.s, ok: sim.assieds(m.s) });
     if (m.k === 'hit') sim.hit(m.c, m.x, m.z, m.v, true);
     if (m.k === 'hold') { sim.hold = m.c; if (m.c >= 0 && !sim.st[m.c]) sim.until[m.c] = Math.max(sim.until[m.c], sim.t + 240); }
     if (m.k === 'peek') post({ k: 'peek', c: m.c, s: sim.info(m.c) });
