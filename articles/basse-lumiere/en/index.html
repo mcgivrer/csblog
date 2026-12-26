@@ -292,7 +292,7 @@
 <figure><img src="../img/feu-rouge.webp" width="900" height="506" loading="lazy" alt="On a rainy evening, a red fire truck enters an intersection while its light is red. Pedestrians wait at the curb under an umbrella."><figcaption>The light is red, the intersection is clear: the truck goes through.</figcaption></figure>
 
 <h2>Twelve thousand lives in a tab</h2>
-<p>The simulation runs apart from the display, in a Web Worker. Each step moves the whole city forward by a tenth of a second. It takes 2.6 ms on average for 12,000 residents, and 5.5 ms for 30,000. The page only receives the player’s surroundings: 68 KB per update.</p>
+<p>The simulation runs apart from the display, in a Web Worker. Each step moves the whole city forward by a tenth of a second. It takes 2.7 ms on average for 12,000 residents, and 4.9 ms for 30,000. The page only receives the player’s surroundings: 42 KB per update.</p>
 <p>The steps are that short because residents are not objects. Their hunger, energy and money are columns of numbers, one slot per person. Slightly simplified:</p>
 <pre><code>const F = () =&gt; new Float32Array(12000);
 

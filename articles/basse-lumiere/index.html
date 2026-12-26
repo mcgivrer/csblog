@@ -292,7 +292,7 @@
 <figure><img src="img/feu-rouge.webp" width="900" height="506" loading="lazy" alt="Le soir, sous la pluie, un fourgon rouge marqué Incendie s'engage dans un carrefour alors que son feu est rouge. Des piétons attendent au bord du trottoir, sous un parapluie."><figcaption>Le feu est rouge, le carrefour est libre : le fourgon passe.</figcaption></figure>
 
 <h2>Douze mille vies dans un onglet</h2>
-<p>La simulation tourne à part de l’affichage, dans un Web Worker. Chaque pas de calcul fait avancer toute la ville d’un dixième de seconde. Il prend 2,6 ms en moyenne pour 12 000 habitants, et 5,5 ms pour 30 000. La page ne reçoit que les environs du joueur : 68 ko par envoi.</p>
+<p>La simulation tourne à part de l’affichage, dans un Web Worker. Chaque pas de calcul fait avancer toute la ville d’un dixième de seconde. Il prend 2,7 ms en moyenne pour 12 000 habitants, et 4,9 ms pour 30 000. La page ne reçoit que les environs du joueur : 42 ko par envoi.</p>
 <p>Si le calcul est si court, c’est que les habitants ne sont pas des objets. Leur faim, leur énergie et leur argent sont des colonnes de nombres, une case par personne. En simplifiant un peu :</p>
 <pre><code>const F = () =&gt; new Float32Array(12000);
 
