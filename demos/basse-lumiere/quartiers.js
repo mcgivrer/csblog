@@ -27,7 +27,7 @@ const h = (c, s) => { const v = Math.sin(c * 12.9898 + s * 78.233) * 43758.5453;
 // Où se tient une personne dans un lieu de plein air à l'instant t : [x, z, posture] ; 1 debout, 1.5 assis
 const jeu = (c, t, x, z, r, g) => { // quatre jeux d'enfants : ballon, course-poursuite, ronde, marelle
   const a = h(c, 1) * 6.283, k = g % 4; if (k === 0) { const e = a + Math.sin(t * .3 + a) * .4; return [x + Math.cos(e) * r * .75 + Math.sin(t * 1.1 + a * 3) * .7, z + Math.sin(e) * r * .75 + Math.cos(t * .9 + a * 5) * .7, 1]; }
-  if (k === 1) { const u = t * .42 + a; return [x + Math.sin(u * 1.0) * r + Math.sin(u * 2.3 + a) * 1.6, z + Math.sin(u * 1.4 + 1) * r + Math.cos(u * 1.9 + a) * 1.6, 1]; } if (k === 2) { const d = h(c, 6) < .42, q = d ? 2.1 : Math.min(r, 4), u = (d ? -1 : 1) * t * (d ? .5 : .32) + a; return [x + Math.cos(u) * q, z + Math.sin(u) * q, 1]; } // deux rondes, une dans chaque sens
+  if (k === 1) { const u = t * .27 + a; return [x + Math.sin(u * 1.0) * r + Math.sin(u * 2.3 + a) * 1.6, z + Math.sin(u * 1.4 + 1) * r + Math.cos(u * 1.9 + a) * 1.6, 1]; } if (k === 2) { const d = h(c, 6) < .42, q = d ? 2.1 : Math.min(r, 4), u = (d ? -1 : 1) * t * (d ? .5 : .32) + a; return [x + Math.cos(u) * q, z + Math.sin(u) * q, 1]; } // deux rondes, une dans chaque sens
   const q = Math.floor(h(c, 2) * 5), s = (t * .5 + h(c, 3) * 7) % 7; return q === 0 ? [x, z - 3 + s * .95, 1] : [x + 1.7 * (q % 2 ? 1 : -1), z - 2.4 + q * 1.1, 1]; };
 export const groupes = p => pelouses(p).length;
 export function placeDe(c, enfant, p, t, B) { // p : parc

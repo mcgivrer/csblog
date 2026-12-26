@@ -264,7 +264,7 @@
 <p>La ville a grandi depuis sa première version. Ses habitants ont soif, font les courses pour leur foyer et perdent parfois leur emploi. Il faut alors passer des entretiens : sur trois jours simulés, 929 rendez-vous ont donné 253 embauches.</p>
 <p>Dix-huit usines et entrepôts fabriquent ou stockent ce que la ville consomme. Chacun produit selon les ouvriers présents et les matières que les camions apportent. Une conserverie sans matières s’arrête, et les restaurants qu’elle fournit entament leurs réserves.</p>
 <figure><img src="img/usines.webp" width="1200" height="675" loading="lazy" alt="Le coursier dans un parc, le soir, sous la pluie. À droite, un panneau donne la production de huit filières, de l'alimentation au recyclage."><figcaption>L’état de la ville à 19 h 40 : ce que chaque filière a produit, combien d’ouvriers sont à leur poste, ce qui reste en réserve.</figcaption></figure>
-<p>Pour les malaises, les incendies et les accidents, deux hôpitaux et trois casernes se partagent les appels. Les équipages sont des habitants de garde, et des drones décollent des toits. Sur ces trois mêmes jours, les secours ont reçu 94 appels pour un malaise ou une blessure. Ils ont rejoint 89 personnes, après 23 minutes de jeu en moyenne.</p>
+<p>Pour les malaises, les incendies et les accidents, deux hôpitaux et trois casernes se partagent les appels. Les équipages sont des habitants de garde, et des drones décollent des toits. Sur trois jours simulés avec la version d’aujourd’hui, les secours ont reçu 71 appels pour un malaise ou une blessure. Ils ont rejoint 68 personnes, après 20 minutes de jeu en moyenne.</p>
 <figure><img src="img/secours.webp" width="1110" height="624" loading="lazy" alt="La nuit, des fenêtres brûlent au-dessus d'une rue. Un fourgon rouge dresse son bras, un pompier tient une lance, des drones volent devant la façade."><figcaption>Un étage en feu. Le bras du fourgon se lève, une équipe déroule sa lance, les drones arrosent d’en haut.</figcaption></figure>
 <p>Le parc automobile a changé lui aussi. Vingt-quatre modèles, de la moto au char, remplacent presque tous les anciens. Leurs vitres sont transparentes : on voit qui conduit.</p>
 <figure><img src="img/vehicules.webp" width="1240" height="1064" loading="lazy" alt="Planche de vingt-quatre véhicules photographiés dans la même rue, avec leur nom : voitures, vans, motos, camion, secours, drones et blindés."><figcaption>Les vingt-quatre modèles, pris un par un dans la même rue.</figcaption></figure>
@@ -284,8 +284,15 @@
 <figure><img src="img/etiquette.webp" width="810" height="455" loading="lazy" alt="Devant l'enseigne rose du bar Le Terminal, trois personnes dorment debout. Plus loin, une étiquette désigne un passant : Meurt de faim, va manger, Pain Synthé."><figcaption>Devant Le Terminal, on dort debout. Le passant du fond a faim, et l’on sait où il va.</figcaption></figure>
 <p>Si ces signes vous gênent, les réglages permettent de n’en garder qu’une partie, ou aucun.</p>
 
+<h2 id="bord">Monter avec eux</h2>
+<p>Pendant longtemps, un passant s’effaçait en arrivant devant son immeuble, et le tram se remplissait sans que personne n’y monte. Maintenant, la porte s’ouvre et il entre. Quand il ressort, il reprend sa route à pied. Sur les quais, on voit les voyageurs franchir les portes, gagner leur place et s’asseoir.</p>
+<p>Vous pouvez monter avec eux. À bord du tram ou du bus, marchez dans l’allée, prenez un siège libre et regardez la ville passer. Du dehors, on vous voit derrière la vitre, assis à la même place.</p>
+<figure><img src="img/tram.webp" width="1240" height="698" loading="lazy" alt="La nuit, l'arrière d'un tram aérien aux grandes vitres. Le coursier en ciré jaune est assis sur une banquette orange, d'autres voyageurs sont debout plus loin. En bas, une rue mouillée et des enseignes au néon."><figcaption>L’heure de pointe, vue du dehors. Le coursier a trouvé une place à l’arrière.</figcaption></figure>
+<p>Dans la rue, ambulances et pompiers ont désormais la priorité. Un fourgon en mission ralentit au feu rouge, attend que le carrefour soit libre et passe, sirène allumée. Les voitures se rangent, les piétons restent sur le trottoir. Sur trois journées simulées, les interventions les plus lentes mettent un quart de temps en moins à arriver.</p>
+<figure><img src="img/feu-rouge.webp" width="900" height="506" loading="lazy" alt="Le soir, sous la pluie, un fourgon rouge marqué Incendie s'engage dans un carrefour alors que son feu est rouge. Des piétons attendent au bord du trottoir, sous un parapluie."><figcaption>Le feu est rouge, le carrefour est libre : le fourgon passe.</figcaption></figure>
+
 <h2>Douze mille vies dans un onglet</h2>
-<p>La simulation tourne à part de l’affichage, dans un Web Worker. Chaque pas de calcul fait avancer toute la ville d’un dixième de seconde. Il prend 2,4 ms en moyenne pour 12 000 habitants, et 4,5 ms pour 30 000. La page ne reçoit que les environs du joueur : 36 ko par envoi.</p>
+<p>La simulation tourne à part de l’affichage, dans un Web Worker. Chaque pas de calcul fait avancer toute la ville d’un dixième de seconde. Il prend 2,6 ms en moyenne pour 12 000 habitants, et 5,5 ms pour 30 000. La page ne reçoit que les environs du joueur : 68 ko par envoi.</p>
 <p>Si le calcul est si court, c’est que les habitants ne sont pas des objets. Leur faim, leur énergie et leur argent sont des colonnes de nombres, une case par personne. En simplifiant un peu :</p>
 <pre><code>const F = () =&gt; new Float32Array(12000);
 
@@ -299,7 +306,7 @@ if (chezLui(i) &amp;&amp; eveille(i) &amp;&amp; faim[i] &gt; .36 &amp;&amp; arge
 <div class="tableau"><table><thead><tr><th>Pour une image, reflets compris</th><th class="n">Avant</th><th class="n">Après</th></tr></thead><tbody>
 <tr><td>Appels de dessin</td><td class="n">186 à 224</td><td class="n">84 à 90</td></tr>
 <tr><td>Triangles, en millions</td><td class="n">3,6 à 4,1</td><td class="n">0,6 à 1,0</td></tr></tbody></table></div>
-<p>Les usines, les véhicules et le ciel ont repris une partie de ce gain. Sur un même parcours, on compte aujourd’hui 118 à 127 appels de dessin, contre 106 à 112 avant eux.</p>
+<p>Les usines, les véhicules, le ciel et les portes qui s’ouvrent ont repris une partie de ce gain. Sur un même parcours, on compte aujourd’hui 130 à 140 appels de dessin, contre 106 à 112 avant eux, et 1,3 à 2 millions de triangles.</p>
 <p>Ces chiffres comptent le travail demandé à la carte graphique. La fluidité dépendra de la vôtre. Si l’image ralentit, le réglage automatique baisse la résolution et les reflets.</p>
 
 <h2>Ce qui a cassé en route</h2>

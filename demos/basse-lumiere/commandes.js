@@ -1,7 +1,7 @@
 // Basse-Lumière — qui fait quoi : une seule table pour la manette, l'écran tactile, le clavier et l'aide (H).
 // Boutons par rôle : ok A, no B, veh X, top Y, lb, rb, lt, rt, stick, view, menu. Chaque entrée : [effet, action, touches du clavier].
 // L'action est un code de touche, 'horn' ou 'fire' ; sans action, le bouton se tient enfoncé et la conduite le lit elle-même.
-const VUE = ['Passer de la vue extérieure à la vue intérieure', 'KeyB', 'B'], LB = ['Observer un passant ou un véhicule', 'KeyF', 'F'], RB = ['Prendre une course, ou l\'abandonner', 'KeyJ', 'J'], SUI = ['Suivre la personne observée', 'KeyG', 'G'], PAR = ['Parler à la personne devant vous', 'KeyR', 'R'], SORT = ['Descendre du véhicule', 'KeyX', 'X'];
+const VUE = ['Passer de la vue extérieure à la vue intérieure', 'KeyB', 'B'], LB = ['Observer un passant ou un véhicule', 'KeyF', 'F'], RB = ['Prendre une course, ou l\'abandonner', 'KeyJ', 'J'], SUI = ['Suivre la personne observée', 'KeyG', 'G'], VUEB = ['Changer de vue : derrière vous, par vos yeux, du dehors', 'KeyB', 'B'], SIEGE = ['S\'asseoir, se lever ; à l\'arrêt, descendre', 'KeyE', 'E'], STOP = ['Demander l\'arrêt', 'KeyR', 'R'], PAR = ['Parler à la personne devant vous', 'KeyR', 'R'], SORT = ['Descendre du véhicule', 'KeyX', 'X'];
 const GAZ = { rt: ['Accélérer', null, 'Z'], lt: ['Freiner, puis reculer', null, 'S'] }, VOL = { rt: ['Avancer', null, 'Z'], lt: ['Ralentir, puis reculer', null, 'S'], stick: ['Diriger', null, 'Q D'], ok: ['Monter', null, 'Espace'], no: ['Descendre en altitude', null, 'Maj'], veh: ['Quitter l\'appareil, une fois posé', 'KeyX', 'X'], top: VUE };
 export const CMD = {
   pied: { nom: 'À pied', stick: ['Marcher ; poussé à fond, courir', null, 'ZQSD'], rt: ['Courir', null, 'Maj'], ok: ['Agir : entrer, ramasser, livrer', 'KeyE', 'E'], veh: ['Monter dans un véhicule, ou lui faire signe', 'KeyX', 'X'], top: PAR, no: SUI, lb: LB, rb: RB },
@@ -13,9 +13,9 @@ export const CMD = {
   navette: { nom: 'Navette', ...VOL, lb: ['Avertisseur', 'horn', 'K'] },
   arme: { nom: 'Blindé, char', ...GAZ, stick: ['Diriger ; le char pivote sur place', null, 'Q D'], rb: ['Tirer', 'fire', 'Clic, K ou Espace'], ok: ['Frein à main', null, 'Espace'], no: ['Avertisseur', 'horn', ''], veh: SORT, top: VUE },
   canon: { nom: 'Canonnière', ...VOL, rb: ['Tirer', 'fire', 'Clic ou K'], lb: ['Avertisseur', 'horn', ''] },
-  tram: { nom: 'Passager du tram', ok: ['Demander l\'arrêt ; à quai, descendre', 'KeyE', 'E'], veh: ['Prendre les commandes', 'KeyX', 'X'], top: VUE },
+  tram: { nom: 'Passager du tram', stick: ['Marcher dans la rame', null, 'ZQSD'], ok: SIEGE, no: STOP, veh: ['Prendre les commandes', 'KeyX', 'X'], top: VUEB },
   rame: { nom: 'Aux commandes du tram', rt: ['Avancer', null, 'Z'], lt: ['Freiner', null, 'S'], ok: ['À quai, descendre', 'KeyE', 'E'], no: ['Avertisseur', 'KeyK', 'K'], veh: ['Rendre les commandes', 'KeyX', 'X'], top: VUE },
-  bus: { nom: 'Passager du bus', ok: ['Demander l\'arrêt ; à l\'arrêt, descendre', 'KeyE', 'E'], veh: ['Prendre le volant', 'KeyX', 'X'], top: VUE },
+  bus: { nom: 'Passager du bus', stick: ['Marcher dans le bus', null, 'ZQSD'], ok: SIEGE, no: STOP, veh: ['Prendre le volant', 'KeyX', 'X'], top: VUEB },
   taxi: { nom: 'En taxi, en aérotaxi', top: VUE },
   toit: { nom: 'Sur un toit', stick: ['Marcher', null, 'ZQSD'], ok: ['Monter dans l\'aérotaxi, ou redescendre dans la rue', 'KeyE', 'E'] },
   lit: { nom: 'Endormi', ok: ['Se réveiller', 'KeyE', 'E'] },

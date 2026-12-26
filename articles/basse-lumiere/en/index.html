@@ -227,7 +227,7 @@
     <header class="post-head">
       <p class="eyebrow">Game and simulation</p>
       <h1>Basse-Lumière: a city where every drone knows who’s hungry</h1>
-      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>December 24, 2026</span></time><span class="dot">•</span><span>9 min read</span></p>
+      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>December 24, 2026</span></time><span class="dot">•</span><span>10 min read</span></p>
       <div class="tags"><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">Simulation</span><span class="tag">Game</span></div>
     </header>
     <div class="post-body">
@@ -264,7 +264,7 @@
 <p>The city has grown since its first version. Its residents get thirsty, shop for their household and sometimes lose their job. Then it’s time for interviews: over three simulated days, 929 appointments led to 253 hires.</p>
 <p>Eighteen factories and warehouses make or store what the city uses. Each one produces according to the workers who showed up and the materials the trucks bring in. A cannery with no materials stops, and the restaurants it supplies start eating into their reserves.</p>
 <figure><img src="../img/usines.webp" width="1200" height="675" loading="lazy" alt="The courier in a park on a rainy evening. On the right, a panel lists the output of eight industries, from food to recycling. The game is in French."><figcaption>The state of the city at 7:40 pm: what each industry has produced, how many workers are at their post, what is left in stock.</figcaption></figure>
-<p>When someone collapses, a building burns or cars crash, two hospitals and three fire stations share the calls. The crews are residents on duty, and drones take off from the roofs. Over those same three days, there were 94 calls for someone who had collapsed or been hurt. Help reached 89 of them, after 23 game minutes on average.</p>
+<p>When someone collapses, a building burns or cars crash, two hospitals and three fire stations share the calls. The crews are residents on duty, and drones take off from the roofs. Over three simulated days with today’s version, there were 71 calls for someone who had collapsed or been hurt. Help reached 68 of them, after 20 game minutes on average.</p>
 <figure><img src="../img/secours.webp" width="1110" height="624" loading="lazy" alt="At night, windows burn above a street. A red fire truck raises its boom, a firefighter holds a hose, and drones hover in front of the building."><figcaption>A floor on fire. The truck raises its boom, a crew runs out the hose, and the drones spray from above.</figcaption></figure>
 <p>The vehicles have changed too. Twenty-four models, from motorcycles to tanks, replace nearly all the old ones. Their windows are see-through, so you can tell who is driving.</p>
 <figure><img src="../img/vehicules.webp" width="1240" height="1064" loading="lazy" alt="A sheet of twenty-four vehicles photographed in the same street, with their names: cars, vans, motorcycles, a truck, emergency vehicles, drones and armored vehicles."><figcaption>The twenty-four models, shot one by one in the same street.</figcaption></figure>
@@ -284,8 +284,15 @@
 <figure><img src="../img/etiquette.webp" width="810" height="455" loading="lazy" alt="In front of the pink sign of a bar called Le Terminal, three people are asleep on their feet. Farther away, a label in French points to a passer-by who is starving and on the way to a restaurant."><figcaption>Outside Le Terminal, people are asleep on their feet. The passer-by in the distance is starving, and the label says where he’s going to eat.</figcaption></figure>
 <p>If the signs bother you, the settings let you keep only some of them, or none.</p>
 
+<h2 id="bord">Riding along</h2>
+<p>For a long time, passers-by faded away at the door of their building, and the tram filled up without anyone getting on. Now the door opens and they walk in. When they come out, they carry on along the street. On the platforms, you see passengers step through the doors, walk to their place and sit down.</p>
+<p>You can ride with them. On a tram or a bus, walk down the aisle, take a free seat and watch the city go by. From outside, you can be seen through the window, sitting in that same seat.</p>
+<figure><img src="../img/tram.webp" width="1240" height="698" loading="lazy" alt="At night, the rear of an elevated tram with large windows. The courier in a yellow raincoat sits on an orange bench, and other passengers stand farther in. Below, a wet street and neon signs."><figcaption>Rush hour, seen from outside. The courier has found a seat at the back.</figcaption></figure>
+<p>In the street, ambulances and fire trucks now have right of way. A truck on a call slows down at a red light, waits for the intersection to clear and drives through with its siren on. Cars pull over, and pedestrians stay on the sidewalk. Over three simulated days, the slowest responses take a quarter less time to arrive.</p>
+<figure><img src="../img/feu-rouge.webp" width="900" height="506" loading="lazy" alt="On a rainy evening, a red fire truck enters an intersection while its light is red. Pedestrians wait at the curb under an umbrella."><figcaption>The light is red, the intersection is clear: the truck goes through.</figcaption></figure>
+
 <h2>Twelve thousand lives in a tab</h2>
-<p>The simulation runs apart from the display, in a Web Worker. Each step moves the whole city forward by a tenth of a second. It takes 2.4 ms on average for 12,000 residents, and 4.5 ms for 30,000. The page only receives the player’s surroundings: 36 KB per update.</p>
+<p>The simulation runs apart from the display, in a Web Worker. Each step moves the whole city forward by a tenth of a second. It takes 2.6 ms on average for 12,000 residents, and 5.5 ms for 30,000. The page only receives the player’s surroundings: 68 KB per update.</p>
 <p>The steps are that short because residents are not objects. Their hunger, energy and money are columns of numbers, one slot per person. Slightly simplified:</p>
 <pre><code>const F = () =&gt; new Float32Array(12000);
 
@@ -299,7 +306,7 @@ if (isHome(i) &amp;&amp; isAwake(i) &amp;&amp; hunger[i] &gt; .36 &amp;&amp; mon
 <div class="tableau"><table><thead><tr><th>Per frame, reflections included</th><th class="n">Before</th><th class="n">After</th></tr></thead><tbody>
 <tr><td>Draw calls</td><td class="n">186 to 224</td><td class="n">84 to 90</td></tr>
 <tr><td>Triangles, in millions</td><td class="n">3.6 to 4.1</td><td class="n">0.6 to 1.0</td></tr></tbody></table></div>
-<p>The factories, the vehicles and the sky have taken back part of that gain. Along the same route, the count is now 118 to 127 draw calls, up from 106 to 112 before them.</p>
+<p>The factories, the vehicles, the sky and the opening doors have taken back part of that gain. Along the same route, the count is now 130 to 140 draw calls, up from 106 to 112 before them, and 1.3 to 2 million triangles.</p>
 <p>These figures count the work asked of the graphics card. How smooth it feels will depend on yours. If the picture slows down, the automatic setting lowers the resolution and the reflections.</p>
 
 <h2>What broke along the way</h2>

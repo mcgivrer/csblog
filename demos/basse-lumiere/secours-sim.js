@@ -1,6 +1,6 @@
 // Basse-Lumière — secours : appels, ambulances et engins de pompiers, équipages pris parmi le personnel de garde, soins, incendies combattus. Méthodes ajoutées à Sim, sans rendu.
 // Une intervention : { id, k: 'med' | 'feu' | 'epave', x, z, c (patient), b (immeuble), t0 appel, st: 0 en attente, 1 en route, 2 sur place, ts arrivée, v: véhicules }
-import { SPM, N, light } from './sim.js';
+import { SPM, N, light, DX, DZ, SEGL, LEN, NSEG } from './sim.js';
 import { BUT } from './vie.js';
 import { PARC } from './quartiers.js';
 import { aires } from './services.js';
@@ -17,6 +17,24 @@ export const SECOURS = {
   sosVide: () => ({ feu: 0, med: 0, epave: 0, admis: 0, sauves: 0 }),
   // --- Feux de circulation : un véhicule de secours qui approche obtient le vert, après une phase où tout le monde s'arrête
   feu(i, j, ax) { const q = this.prio.size ? this.prio.get(j * (N + 1) + i) : null; if (!q) return light(i, j, this.t, ax); return this.t - q.t0 < 2.6 ? [false, 20] : [ax === q.a, 5]; },
+  // --- Priorité des secours en mission. Ils prennent la voie de gauche et ouvrent les deux prochains carrefours ; au rouge, ils ralentissent et passent dès que le carrefour est libre
+  ouvreRoute(k, i, j, e, end) { // le feu ne s'ouvre pour eux que s'il retient une file devant eux ; sinon ils passent au rouge
+    k.nj = j * (N + 1) + i; k.ex = e; k.end = end; const file = (seg, p) => this.seg[seg * 2].some(q => q !== k && q.p > p && q.v < 6) || this.seg[seg * 2 + 1].some(q => q !== k && q.p > p && q.v < 6);
+    if (this.prio.get(k.nj)?.a === (k.seg & 1) || file(k.seg, k.p) || k.wait > 2.5) this.priorite(i, j, k.seg & 1); if (end < 34 && k.seg !== k.to.seg) { const a = i + DX[e], b = j + DZ[e]; if (a >= 0 && a <= N && b >= 0 && b <= N && file(k.nj << 2 | e, 14)) this.priorite(a, b, e & 1); }
+  },
+  // Un engin arrive derrière, sur la même rue ou par le carrefour d'avant : à droite toute
+  secoursDerriere(k, R) { let r = null, bd = R; for (const u of this.urgs) { if (u === k) continue; const d = u.seg === k.seg ? k.p - u.p : u.p >= 0 && u.nj === k.seg >> 2 && u.ex === (k.seg & 3) ? u.end + 20 + k.p : -1; if (d > 0 && d < bd) { bd = d; r = u; } } return r; },
+  cedeVoie(k) { return k.p < SEGL - 13 && !!this.secoursDerriere(k, 58); },
+  seRange(k) { if (k.lane !== 1 || k.p < 2 || k.p > SEGL - 15) return false; const u = this.secoursDerriere(k, 36); return !!u && u.lane === 0 && u.p >= 0; }, // rangé à droite, il ralentit le temps d'être doublé
+  // Un engin aborde ou traverse ce carrefour par une autre rue : on ne s'engage pas, même au vert
+  cedeCarrefour(k, i, j) {
+    const J = j * (N + 1) + i, d = k.seg & 3; for (const u of this.urgs) { if (u.im > 6) continue; if (u.p < 0) { if (u.seg >> 2 === J && u.from !== k.seg) return true; continue; } if (u.nj !== J || u.seg === k.seg || u.end > 40) continue; const o = u.seg & 3; if ((o & 1) !== (d & 1) || u.ex !== o || (this.itin(k)[k.to.seg * NSEG + k.seg] !== d)) return true; } return false;
+  },
+  // Carrefour libre pour passer au rouge : personne dedans ni en train de s'y engager, aucun piéton sur les passages, et de la place derrière
+  carrefourLibre(k, i, j, ns, nl, len) {
+    const J = j * (N + 1) + i, d = k.seg & 3; if (this.xc[ns] || this.xc[i + j * (N + 1) << 2 | (d + 2) % 4]) return false; const l = this.seg[ns * 2 + nl], q = l[l.length - 1]; if (q && !(q.p - LEN[q.kind] / 2 > len * .5 + 1 || q.p > 2 && q.v > 5)) return false;
+    for (const c of this.cars) { if (c === k || c.ph || c.vq || c.seg === undefined) continue; if (c.p < 0 && c.seg >> 2 === J && c.from !== k.seg) return false; if (c.go && c.seg !== k.seg) { const e = c.seg & 3; if ((c.seg >> 2) + DX[e] + DZ[e] * (N + 1) === J) return false; } } return true;
+  },
   priorite(i, j, a) { const k = j * (N + 1) + i, q = this.prio.get(k); if (q && q.a === a) { q.t1 = this.t + 1.6; return; } if (q) return; const [g, e] = light(i, j, this.t, a); this.prio.set(k, { a, i, j, t0: g && e < 15 ? this.t - 3 : this.t, t1: this.t + 1.6 }); },
   // --- Appel
   alerte(o) { const iv = { id: this.ivn++, c: -1, b: -1, st: 0, t0: this.t, ts: 0, v: [], ...o }; if (iv.x === undefined) { const D = this.city.B[iv.b].door; iv.x = D.x; iv.z = D.z; } this.iv.push(iv); this.sos[iv.k]++; this.essaim(iv); return iv; },
@@ -86,10 +104,10 @@ export const SECOURS = {
     if (fini) this.iv = this.iv.filter(i => !i.fin); this.malaises(); this.departs();
   },
   malaises() { // âge, soif, faim, fatigue et météo décident de qui flanche
-    if (this.R() > .017 * this.pop / 12000) return; let c = -1, rc = 0; for (let q = 0; q < 5; q++) { const i = this.R() * this.pop | 0, s = this.st[i]; if (s !== IN && s !== WALK || this.but[i] || s === WALK && this.cross[i] >= 0) continue; const B = this.city.B[this.loc[i]]; if (s === IN && (['hopital', 'clinic', 'caserne'].includes(B.sub) || B.type === PARC || !this.ouvert(B))) continue; const r = .3 + (this.age[i] > 62) * .9 + (this.soif[i] > .8) * 1.2 + (this.hunger[i] > .85) * .8 + (this.energy[i] < .08) * .8 + (s === WALK) * (this.sky.T > 31 || this.sky.T < -8 ? 1 : .25) + this.R() * .4; if (r > rc) { rc = r; c = i; } } if (c < 0) return; this.flanche(c);
+    if (this.R() > .017 * this.pop / 12000) return; let c = -1, rc = 0; for (let q = 0; q < 5; q++) { const i = this.R() * this.pop | 0, s = this.st[i]; if (s !== IN && s !== WALK || this.but[i] || s === WALK && (this.cross[i] >= 0 || this.leg[i] === 5)) continue; const B = this.city.B[this.loc[i]]; if (s === IN && (['hopital', 'clinic', 'caserne'].includes(B.sub) || B.type === PARC || !this.ouvert(B))) continue; const r = .3 + (this.age[i] > 62) * .9 + (this.soif[i] > .8) * 1.2 + (this.hunger[i] > .85) * .8 + (this.energy[i] < .08) * .8 + (s === WALK) * (this.sky.T > 31 || this.sky.T < -8 ? 1 : .25) + this.R() * .4; if (r > rc) { rc = r; c = i; } } if (c < 0) return; this.flanche(c);
   },
   flanche(c) {
-    this.tick(c); const s = this.st[c], b = this.city.B[this.loc[c]]; if (s === WALK) { this.uncross(c); const i = this.walkers.indexOf(c); if (i >= 0) this.walkers.splice(i, 1); this.st[c] = DOWN; this.gate[c] = -1; this.x[c] += this.ox[c]; this.z[c] += this.oz[c]; this.ox[c] = this.oz[c] = 0; this.downs.push({ c, x: this.x[c], z: this.z[c], g: true, t: this.t + 60, mal: 1 }); return; }
+    this.tick(c); const s = this.st[c], b = this.city.B[this.loc[c]]; if (s === WALK) { this.uncross(c); const i = this.walkers.indexOf(c); if (i >= 0) this.walkers.splice(i, 1); this.st[c] = DOWN; this.gate[c] = -1; [this.x[c], this.z[c]] = this.vuEn(c); this.lache(c); this.ox[c] = this.oz[c] = 0; this.downs.push({ c, x: this.x[c], z: this.z[c], g: true, t: this.t + 60, mal: 1 }); return; }
     const u = b.type === 4 && this.act[c] === 2; this.but[c] = BUT.MALADE; this.act[c] = 1; this.until[c] = this.t + 1e6; this.alerte({ k: 'med', c, b: b.id, x: b.fd[0], z: b.fd[1], cause: u ? 'accident du travail' : 'malaise' });
   },
   departs() { // départs de feu : cuisine, atelier, foudre, court-circuit après une coupure
