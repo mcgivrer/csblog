@@ -473,20 +473,22 @@ export class Sim {
     k.dwell = Math.hypot(D.x - this.me.x, D.z - this.me.z) < 9 && this.me.on ? 9 : 5; u.at = (j + 1) % L.stops.length; const T = S[L.stops[u.at].st].door; k.to = { ...T, p: Math.max(LEN[4] / 2 + 1, Math.min(T.p, SEGL - LEN[4] / 2 - 1)) };
   }
   timed(L, j, v) { const o = L.stops[j]; if (v.ta) { o.leg += (Math.min(o.leg * 2, this.t - v.ta) - o.leg) * (o.n ? .3 : .8); o.n = 1; } v.ta = this.t; }
-  // Tableau des passages : pour chaque arrêt, les prochains véhicules réels [ligne, direction, secondes, à quai]
+  // Tableau des passages : pour chaque arrêt, les prochains véhicules réels [ligne, direction, secondes, à quai, rang de l'arrêt sur la ligne]
   boards() {
-    const S = this.city.stations, out = S.map(() => []), t = this.t, push = (l, L, j, e, q) => out[L.stops[j].st].push([l, L.stops[j].to, Math.max(0, e - t), q]);
+    const S = this.city.stations, out = S.map(() => []), t = this.t, push = (l, L, j, e, q) => out[L.stops[j].st].push([l, L.stops[j].to, Math.max(0, e - t), q, j]);
     const run = (l, L, j0, first, ta) => { const n = L.stops.length; let e = first; for (let k = 0; k < n; k++) { const j = (j0 + k) % n; if (k) e += L.stops[j].leg; push(l, L, j, e, 0); } };
     for (const r of this.trains) { const L = this.city.lines[r.l], n = L.stops.length; if (r.dwell > 0) { push(r.l, L, r.nx, t, 1); const j = (r.nx + 1) % n; run(r.l, L, j, Math.max(t + r.dwell + 3, r.ta + L.stops[j].leg)); } else { const d = (L.stops[r.nx].s - r.s + L.len) % L.len; run(r.l, L, r.nx, Math.max(t + d / 16, (r.ta || t) + L.stops[r.nx].leg)); } }
     for (const u of this.buses) if (u.car) { const L = this.city.lines[u.l], n = L.stops.length, D = S[L.stops[u.at].st].door, p = this.carPos(u.car); if (u.car.dwell > 0) push(u.l, L, (u.at + n - 1) % n, t, 1); run(u.l, L, u.at, Math.max(t + (Math.abs(D.x - p[0]) + Math.abs(D.z - p[1])) / 8, (u.ta || t) + L.stops[u.at].leg)); }
     return out.map(o => o.sort((a, b) => a[2] - b[2]).slice(0, 6));
   }
-  hop(st, l, to) { // montée directe dans un tram ou un bus à quai
-    const S = this.city.lines, dj = L => to === undefined ? -1 : L.stops.findIndex(o => o.st === to); for (const r of this.trains) { const L = S[r.l]; if (r.l === l && r.dwell > 0 && L.stops[r.nx].st === st) { const n = L.stops.length; let j = -1; for (let k = 1; k < n && to !== undefined; k++) if (L.stops[(r.nx + k) % n].st === to) { j = (r.nx + k) % n; break; } const q = { c: ME, j }; r.pax.push(q); this.mv = { q, v: r }; r.dwell = Math.max(r.dwell, 4); /* le temps d'entrer */ this.emit('board', { train: r.id, l }); return true; } }
-    for (const u of this.buses) { const L = S[u.l], n = L.stops.length; if (u.car && u.car.dwell > 0 && L.stops[(u.at + n - 1) % n].st === st) { const q = { c: ME, j: dj(L) }; u.pax.push(q); this.mv = { q, v: u }; u.car.dwell = Math.max(u.car.dwell, 4); this.emit('board', { bus: u.car.id, l: u.l }); return true; } } return false;
+  hop(st, l, to, q) { // montée directe dans un tram ou un bus à quai ; q : le quai où l'on attend, quand la ligne en a deux dans la même station
+    if (this.mv) { const m = this.mv; m.v.pax = m.v.pax.filter(p => p !== m.q); this.mv = null; }
+    const S = this.city.lines, dj = L => to === undefined ? -1 : L.stops.findIndex(o => o.st === to); if (q !== undefined && !this.trains.some(r => r.l === l && r.dwell > 0 && r.nx === q)) { const L = S[l], n = L.stops.length, r = this.trains.find(r => r.l === l && r.man === undefined && r.nx === (q + 1) % n && (r.s - L.stops[q].s + L.len * 1.5) % L.len - L.len / 2 < .6); if (r) { r.nx = q; r.v = 0; r.dwell = 4; } } /* la rame s'ébranle à peine : les portes se rouvrent */
+    for (const r of this.trains) { const L = S[r.l]; if (r.l === l && r.dwell > 0 && (q === undefined ? L.stops[r.nx].st === st : r.nx === q)) { const n = L.stops.length; let j = -1; for (let k = 1; k < n && to !== undefined; k++) if (L.stops[(r.nx + k) % n].st === to) { j = (r.nx + k) % n; break; } const q = { c: ME, j }; r.pax.push(q); this.mv = { q, v: r }; r.dwell = Math.max(r.dwell, 4); /* le temps d'entrer */ this.emit('board', { train: r.id, l }); return true; } }
+    for (const u of [...this.buses].sort((a, b) => (b.l === l) - (a.l === l))) { const L = S[u.l], n = L.stops.length; if (u.car && u.car.dwell > 0 && L.stops[(u.at + n - 1) % n].st === st) { const q = { c: ME, j: dj(L) }; u.pax.push(q); this.mv = { q, v: u }; u.car.dwell = Math.max(u.car.dwell, 4); this.emit('board', { bus: u.car.id, l: u.l }); return true; } } return false;
   }
   off() { // demande d'arrêt, ou descente immédiate si les portes sont ouvertes
-    const m = this.mv; if (!m) return; const v = m.v, L = this.city.lines[v.l], n = L.stops.length, bus = !!L.bus, open = bus ? v.car && v.car.dwell > 0 : v.dwell > 0; if (open) { const j = bus ? (v.at + n - 1) % n : v.nx; v.pax = v.pax.filter(q => q !== m.q); v.man = undefined; this.mv = null; const k = bus ? v.car : v; k.dwell = Math.max(k.dwell, 5); this.emit('alight', { st: L.stops[j].st, l: v.l, j }); } else m.q.j = bus ? v.at : v.nx;
+    const m = this.mv; if (!m) return; const v = m.v, L = this.city.lines[v.l], n = L.stops.length, bus = !!L.bus, open = bus ? v.car && v.car.dwell > 0 : v.dwell > 0; if (open) { const j = bus ? (v.at + n - 1) % n : v.nx; v.pax = v.pax.filter(q => q !== m.q); v.man = undefined; v.jq = 1; this.mv = null; const k = bus ? v.car : v; k.dwell = Math.max(k.dwell, 5); this.emit('alight', { st: L.stops[j].st, l: v.l, j }); } else m.q.j = bus ? v.at : v.nx;
   }
   myRide() { const m = this.mv; if (!m) return null; const v = m.v, L = this.city.lines[v.l], n = L.stops.length, bus = !!L.bus, open = bus ? !!(v.car && v.car.dwell > 0) : v.dwell > 0, j = open ? bus ? (v.at + n - 1) % n : v.nx : bus ? v.at : v.nx, nx = open ? (j + 1) % n : j, d = bus ? 0 : (L.stops[v.nx].s - v.s + L.len) % L.len; return { l: v.l, open, at: L.stops[j].st, next: L.stops[nx].st, to: m.q.j >= 0 ? L.stops[m.q.j].st : -1, n: v.pax.length, v: bus ? v.car ? v.car.v : 0 : v.v, d, man: v.man !== undefined, dir: L.stops[nx].to }; }
   // Accident : une personne heurtée tombe ; légère, elle se relève ; grave, une ambulance vient la chercher
@@ -511,7 +513,7 @@ export class Sim {
     for (const r of this.trains) {
       const L = this.city.lines[r.l];
       if (r.man !== undefined && r.dwell > 0 && r.dwell < 1 && r.man <= 0) continue; // au poste de conduite : on attend l'ordre de départ
-      if (r.dwell > 0) { if (r.dwell < .6 && (r.dm = (r.dm || 0) + dt) < 18 && this.enCours(r, 'rame')) continue; r.dwell -= dt; if (r.dwell <= 0) r.dm = 0; if (r.dwell <= 0) r.nx = (r.nx + 1) % L.stops.length; continue; }
+      if (r.dwell > 0) { if (!r.jq && this.me.plat === L.stops[r.nx].st) { r.jq = 1; r.dwell = Math.max(r.dwell, 7); } /* le joueur arrive sur le quai, portes ouvertes : on lui laisse le temps d'entrer */ if (r.dwell < .6 && (r.dm = (r.dm || 0) + dt) < 18 && this.enCours(r, 'rame')) continue; r.dwell -= dt; if (r.dwell <= 0) r.dm = 0; if (r.dwell <= 0) r.nx = (r.nx + 1) % L.stops.length; continue; }
       let d = (L.stops[r.nx].s - r.s + L.len) % L.len; if (d > L.len - 2) d = 0;
       let lim = d; for (const o of this.trains) if (o !== r && o.l === r.l) lim = Math.min(lim, Math.max(0, (o.s - r.s + L.len) % L.len - 46));
       if (r.man !== undefined) { // conduite manuelle : traction, freinage, arrêt à quai seulement si l'on s'arrête devant
@@ -519,8 +521,8 @@ export class Sim {
       } else
       r.v = Math.min(19, r.v + 3 * dt, Math.sqrt(6 * lim) + (lim > .1 ? .25 : 0)); r.s = (r.s + Math.min(r.v * dt, d)) % L.len;
       if (d < .4) {
-        { const F = L.stops[r.nx].pf, q = linePos(L, r.s); r.cq = (F.x - q[0]) * -Math.cos(q[2]) + (F.z - q[1]) * Math.sin(q[2]) > 0 ? 1 : -1; } r.v = 0; r.dwell = this.me.plat === L.stops[r.nx].st ? 9 : 5; const j = r.nx; this.timed(L, j, r); const D = portillon(this.city, L.stops[j]), keep = [], bas = [], haut = [];
-        for (const q of r.pax) if (q.j === j) { if (q.c === ME) { this.mv = null; this.emit('alight', { st: L.stops[j].st, l: L.id, j }); } else bas.push(q); this.done.metro++; } else keep.push(q); if (bas.length && !this.auTram(r, L, j, bas, true)) for (const { c } of bas) { this.gate[c] = -1; this.x[c] = D.x; this.z[c] = D.z; this.walkTo(c, D, this.city.B[this.dest[c]].door); }
+        { const F = L.stops[r.nx].pf, q = linePos(L, r.s); r.cq = (F.x - q[0]) * -Math.cos(q[2]) + (F.z - q[1]) * Math.sin(q[2]) > 0 ? 1 : -1; } r.v = 0; r.jq = this.me.plat === L.stops[r.nx].st ? 1 : 0; r.dwell = r.jq ? 9 : 5; const j = r.nx; this.timed(L, j, r); const D = portillon(this.city, L.stops[j]), keep = [], bas = [], haut = [];
+        for (const q of r.pax) if (q.j === j) { if (q.c === ME) { this.mv = null; r.jq = 1; this.emit('alight', { st: L.stops[j].st, l: L.id, j }); } else bas.push(q); this.done.metro++; } else keep.push(q); if (bas.length && !this.auTram(r, L, j, bas, true)) for (const { c } of bas) { this.gate[c] = -1; this.x[c] = D.x; this.z[c] = D.z; this.walkTo(c, D, this.city.B[this.dest[c]].door); }
         r.pax = keep; const w = L.wait[j]; while (w.length && r.pax.length < 140 * Math.max(1, this.pop / 12000)) { const q = w.shift(); if (q.c === ME) { this.mv = { q, v: r }; this.emit('board', { train: r.id, l: r.l }); } else haut.push(q); r.pax.push(q); } if (haut.length && !this.auTram(r, L, j, haut)) for (const { c } of haut) this.st[c] = RIDE;
       }
     }
@@ -680,7 +682,7 @@ export function host(post) {
     if (m.k === 'police') sim.police(m.x, m.z, m.n);
     if (m.k === 'sinistre') { if (m.b >= 0) { const b = sim.city.B[m.b]; sim.embrase(b); if (m.f && b.fo) { b.fi = m.f; if (m.y) b.fo[1] = m.y; } } else sim.flanche(m.c); } // essais : un départ de feu ou un malaise
     if (m.k === 'infl') sim.fac.add(m.b, m.f, m.v);
-    if (m.k === 'hop') post({ k: 'hop', ok: sim.hop(m.st, m.l, m.to) });
+    if (m.k === 'hop') post({ k: 'hop', ok: sim.hop(m.st, m.l, m.to, m.j) });
     if (m.k === 'off') sim.off();
     if (m.k === 'man' && sim.mv) sim.mv.v.man = m.th;
     if (m.k === 'siege') post({ k: 'siege', s: m.s, ok: sim.assieds(m.s) });
