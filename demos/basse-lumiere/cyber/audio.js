@@ -119,10 +119,11 @@ export function createAudio(opts = {}) {
   function chanGain(id) { return cfg.mutes[id] ? 0 : cfg[id] * TRIM[id]; }
   function applyCfg() {
     if (!ctx) return;
-    tgt(master.gain, cfg.mute ? 0 : cfg.master, 0.04);
+    tgt(master.gain, cfg.mute ? 0 : cfg.master * voile, 0.04);
     for (const [id] of CHANNELS) tgt(BUS[id].g.gain, chanGain(id), 0.04);
     tgt(revIn.gain, reverbOn() ? 1 : 0, 0.1); for (const id in DIR) tgt(DIR[id].gain, chanGain(id), 0.04);
   }
+  let voile = 1; A.voile = v => { voile = v; if (ctx) tgt(master.gain, cfg.mute ? 0 : cfg.master * v, 0.25); };   // mode photo : tout baisse d'un coup, sans toucher aux réglages
   A.get = () => cfg;
   A.set = patch => {
     for (const k in patch) { if (k === 'mutes') Object.assign(cfg.mutes, patch.mutes); else cfg[k] = patch[k]; }

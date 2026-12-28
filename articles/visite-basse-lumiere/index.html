@@ -227,7 +227,7 @@
     <header class="post-head">
       <p class="eyebrow">Web et mise en scène</p>
       <h1>Présenter un jeu sans fin, sans filmer une seule vidéo</h1>
-      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><span>4 min de lecture</span></p>
+      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><time datetime="2026-12-28"><span>mis à jour le 28 décembre 2026</span></time><span class="dot">•</span><span>5 min de lecture</span></p>
       <div class="tags"><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">CSS</span><span class="tag">Page animée</span></div>
     </header>
     <div class="post-body">
@@ -259,6 +259,12 @@ for (const l of lettres) calque.fillText(l.signe, l.x, l.y);</code></pre>
 <p>Combien d’enfants jouent ? Combien de drones volent ? La page le demande à la simulation et met à jour ses textes. Avant que la ville soit prête, elle affiche un relevé pris un jour d’octobre à 17 h 20, et le dit.</p>
 <p>Quelques nombres restent fixes, parce qu’ils viennent d’essais : 9 425 départs de véhicules suivis sur 54 heures de jeu, par exemple. Le premier chiffre était faux : l’essai partait de midi et non de minuit, et ne durait donc que 42 heures. Il a été refait en entier.</p>
 
+<h2 id="villes">Le même texte, une autre ville</h2>
+<p>La page a été écrite pour une seule ville. Le jeu en propose maintenant beaucoup d’autres, et la visite aussi : la ville et la planète se choisissent à l’accueil, à côté de l’heure de départ. Il a fallu revoir la mise en scène. Réglées pour les anciens immeubles, les caméras se seraient retrouvées dans un mur, et le texte aurait vanté un tram qui n’existe pas.</p>
+<p>La page calcule donc ses points de vue d’après les immeubles vraiment bâtis, et les phrases suivent. Dans un village, le chapitre de la voie rapide parle des toits. Celui du parc donne le nom du parc que l’on voit. Seules les captures du jeu viennent toujours de la ville d’origine, et la page le dit.</p>
+<div class="cote"><figure><img src="img/visite-village.webp" width="960" height="540" loading="lazy" alt="Le chapitre des quartiers dans un village : une rue peinte de bandes de couleur, des maisons basses, des façades de brique au fond."><figcaption>Le chapitre des quartiers dans un village classique.</figcaption></figure><figure><img src="img/visite-megapole.webp" width="960" height="540" loading="lazy" alt="Le même chapitre dans une mégapole futuriste : des boutiques à la façade nacrée, au pied de tours à résille."><figcaption>Le même dans une mégapole futuriste. La phrase sous le titre a changé.</figcaption></figure></div>
+<p>La visite se lit en français, en anglais, en allemand ou en espagnol. Les boutons sont en haut de la page.</p>
+
 <h2>Quand la ville ne démarre pas</h2>
 <p>Une page qui dépend d’un moteur 3D doit rester lisible sans lui.</p>
 <ul>
@@ -273,12 +279,13 @@ for (const l of lettres) calque.fillText(l.signe, l.x, l.y);</code></pre>
 <h2>Passer de la visite au jeu</h2>
 <p>Au dernier chapitre, le bouton « Entrer dans la ville » n’ouvre pas une autre page. Le texte s’efface, la caméra se place derrière un ciré jaune, et la partie commence dans la ville que vous regardiez. Elle a continué d’avancer pendant votre lecture. Votre loyer aussi approche : il tombe à 6 h.</p>
 <aside class="fiche"><h2>Jouer, installer, lire</h2><ul>
-<li><a href="../../demos/basse-lumiere/jeu.html">Le jeu</a>, sur ordinateur, tablette ou téléphone. Clavier et souris, manette, ou manette dessinée à l’écran.</li>
+<li><a href="../../demos/basse-lumiere/jeu.html">Le jeu</a>, sur ordinateur, tablette ou téléphone, en français, anglais, allemand ou espagnol. Clavier et souris, manette, ou manette dessinée à l’écran.</li>
 <li><a href="../../demos/basse-lumiere/visite.html">La visite</a>, à faire défiler, pour voir la ville avant d’y entrer.</li>
-<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.2.pdf">La spécification du jeu</a> (PDF, 76 pages) : les règles et leurs valeurs, à jour des trajets à bord et de la priorité des secours.</li>
-<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.2.pdf">Le dossier d’architecture</a> (PDF, 79 pages) : le découpage, la simulation, le rendu et les mesures.</li>
+<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.3.pdf">La spécification du jeu</a> (PDF, 99 pages) : les règles et leurs valeurs, à jour du spaceport, du choix de la ville et des planètes.</li>
+<li><a href="../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.3.pdf">Le dossier d’architecture</a> (PDF, 100 pages) : le découpage, la simulation, le rendu et les mesures.</li>
 <li><a href="../../demos/basse-lumiere/credits.html">Les crédits et licences</a> des sons, des voix, des corps et des polices.</li></ul>
-<p>Les deux pages s’installent comme des applications, chacune avec son icône : bouton « Installer » dans Chrome ou Edge, « Partager » puis « Sur l’écran d’accueil » dans Safari. Elles marchent ensuite sans réseau, parties enregistrées comprises.</p></aside>
+<p>Le jeu, la visite, leurs images et leurs documents sont sous licence <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.fr">CC BY-NC 4.0</a> : vous pouvez les copier et les modifier en citant l’auteur, sans usage commercial.</p>
+<p>Les deux pages s’installent comme des applications, chacune avec son icône : bouton « Installer » dans Chrome ou Edge, « Partager » puis « Sur l’écran d’accueil » dans Safari. Elles marchent ensuite sans réseau, parties enregistrées et choix de la ville compris.</p></aside>
 
     </div>
     <footer class="post-foot"><nav class="post-pager" aria-label="Autre article"><a class="pager-next" href="../basse-lumiere/"><span class="dir">À lire aussi →</span>Basse-Lumière : une ville où chaque drone sait qui a faim</a></nav></footer>

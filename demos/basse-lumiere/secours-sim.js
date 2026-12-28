@@ -1,13 +1,15 @@
 // Basse-Lumière — secours : appels, ambulances et engins de pompiers, équipages pris parmi le personnel de garde, soins, incendies combattus. Méthodes ajoutées à Sim, sans rendu.
 // Une intervention : { id, k: 'med' | 'feu' | 'epave', x, z, c (patient), b (immeuble), t0 appel, st: 0 en attente, 1 en route, 2 sur place, ts arrivée, v: véhicules }
 import { SPM, N, light, DX, DZ, SEGL, LEN, NSEG } from './sim.js';
+import { REF, VILLE } from './ville.js';
 import { BUT } from './vie.js';
 import { PARC } from './quartiers.js';
 import { aires } from './services.js';
+import { seuil as seuilHall } from './passages.js';
 const IN = 0, WALK = 1, WAIT = 2, DOWN = 6; export const MIS = 7; // en mission, à bord ou sur place
 const PARCAUTO = { hopital: 6, clinic: 2, caserne: 3 }, EQ = { med: 2, feu: 4, epave: 4 };
 // Distance à pied entre un engin arrêté et le lieu ; au coin d'une rue, on suit les deux trottoirs
-const aPied = (iv, k) => { const x = iv.x - k.x, z = iv.z - k.z, f = Math.abs(x * Math.sin(k.h) + z * Math.cos(k.h)), l = Math.abs(x * Math.cos(k.h) - z * Math.sin(k.h)); return Math.max(3, Math.min(130, l > COIN && f > COIN ? l + f : Math.hypot(l, f))); };
+export const aPied = (iv, k) => { const x = iv.x - k.x, z = iv.z - k.z, f = Math.abs(x * Math.sin(k.h) + z * Math.cos(k.h)), l = Math.abs(x * Math.cos(k.h) - z * Math.sin(k.h)); return Math.max(3, Math.min(130, l > COIN && f > COIN ? l + f : Math.hypot(l, f))); };
 export const COIN = 11;
 export const SOIN = 15, PAS = 1.7; // secondes de soins sur place, allure des secouristes
 const NX = [0, 0, -1, 1], NZ = [-1, 1, 0, 0]; export const SOS0 = 45e5, sosDe = id => id >= SOS0 && id < SOS0 + 3e5 ? 1 + Math.floor((id - SOS0) / 1e5) : 0, SD0 = 44e5; // numéros réservés : ambulances, puis engins de pompiers ; et les drones de secours
@@ -57,7 +59,7 @@ export const SECOURS = {
     const med = iv.k === 'med', L = (med ? [...this.hopitaux, ...this.clinics] : this.casernes).filter(b => this.ouvert(b)), d = b => Math.hypot(b.x - iv.x, b.z - iv.z) + (b.sub === 'clinic' ? 60 : 0), D = this.arretPour(iv);
     const veut = !med && (iv.k === 'epave' && !iv.feu ? !iv.v.length : iv.v.length === 1); L.sort((a, b) => d(a) - d(b));
     for (const su of med ? [false] : [veut, !veut]) for (const b of L) { // l'engin voulu d'abord ; s'il n'y en a plus, l'autre
-      if (!med ? this.cars.some(k => k.base === b && k.eq && sosDe(k.id) === 3) && su || this.cars.reduce((a, k) => a + (k.base === b && k.eq && sosDe(k.id) === 2), 0) >= PARCAUTO.caserne && !su : this.dehorsDe(b) >= PARCAUTO[b.sub]) continue; let eq = this.equipage(b, EQ[iv.k] * 2); if (eq.length < 2) continue; eq = eq.slice(0, med ? 2 : eq.length > 7 ? 4 : eq.length > 4 ? 3 : 2); /* peu de monde de garde : des équipages plus petits, mais plus d'engins */ const kind = med ? 2 : 1, k = this.out(b, -1, D, kind, this.numero(med ? 0 : su ? 2 : 1)); if (!k) continue;
+      if (!med ? this.cars.some(k => k.base === b && k.eq && sosDe(k.id) === 3) && su || this.cars.filter(k => k.base === b && k.eq && sosDe(k.id) === 2).length >= PARCAUTO.caserne && !su : this.dehorsDe(b) >= PARCAUTO[b.sub]) continue; let eq = this.equipage(b, EQ[iv.k] * 2); if (eq.length < 2) continue; eq = eq.slice(0, med ? 2 : eq.length > 7 ? 4 : eq.length > 4 ? 3 : 2); /* peu de monde de garde : des équipages plus petits, mais plus d'engins */ const kind = med ? 2 : 1, k = this.out(b, -1, D, kind, this.numero(med ? 0 : su ? 2 : 1)); if (!k) continue;
       k.base = b; k.parti = this.t; k.job = { door: D, k: 'sos', iv }; k.tour = [{ door: this.dock(b, kind), g: b, k: 'home' }]; k[med ? 'amb' : 'pomp'] = true; k.urg = true; k.eq = eq; for (const c of eq) { this.tick(c); this.st[c] = MIS; b.occ--; } iv.v.push(k.id); if (iv.st < 1) iv.st = 1; return k;
     } return null;
   },
@@ -111,7 +113,7 @@ export const SECOURS = {
     const u = b.type === 4 && this.act[c] === 2; this.but[c] = BUT.MALADE; this.act[c] = 1; this.until[c] = this.t + 1e6; this.alerte({ k: 'med', c, b: b.id, x: b.fd[0], z: b.fd[1], cause: u ? 'accident du travail' : 'malaise' });
   },
   departs() { // départs de feu : cuisine, atelier, foudre, court-circuit après une coupure
-    if (this.iv.reduce((a, i) => a + (i.k === 'feu'), 0) > 1) return; const h = this.hour(), W = this.sky, cui = h > 11.5 && h < 13.5 || h > 18.5 && h < 21, p = .0021 * (cui ? 1.7 : 1) * (1 + 3 * W.storm) * (1 - .3 * this.rain) * (this.t < (this.surt || 0) ? 4 : 1); if (this.R() > p) return;
+    if (this.iv.reduce((a, i) => a + (i.k === 'feu'), 0) > 1) return; const h = this.hour(), W = this.sky, cui = h > 11.5 && h < 13.5 || h > 18.5 && h < 21, p = .0021 * (cui ? 1.7 : 1) * (1 + 3 * W.storm) * (1 - .3 * this.rain) * (this.t < (this.surt || 0) ? 4 : 1); if (this.R() > p * VILLE.feux) return;
     const B = this.city.B; let b = null; for (let q = 0; q < 30 && !b; q++) { const o = B[this.R() * B.length | 0]; if (o.type > 4 || ['hopital', 'caserne', 'ecole', 'clinic'].includes(o.sub) || o.al || o.fi > 0 || o.dm > .2 || o.id === this.city.home || !this.ouvert(o) || o.maison && this.R() < .6 || o.type === 1 && this.R() < .6) continue; b = o; } if (b) this.embrase(b);
   },
   epave(x, z, cause, feu) { // véhicule détruit, en feu ou accidenté : un seul appel par endroit
@@ -123,17 +125,29 @@ export const SECOURS = {
   stepDowns() { // les blessés légers se relèvent ; les autres attendent l'ambulance
     this.downs = this.downs.filter(o => { if (o.g) { if (!o.iv) o.iv = this.alerte({ k: 'med', c: o.c, x: o.x, z: o.z, by: o.by, cause: o.mal ? 'malaise' : 'accident' }).id; return true; } if (o.t > this.t) return true; const c = o.c, D = this.portes(o.x, o.z); this.walkTo(c, D, this.city.B[this.dest[c]].door); return false; });
   },
-  bilanSecours() { const L = this.cars.filter(k => k.eq), lits = this.hopitaux.reduce((a, b) => a + b.lits, 0) + this.clinics.reduce((a, b) => a + b.lits, 0); return { iv: this.iv.map(i => ({ i: i.id, k: i.k, st: i.st, x: i.x, z: i.z, b: i.b, w: i.cause, a: Math.round((this.t - i.t0) / SPM) })), amb: L.filter(k => k.amb).length, pomp: L.filter(k => k.pomp).length, nA: this.hopitaux.length * 4 + this.clinics.length, nP: this.casernes.length * 3, dv: this.drs.reduce((a, d) => a + (d.s !== 'base'), 0), nD: this.drs.length, d: this.delais.length ? this.delais.reduce((a, v) => a + v, 0) / this.delais.length / SPM : 0, lits, j: this.sos, h: this.sosH, garde: [...this.casernes].reduce((a, b) => a + b.awake, 0) }; },
+  bilanSecours() { const L = this.cars.filter(k => k.eq), lits = this.hopitaux.reduce((a, b) => a + b.lits, 0) + this.clinics.reduce((a, b) => a + b.lits, 0); return { iv: this.iv.map(i => ({ i: i.id, k: i.k, st: i.st, x: i.x, z: i.z, b: i.b, w: i.cause, a: Math.round((this.t - i.t0) / SPM) })), amb: L.filter(k => k.amb).length, pomp: L.filter(k => k.pomp).length, nA: this.hopitaux.length * PARCAUTO.hopital + this.clinics.length * PARCAUTO.clinic, nP: this.casernes.length * (PARCAUTO.caserne + 1), /* et une unité de secours par caserne */ dv: this.drs.reduce((a, d) => a + (d.s !== 'base'), 0), nD: this.drs.length, d: this.delais.length ? this.delais.reduce((a, v) => a + v, 0) / this.delais.length / SPM : 0, lits, j: this.sos, h: this.sosH, garde: [...this.casernes].reduce((a, b) => a + b.awake, 0) }; },
   sacs(fx, fz, R) { const o = []; for (const c of this.walkers) if (this.panier[c] && Math.abs(this.x[c] - fx) < R && Math.abs(this.z[c] - fz) < R) o.push(c); return o; }, // qui rentre avec ses courses
   adopte(v) { // partie enregistrée avant les secours et les filières : même plan de ville que la page, voitures garées comprises
-    const B = this.city.B; B.forEach((b, i) => { const n = v.B[i]; if (!n || b.type === 5 || b.chg) return; for (const k of ['type', 'sub', 'name', 'fil', 'gar']) if (n[k] === undefined) delete b[k]; else b[k] = n[k]; }); for (const b of B) if (b.sub === 'hopital' || b.sub === 'caserne') { b.cap = Math.round(this.pop / 12000 * (b.sub === 'caserne' ? 54 : 130)); b.jobs ||= 0; }
+    const B = this.city.B; B.forEach((b, i) => { const n = v.B[i]; if (!n || b.type === 5 || b.chg) return; for (const k of ['type', 'sub', 'name', 'fil', 'gar']) if (n[k] === undefined) delete b[k]; else b[k] = n[k]; }); for (const b of B) if (b.sub === 'hopital' || b.sub === 'caserne') { b.cap = Math.round(this.pop / REF * VILLE.equipes[b.sub === 'caserne' ? 1 : 0]); b.jobs ||= 0; }
+    this.replaces(v); this.initVie(); this.initIndustrie(); this.initSecours();
+  },
+  replaces(v) { // les places de stationnement du nouveau plan, avec les voitures qui y sont ; une place disparue renvoie sa voiture au garage
     const nv = new Map(v.slots.map(o => [o.seg * 8 + o.k, o.id])), m = this.city.slots.map(o => nv.get(o.seg * 8 + o.k) ?? -1), ps = new Int32Array(v.slots.length).fill(-1); this.vs.fill(-1); this.ps.forEach((c, q) => { if (c < 0) return; if (m[q] >= 0) { ps[m[q]] = c; this.vs[c] = m[q]; } else this.vb[c] = this.loc[c]; }); this.city.slots = v.slots; this.ps = ps; this.pr = new Uint8Array(ps.length);
     for (let c = 0; c < this.pop; c++) if (this.gate[c] >= 1e6) { const q = m[this.gate[c] - 1e6]; this.gate[c] = q >= 0 ? 1e6 + q : 1e6; } this.pq = this.pq.filter(q => { q.s = m[q.s]; if (q.s >= 0) return true; this.st[q.c] = WALK; this.eject(q.c, this.x[q.c], this.z[q.c]); return false; }); for (const q of this.gq) if (q.sp?.s !== undefined) { if (m[q.sp.s] >= 0) { q.sp.s = m[q.sp.s]; this.pr[q.sp.s] = 1; } else q.sp = undefined; }
     for (const k of [...this.cars]) { if (k.sl !== undefined && k.ph && k.ph !== 'in' && k.ph !== 'out') { if (m[k.sl] < 0) { this.pr = new Uint8Array(ps.length + 1e3); if (k.to) k.to.s = undefined; this.scrap(k); this.pr = this.pr.slice(0, ps.length); continue; } k.sl = m[k.sl]; } if (k.to?.s !== undefined) { if (m[k.to.s] >= 0) { k.to.s = m[k.to.s]; this.pr[k.to.s] = 1; } else k.to = this.dock(k.to.fb, 0); } }
-    this.initVie(); this.initIndustrie(); this.initSecours();
   },
+  replan(v) { // partie enregistrée quand un arrêt, un garage ou une porte était ailleurs : la ville de la page fait foi, les gens et les véhicules continuent
+    const proche = (a, b) => a && b && a.seg === b.seg && a.side === b.side && Math.abs(a.x - b.x) + Math.abs(a.z - b.z) < .05, C = this.city, jeu = B => new Map(B.filter(b => b.sub === 'noel' || b.sub === 'port').map(b => [b.sub, b])), part = jeu(v.B), bouge = new Set();
+    for (const [i, b] of C.B.entries()) { const n = part.get(b.sub) || v.B[i]; if (!n?.door || !b.door || n.block !== b.block || Math.abs(n.x - b.x) + Math.abs(n.z - b.z) > .1) continue; if (n.gar && b.gar && !proche(n.gar, b.gar)) { bouge.add(b); Object.assign(b.gar, n.gar); } if (!proche(n.door, b.door)) { bouge.add(b); Object.assign(b.door, n.door); } b.fd = n.fd; b.fen = n.fen; }
+    let arrets = 0; C.stations.forEach((s, i) => { const n = v.stations[i]; if (n && !proche(s.door, n.door)) { arrets++; Object.assign(s.door, n.door); } });
+    if (arrets) C.lines.forEach((L, l) => { const n = v.lines[l]; if (n?.stops.length !== L.stops.length) return; L.pts = n.pts; L.cum = n.cum; L.len = n.len; L.stops.forEach((o, j) => { o.s = n.stops[j].s; if (n.stops[j].pf) o.pf = n.stops[j].pf; delete o.dr; }); });
+    if (arrets) for (const t of this.trains) { const L = C.lines[t.l], d = (L.stops[t.nx].s - t.s + L.len) % L.len; if (d > L.len * .6) t.s = L.stops[t.nx].s; } // l'arrêt a reculé derrière la rame : elle y est
+    if (bouge.size) { this.mont = undefined; for (const k of [...this.cars]) { if (k.ph && k.sl === undefined && bouge.has(k.gb)) this.scrap(k); else if (bouge.has(k.to?.g)) k.to = { ...k.to, ...this.dock(k.to.g, k.kind) }; } }
+    const cases = v.slots.length !== C.slots.length || v.slots.some((o, i) => o.seg !== C.slots[i].seg || o.k !== C.slots[i].k); if (cases) this.replaces(v); if (arrets || bouge.size || cases) this.lieux = null; return [arrets, bouge.size, cases];
+  },
+  jusquAuHall(b) { const D = [b.door.x, b.door.z]; return b.al || b.type > PARC ? [D] : [D, seuilHall(b, -.6, 0), seuilHall(b, 1.2, 0), seuilHall(b, 1.3, this.cote(b) * 3.2)]; }, // du trottoir au hall, puis derrière son mur
   scenes(fx, fz, R) { // ce que la page doit montrer sur place
-    const o = []; for (const iv of this.iv) { const SZ = this.surZone(iv); if (iv.st < 2 && !SZ.length || Math.hypot(iv.x - fx, iv.z - fz) > R + 60) continue; const V = this.cars.filter(k => k.sur === iv.id && k.eq).map(k => [k.id, k.x, k.z, k.h, k.ts, k.eq, LONG[k.kind]]), b = iv.b >= 0 ? this.city.B[iv.b] : null; o.push({ i: iv.id, k: iv.k, ts: iv.ts, te: iv.te, tw: iv.tw, c: iv.c, x: iv.x, z: iv.z, b: iv.b, d: b && iv.k === 'med' ? [b.door.x, b.door.z] : null, fo: b && iv.k === 'feu' ? this.foyer(b) : undefined, fi: b?.fi || 0, V, so: iv.so || SOIN, dr: SZ.map(d => d.id), dt: Object.fromEntries(SZ.map(d => [d.id, d.ch])) }); } return o;
+    const o = []; for (const iv of this.iv) { const SZ = this.surZone(iv); if (iv.st < 2 && !SZ.length || Math.hypot(iv.x - fx, iv.z - fz) > R + 60) continue; const V = this.cars.filter(k => k.sur === iv.id && k.eq).map(k => [k.id, k.x, k.z, k.h, k.ts, k.eq, LONG[k.kind]]), b = iv.b >= 0 ? this.city.B[iv.b] : null; o.push({ i: iv.id, k: iv.k, ts: iv.ts, te: iv.te, tw: iv.tw, c: iv.c, x: iv.x, z: iv.z, b: iv.b, d: b && iv.k === 'med' ? this.jusquAuHall(b) : null, fo: b && iv.k === 'feu' ? this.foyer(b) : undefined, fi: b?.fi || 0, V, so: iv.so || SOIN, dr: SZ.map(d => d.id), dt: Object.fromEntries(SZ.map(d => [d.id, d.ch])) }); } return o;
   },
 };
 const LONG = [5, 8.6, 5.7, 3.7, 12.1];

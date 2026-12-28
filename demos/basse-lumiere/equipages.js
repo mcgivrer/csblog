@@ -1,0 +1,88 @@
+// Basse-Lumière — équipages de secours : ils quittent leur siège par leur portière, gagnent leur poste, puis remontent à bord avant le départ. La simulation dit quand l'engin arrive et quand il repart ; ici, le geste se cale dans ce temps-là. Aucun rendu.
+// Chaque engin a une avancée u, en secondes : 0 assis à bord, portes fermées ; total : chacun à son poste. Elle monte à l'arrivée, elle redescend au retour. Toute position en découle : rien ne saute, et un ordre qui change en route se suit.
+import { sosDe, aPied, COIN, SOIN } from './secours-sim.js';
+const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ss = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); }, tour = a => a - Math.round(a / 6.283185) * 6.283185, NX = [0, 0, -1, 1], NZ = [-1, 1, 0, 0];
+export const VA = 2.3, VB = 2.3, ATTEND = .30, DESCEND = .55; // allure à pied, allure avec le brancard ; la porte s'ouvre, puis on descend
+export const loin = L => { let s = 0; for (let i = 1; i < L.length; i++) s += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return s; };
+// Point d'une ligne à la distance d : [x, z, cap]. Au-delà des bouts, on prolonge tout droit
+export const sur = (L, d) => { for (let i = 1; i < L.length; i++) { const [a, b] = L[i - 1], [c, e] = L[i], l = Math.hypot(c - a, e - b); if (l < 1e-4 && i < L.length - 1) continue; if (d <= l || i === L.length - 1) { const k = l ? d / l : 0; return [a + (c - a) * k, b + (e - b) * k, Math.atan2(c - a, e - b)]; } d -= l; } return [...L[0], 0]; };
+const monde = (v, x, z) => { const s = Math.sin(v.h), c = Math.cos(v.h); return [v.x + c * x + s * z, v.z - s * x + c * z]; }, local = (v, X, Z) => { const s = Math.sin(v.h), c = Math.cos(v.h), x = X - v.x, z = Z - v.z; return [x * c - z * s, x * s + z * c]; };
+// Du point A au point B sans traverser l'engin (demi-largeur hw, demi-longueur hl) : tout droit, ou par ses coins
+export function contourne(v, A, B, hw, hl) {
+  const X = hw + .42, Z = hl + .55, a = local(v, ...A), b = local(v, ...B), coupe = (p, q) => { let t0 = 0, t1 = 1; for (const [o, d, m] of [[p[0], q[0] - p[0], X - .12], [p[1], q[1] - p[1], Z - .12]]) { if (Math.abs(d) < 1e-6) { if (Math.abs(o) >= m) return false; continue; } let e = (-m - o) / d, f = (m - o) / d; if (e > f) [e, f] = [f, e]; t0 = Math.max(t0, e); t1 = Math.min(t1, f); if (t0 >= t1 - 1e-6) return false; } return true; };
+  if (!coupe(a, b)) return [A, B]; let best = null, bl = 1e9; const s = a[0] >= 0 ? 1 : -1; for (const f of [1, -1]) for (const P of [[[s * X, f * Z]], [[s * X, f * Z], [-s * X, f * Z]], [[-s * X, f * Z]], [[-s * X, f * Z], [-s * X, -f * Z]]]) { const L = [a, ...P, b]; if (L.some((p, i) => i && coupe(L[i - 1], p))) continue; const l = loin(L); if (l < bl) { bl = l; best = P; } }
+  return best ? [A, ...best.map(p => monde(v, ...p)), B] : [A, B];
+}
+// Un poste qui tomberait dans l'engin, ou tout contre, est repoussé du côté le plus proche
+const dehorsDe = (v, P, hw, hl, m) => { const [x, z] = local(v, ...P), X = hw + m, Z = hl + m; if (Math.abs(x) >= X || Math.abs(z) >= Z) return P; return X - Math.abs(x) < Z - Math.abs(z) ? monde(v, x < 0 ? -X : X, z) : monde(v, x, z < 0 ? -Z : Z); };
+// D'un engin de cap h jusqu'à P : tout droit, ou par le coin de la rue quand le lieu est dans la rue voisine
+const coin = (S, P, h) => { const sn = Math.sin(h), cs = Math.cos(h), x = P[0] - S[0], z = P[1] - S[1], f = x * sn + z * cs, l = x * cs - z * sn; return Math.abs(f) > COIN && Math.abs(l) > COIN ? [S[0] + sn * f, S[1] + cs * f] : null; };
+const joint = (...L) => { const o = []; for (const l of L) for (const p of l) if (!o.length || Math.hypot(p[0] - o.at(-1)[0], p[1] - o.at(-1)[1]) > .02) o.push(p); return o; };
+// Kiosques, murs, abris et voitures garées : B, liste de boîtes [x0, x1, z0, z1]. On passe par leurs coins, on ne s'arrête pas dedans
+const dansB = (q, x, z, m) => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m, croise = (q, A, B, m) => { let t0 = 0, t1 = 1; for (const [o, d, a, b] of [[A[0], B[0] - A[0], q[0] - m, q[1] + m], [A[1], B[1] - A[1], q[2] - m, q[3] + m]]) { if (Math.abs(d) < 1e-6) { if (o <= a || o >= b) return -1; continue; } let e = (a - o) / d, f = (b - o) / d; if (e > f) [e, f] = [f, e]; t0 = Math.max(t0, e); t1 = Math.min(t1, f); if (t0 >= t1 - 1e-6) return -1; } return t0; };
+export const sortir = (P, B, m = .32) => { let [x, z] = P; for (let e = 0; e < 4; e++) { const q = B.find(q => dansB(q, x, z, m - .01)); if (!q) break; const L = [[x - q[0] + m, q[0] - m, z], [q[1] + m - x, q[1] + m, z], [z - q[2] + m, x, q[2] - m], [q[3] + m - z, x, q[3] + m]].sort((a, b) => a[0] - b[0]), l = L.find(c => !B.some(o => o !== q && dansB(o, c[1], c[2], m - .01))) || L[0]; x = l[1]; z = l[2]; } return [x, z]; };
+export function evite(A, P, B, m = .40, prof = 0) {
+  let q = null, t = 2; for (const b of B) { if (dansB(b, ...A, m - .02) || dansB(b, ...P, m - .02)) continue; const e = croise(b, A, P, m - .02); if (e >= 0 && e < t) { t = e; q = b; } } if (!q || prof > 5) return [A, P];
+  const C = [[q[0] - m, q[2] - m], [q[1] + m, q[2] - m], [q[1] + m, q[3] + m], [q[0] - m, q[3] + m]], libre = L => L.every((p, i) => !i || croise(q, L[i - 1], p, m - .02) < 0), gene = L => L.slice(1, -1).reduce((s, p) => s + (B.some(b => b !== q && dansB(b, ...p, .1)) ? 30 : 0), 0); let best = null, bl = 1e9; for (let i = 0; i < 4; i++) for (const W of [[C[i]], [C[i], C[(i + 1) % 4]], [C[(i + 1) % 4], C[i]]]) { const L = [A, ...W, P]; if (!libre(L)) continue; const l = loin(L) + gene(L); if (l < bl) { bl = l; best = L; } }
+  if (!best) return [A, P]; const o = [A]; for (let i = 1; i < best.length; i++) o.push(...evite(best[i - 1], best[i], B, m, prof + 1).slice(1)); return o;
+}
+const degage = (L, B) => { if (!B.length) return L; const o = [L[0]]; for (let i = 1; i < L.length; i++) o.push(...evite(o.at(-1), i < L.length - 1 ? sortir(L[i], B, .4) : L[i], B).slice(1)); return o; };
+const route = (v, A, P, hw, hl, B = []) => { const c = coin(A, P, v.h); return degage(c ? joint(contourne(v, A, c, hw, hl), [P]) : contourne(v, A, P, hw, hl), B); };
+export const CONES = [[1.1, -5.4, 0], [-.2, -5.8, 0], [-1.3, -5.4, 0], [1.2, 5.2, 1], [-.1, 5.6, 1]]; // côté, long, qui le pose
+const LARG = [0, 1.10, 1.30, 1.25];
+
+// place(veh, p) : { s, S: [long, écart] } du siège p de cet engin, prêté par portieres.js
+// boites(x0, x1, z0, z1) : obstacles fixes de ce rectangle, en boîtes droites
+export function makeEquipages(place, boites) {
+  const K = new Map(), N = { vus: 0, perdus: 0, sauts: 0 };
+  // Le trajet de chacun, pour cet engin et cette intervention
+  function plan(k, iv) {
+    const v = k.v, hl = k.len / 2, hw = LARG[k.sorte], BO = boites?.(Math.min(v.x, iv.x) - 14, Math.max(v.x, iv.x) + 14, Math.min(v.z, iv.z) - 14, Math.max(v.z, iv.z) + 14) || [], M = k.eq.map((c, i) => { const q = place(v, i); return q && { c, i, q, A: monde(v, q.s * q.S[1], q.S[0]), w: ATTEND + (i % 2) * .12 + (i > 1 ? .2 : 0) }; }).filter(Boolean), G = { M, iv: iv.i, hl, hw, BO }; for (const m of M) m.t = m.w + DESCEND;
+    if (k.sorte === 1) { // le brancard sort par l'arrière ; en ligne : du fond de la cellule jusqu'au patient, ou jusque derrière le mur du hall
+      const I = monde(v, .42, -hl + 1.25), R = monde(v, .42, -hl - 1.9), /* à gauche du lit fixe de la cellule */ P = iv.d ? iv.d[0] : [iv.x, iv.z], c = coin(R, P, v.h), avant = c || R, a = Math.atan2(P[0] - avant[0], P[1] - avant[1]), ax = Math.sin(a), az = Math.cos(a), cx = -az, cz = ax, gauche = local(v, P[0] + cx, P[1] + cz)[1] < local(v, P[0] - cx, P[1] - cz)[1] ? 1 : -1; // le brancard se range du côté qui dégage l'engin
+      G.P = P; G.a = a; G.c = [cx * gauche, cz * gauche]; const libre = g => !BO.some(b => dansB(b, P[0] - ax * .5 + g[0] * 1.5, P[1] - az * .5 + g[1] * 1.5, .5)); if (!iv.d && !libre(G.c) && libre([-G.c[0], -G.c[1]])) G.c = [-G.c[0], -G.c[1]]; const B = iv.d ? null : sortir(dehorsDe(v, [P[0] - ax * .5 + G.c[0] * 1.5, P[1] - az * .5 + G.c[1] * 1.5], hw, hl, .75), BO, .45); G.L = joint([I], iv.d ? joint(route(v, R, P, hw, hl, BO), iv.d.slice(1)) : route(v, R, B, hw, hl, BO)); G.D = loin(G.L);
+      for (const m of M) { m.B = monde(v, m.q.s > 0 ? 1.2 : -.5, -hl - 1.2); m.Q = [m.A, monde(v, m.q.s * 1.62, -hl - 1.12), m.B]; /* au large des battants arrière */ m.l = loin(m.Q); m.v = 2.5; } G.tr = Math.max(...M.slice(0, 2).map(m => m.t + m.l / m.v)); G.total = G.tr + .35 + G.D / VB; M.length = Math.min(2, M.length); return G;
+    }
+    const F = iv.fo || [iv.x, 1, iv.z, 0], n = F[3], nx = NX[n], nz = NZ[n], hz = n < 2; G.total = 0;
+    if (k.sorte === 3) { M.length = Math.min(4, M.length); M.forEach((m, e) => { const o = [-3.2, -1.6, 1.8, 3.4][e], P = sortir(dehorsDe(v, iv.b >= 0 ? [iv.x + (hz ? o : -nx * .2), iv.z + (hz ? -nz * .2 : o)] : [iv.x + Math.cos(e * 1.57 + .6) * 3.2, iv.z + Math.sin(e * 1.57 + .6) * 3.2], hw, hl, .7), BO), W = e > 1 ? [] : (e ? [[-1.8, 4.95], [-.5, 5.12], [1.0, 4.95]] : [[1.8, -4.95], [.1, -5.15], [-1.1, -4.95]]).map(p => monde(v, ...p)); // les deux premiers posent les cônes en passant
+        m.Q = W.length ? joint(contourne(v, m.A, W[0], hw, hl), W, route(v, W.at(-1), P, hw, hl, BO)) : route(v, m.A, P, hw, hl, BO); m.l = loin(m.Q); m.v = VA; m.f = Math.atan2(iv.b >= 0 ? (e & 1 ? nx : -nx) + .01 : iv.x - P[0], iv.b >= 0 ? (e & 1 ? nz : -nz) + .01 : iv.z - P[1]); G.total = Math.max(G.total, m.t + m.l / m.v); });
+      G.cones = CONES.map(([x, z, e]) => { const p = monde(v, x, z), m = M[e] || M[0]; let bd = 1e9, bu = 0; for (let d = 0; d < Math.min(m.l, 16); d += .2) { const q = sur(m.Q, d), l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < bd - .01) { bd = l; bu = d; } } return { p, m, u: m.t + bu / m.v }; }); return G; }
+    G.eq = []; for (let e = 0; e < Math.min(2, k.eq.length >> 1); e++) { // un porte-lance et son second, par la prise d'eau au flanc de l'engin
+      const cote = e ? 1 : -1, o = cote * (4.6 + k.rang * 3.4), rec = Math.min(6.2, 4.4 + Math.max(0, F[1] - 9) * .12), but = sortir(dehorsDe(v, iv.k === 'feu' ? [F[0] + nx * rec + (hz ? o : 0), F[2] + nz * rec + (hz ? 0 : o)] : [iv.x + Math.cos(e * 2.4 + 1) * 5.5, iv.z + Math.sin(e * 2.4 + 1) * 5.5], hw, hl, 1), BO), s0 = local(v, ...but)[0] >= 0 ? 1 : -1, z0 = e ? 1.6 : -1.2, [sd, zd] = [[s0, z0], [s0, z0 + (e ? 1.2 : -1.2)], [-s0, z0], [-s0, z0 + (e ? 1.2 : -1.2)]].find(([s, z]) => [0, 1.25, -1.25].every(d => !BO.some(b => dansB(b, ...monde(v, s * (hw + .45), z + d), .2)))) || [s0, z0], /* le flanc où une voiture garée ne gêne pas */ dep = monde(v, sd * (hw + .45), zd), L = route(v, dep, but, hw, hl, BO), A = [dep, monde(v, sd * (hw + .45), zd - 1.25 * (local(v, ...L[1])[1] >= zd ? 1 : -1))], /* le second attend derrière, le long de l'engin */ T = [M[e * 2], M[e * 2 + 1]].filter(Boolean); if (T.length < 2) continue;
+      T.forEach((m, j) => { m.Q = degage(contourne(v, m.A, A[j], hw, hl), BO); m.l = loin(m.Q); m.v = VA; m.E = e; m.j = j; }); const D = loin(L), t = Math.max(...T.map(m => m.t + m.l / m.v)) + .15; G.eq.push({ dep, r: monde(v, sd * (hw - .04), zd), /* raccord au flanc de l'engin */ A, L, D, t, cote, T }); G.total = Math.max(G.total, t + D / VA);
+    } G.M = M.filter(m => m.E !== undefined); return G; // les autres restent à leur poste, dans la cabine
+  }
+  // Le temps que la simulation a prévu : fin des soins, ou dernier départ possible
+  const horaire = (iv, k) => { const tw = iv.tw ?? aPied(iv, k.v) / 1.7; return iv.k === 'med' ? iv.ts + tw * 2.2 + (iv.so || SOIN) : iv.te === undefined ? Infinity : iv.te + Math.max(9, 3 + tw); };
+  function avance(k, iv, t, dt) { // t : heure de la ville
+    if (!iv) { k.sens = -1; k.r = cl(k.u / 1.1, 1.6, 3.6); } else { const G = k.G, F = horaire(iv, k); if (k.change) { if (k.u <= G.tr + .05 || k.sorte !== 1) { if (k.plein) k.fixe = k.c; /* le premier passe sur le lit fixe */ k.change = 0; k.sens = 1; k.la = k.plein = 0; } else { k.sens = -1; k.r = 1.4; } } // un autre patient tout près : le premier d'abord, au chaud
+      if (!k.change) { if (iv.k === 'med') { const r = cl((G.total * 2 + 5) / Math.max(4, F - iv.ts), 1, 1.8); if (k.sens > 0 && t >= F - .5 - k.u / Math.max(1, r)) k.sens = -1; if (iv.ts + .01 > t) k.sens = 1; k.r = k.sens > 0 ? r : cl(k.u / Math.max(.2, F - .2 - t), 1, 2.6); k.F = F; } else { k.sens = iv.te !== undefined && t - iv.te > .8 ? -1 : 1; k.r = k.sens > 0 ? 1 : cl(k.u / Math.max(.2, F - .3 - t), 1, 2.6); } } }
+    k.u = cl(k.u + k.sens * k.r * dt, 0, k.G.total); if (k.sens > 0) { if (k.u >= k.G.total - .001) k.la = 1; } else if (k.la && !k.plein && !k.change && k.sorte === 1 && iv?.c >= 0) { k.plein = 1; k.c = iv.c; k.leve = 0; } // rendu près de lui, on le soulève ; il reste sur son brancard, portes refermées
+  }
+  // Où est chacun quand l'avancée vaut u. a : de 0 (assis) à 1 (au seuil) tant qu'il est à sa porte
+  function poste(k, m) {
+    const G = k.G, u = k.u, d = (u - m.t) * m.v; if (u <= m.w) return { cab: 1 }; if (u < m.t) return { a: (u - m.w) / DESCEND }; const dos = k.sens < 0 ? Math.PI : 0;
+    if (d < m.l) { const p = sur(m.Q, d); return { x: p[0], z: p[1], h: p[2] + dos, pose: G.cones?.some(c => c.m === m && u < c.u + .1) ? 3.5 : 0 }; } // les bras tendus tant qu'il porte des cônes
+    if (k.sorte === 1) { const y = brancardA(k), j = m.i, soin = u >= G.total - .001; if (soin && k.sens > 0 && !k.iv.d) { const c = G.c, ax = Math.sin(G.a), az = Math.cos(G.a), s = j ? -.95 : .72, r = j ? .4 : -.1; const S = sortir([G.P[0] + c[0] * s + ax * r, G.P[1] + c[1] * s + az * r], G.BO); return { x: S[0], z: S[1], h: Math.atan2(-c[0] * Math.sign(s), -c[1] * Math.sign(s)), pose: 3 }; }
+      const q = j ? y - 1.5 : Math.max(1.95, y + 1.55); if (j && q < 1.95) return { x: m.B[0], z: m.B[1], h: k.v.h + m.q.s * .9, pose: 0 }; if (!j && y < .3) { const e = sur(G.L, 1.95); return { x: e[0], z: e[1], h: k.v.h, pose: 3.5 }; } /* le premier tire le brancard, le second attend que son bout soit dehors */ const p = sur(G.L, q), S = q > G.D && !k.iv.d ? sortir(p, G.BO) : p; return { x: S[0], z: S[1], h: p[2] + dos, pose: 3.5 }; }
+    if (k.sorte === 3) { const p = sur(m.Q, m.l); return { x: p[0], z: p[1], h: m.f, pose: 3 }; }
+    const E = G.eq[m.E], b = cl((u - E.t) * VA, 0, E.D), p = sur(E.L, b), la = b >= E.D - .01 && k.sens > 0, F = k.iv.fo || [k.iv.x, 1, k.iv.z], h = la ? Math.atan2(F[0] - p[0], F[2] - p[1]) : p[2], s = Math.sin(h), c = Math.cos(h); if (m.j && !la) { const g = b - 1.25, f = b / 1.25, w = g > 0 ? sur(E.L, g) : [E.A[1][0] + (E.dep[0] - E.A[1][0]) * f, E.A[1][1] + (E.dep[1] - E.A[1][1]) * f, Math.atan2(E.dep[0] - E.A[1][0], E.dep[1] - E.A[1][1])]; return { x: w[0], z: w[1], h: w[2] + (b < .01 ? 0 : dos), pose: b > .01 ? 3.5 : 0 }; } const w = m.j ? sortir(dehorsDe(k.v, [p[0] - s * 1.25 + c * .15, p[1] - c * 1.25 - s * .15], G.hw, G.hl, .4), G.BO) : p; return { x: w[0], z: w[1], h: h + (la || b < .01 ? 0 : dos), pose: b > .01 ? 3.5 : 0, la };
+  }
+  const brancardA = k => cl((k.u - k.G.tr - .35) * VB, 0, k.G.D); // abscisse du milieu du brancard ; 0 : rangé dans la cellule
+  return { K, N, monde, brancardA,
+    // Une image. L : interventions vues ; ou(id) : où l'engin se trouve à l'écran ; f(k) reçoit chaque engin dont l'équipage est dehors
+    pas(L, t, dt, ou) {
+      const ici = new Set(); for (const iv of L || []) iv.V.forEach((q, rang) => { if (iv.k === 'med' && rang) return; const [id, x, z, h, ts, eq, len] = q, sorte = sosDe(id); if (!sorte || !eq?.length) return; ici.add(id); let k = K.get(id), neuf = !k; if (neuf) { K.set(id, k = { id, sorte, len, eq: [...eq], rang, u: 0, sens: 1, r: 1, S: new Map(), v: {}, plein: 0 }); N.vus++; }
+        const bouge = neuf || Math.hypot(k.v.x - x, k.v.z - z) > .02; k.v = { id, kind: sorte === 1 ? 2 : 1, x, z, h }; if (!k.G || bouge || k.G.iv !== iv.i || k.cle !== cle(iv)) { const av = k.G?.iv; k.change = av !== undefined && av !== iv.i && k.u > .02 ? 1 : k.change; const G = plan(k, iv); if (k.change && k.sorte === 1 && k.u > k.G.tr + .1) { k.attend = 1; } else { k.attend = 0; k.G = G; k.cle = cle(iv); k.iv = iv; } } else if (!k.attend) k.iv = iv;
+        k.perdu = 0; if (neuf || dt > 3) { k.u = 0; k.sens = 1; k.saut = 1; for (let s = iv.k === 'med' ? iv.ts : ts; s < t - .02;) { const e = Math.min(.2, t - s); s += e; avance(k, iv, s, e); } } else avance(k, iv, t, dt); });
+      for (const [id, k] of K) { if (ici.has(id)) continue; const o = ou?.(id); if (k.u <= .001) { K.delete(id); continue; } if (o && Math.hypot(o[0] - k.v.x, o[2] - k.v.z) < .7 && (k.perdu = (k.perdu || 0) + dt) < 9) { avance(k, null, t, dt); continue; } if (k.u > ATTEND + .1) N.perdus++; k.fini = 1; K.delete(id); } // la simulation l'a rappelé : ils finissent de monter pendant que l'engin est encore à l'arrêt
+      return K;
+    },
+    poste, plan,
+    // Portes à ouvrir : numéros de siège, et l'arrière de l'ambulance
+    portes(k) { const o = [], G = k.G, u = k.u; if (u <= .001) return o; for (const m of G.M) if (u < m.t + (k.sens < 0 ? .95 * k.r : .30) && (k.sens > 0 || u > m.w)) o.push(m.i); if (k.sorte === 1 && u > G.tr - .8) o.push('arriere'); return o; } };
+  function cle(iv) { return `${iv.x} ${iv.z} ${iv.fo ? iv.fo.map(v => v.toFixed(1)) : ''}`; }
+}
+// Ce que l'on voit suit la position voulue sans jamais sauter : au plus v mètres par seconde
+export function suit(e, q, dt, v) { const dx = q.x - e.x, dz = q.z - e.z, l = Math.hypot(dx, dz), m = Math.min(l, v * dt); if (l > 1e-5) { e.x += dx / l * m; e.z += dz / l * m; } e.ph = (e.ph || 0) + m * (m / Math.max(dt, 1e-3) > 3 ? 2.6 : 3.7); e.w = (e.w || 0) + ((m > dt * .25 ? m > dt * 3 ? 1.35 : 1 : 0) - (e.w || 0)) * Math.min(1, dt * 9); e.h += tour(q.h - e.h) * Math.min(1, dt * 8); return m; }
+export { ss, tour, cl };

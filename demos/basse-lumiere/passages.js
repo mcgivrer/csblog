@@ -27,6 +27,7 @@ export const PASSAGES = {
     const r = this.rt?.get(c); if (!r) { this.leg[c] = 2; const D = this.target(c); this.tx[c] = D.x; this.tz[c] = D.z; return true; } if (r.w > this.t || r.cab) return true; let m = (r.v || Math.min(1.9, this.sp[c])) * dt;
     while (r.i < r.p.length) { const q = r.p[r.i]; if (q.length > 3) { [this.x[c], this.z[c], r.y] = q; r.w = this.t + q[3]; r.cache = 1; r.i++; return true; } const dx = q[0] - this.x[c], dz = q[1] - this.z[c], d = Math.hypot(dx, dz), y = q[2] ?? r.y; if (d > m) { this.x[c] += dx / d * m; this.z[c] += dz / d * m; r.y += (y - r.y) * m / d; return true; } m -= d; this.x[c] = q[0]; this.z[c] = q[1]; r.y = y; r.i++; }
     if (r.f === 'cage') { r.q = 1; return true; } if (r.f === 'cabine') { r.cab = 1; r.e = 0; return true; } this.rt.delete(c);
+    if (r.f === 'siege' || r.f === 'nav') return this.finPort(c, r); // spaceport
     if (r.f === 'rue') { this.x[c] -= this.ox[c]; this.z[c] -= this.oz[c]; this.path(c, r.d, this.target(c)); return true; }
     if (r.f === 'attend') { const [l, i, j] = r.g; this.st[c] = WAIT; this.city.lines[l].wait[i].push({ c, j }); return 2; }
     if (r.f === 'bus' || r.f === 'rame') { this.st[c] = RIDE; return 2; }
@@ -36,26 +37,28 @@ export const PASSAGES = {
   // --- Immeubles : on franchit la porte, on fait un pas dans le hall, on tourne du côté que la caméra ne voit pas
   cote(b) { const n = DEDANS[b.door.side]; return this.vx === undefined || (this.vx - b.door.x) * n[1] + (this.vz - b.door.z) * n[0] >= 0 ? 1 : -1; },
   sort(c, b, d = b.door) { // quitte un lieu à pied ; d : la porte d'où part le chemin
+    if (b.sub === 'port') return this.sortPort(c);
     this.st[c] = WALK; this.walkers.push(c); const but = [d.x + this.ox[c], d.z + this.oz[c]];
     if (b.type === PARC) { const o = this.vu?.get(c), ici = o && this.t - o[2] < 4; this.vu?.delete(c); const [x, z] = ici ? o : but; return this.sur(c, x, z, b.sub === 'noel' && ici ? [...sortieNoel(x, z), but] : [but], 'rue', { d }); }
     if (b.al || b.type > PARC) return this.sur(c, ...but, [], 'rue', { d }); if (b.sub === 'ecole' && this.dansLaCour(c)) { const o = this.vu.get(c); this.vu.delete(c); return this.sur(c, o[0], o[1], [this.porteCour(b, c), [...seuil(b, 1.3, this.cote(b) * 1.5), 0, 7], seuil(b, 1.15, -.32), seuil(b, -.6, -.32), but], 'rue', { d }); } const s = this.cote(b), salle = this.room === b.id, p = [seuil(b, 1.15, -.32), seuil(b, -.6, -.32), but]; if (salle) { this.emit('sort', { c, t: this.t + SALLE }); return this.sur(c, ...p[0], p, 'rue', { d, w: this.t + SALLE, cache: 1 }); }
     this.sur(c, ...seuil(b, 1.3, s * 1.5), p, 'rue', { d });
   },
   entre(c) { // arrivé devant la porte de sa destination ; renvoie faux s'il n'y a rien à montrer
-    const b = this.city.B[this.dest[c]], [x, z] = this.vuEn(c); if (b.type === PARC) { (this.vu ||= new Map()).set(c, [x, z, this.t]); this.presT = -9; return false; } if (b.al || b.type > PARC) return false;
+    const b = this.city.B[this.dest[c]], [x, z] = this.vuEn(c); if (b.sub === 'port') return this.entrePort(c); if (b.type === PARC) { (this.vu ||= new Map()).set(c, [x, z, this.t]); this.presT = -9; return false; } if (b.al || b.type > PARC) return false;
     this.sur(c, x, z, [seuil(b, -.6, .32), seuil(b, 1.15, .32), ...(this.room === b.id ? [] : [seuil(b, 1.3, this.cote(b) * 1.5)])], 'entre'); return true;
   },
   parking(b) { const g = b.gar, n = DEDANS[g.side]; return [g.x + n[0] * 2.9, g.z + n[1] * 2.9]; }, // derrière la porte du parking
   dansLaCour(c) { const o = this.vu?.get(c); return !!o && this.t - o[2] < 4; },
   partCour(i) { const M = this.parts ||= new Map(); if (!M.has(i)) M.set(i, Math.min(1, 240 / (this.cour_?.get(i) || 1))); return M.get(i); },
   auGarage(c, b, k) { // parti d'un parc avec sa moto : il rejoint d'abord l'entrée du parking
+    if (b.sub === 'port') return this.sortPort(c, k);
     const g = b.gar, o = this.vu?.get(c), [x, z] = o && this.t - o[2] < 4 ? o : [b.door.x, b.door.z]; this.vu?.delete(c); this.st[c] = WALK; this.walkers.push(c); this.sur(c, x, z, b.type === PARC ? [[g.x, g.z], this.parking(b)] : [this.porteCour(b, c)], 'garage', { b: b.id, k });
   },
   // --- Voitures garées : la portière côté trottoir, puis le siège
   portiere(o) { const lx = Math.cos(o.h), lz = -Math.sin(o.h), s = (o.door.x - o.x) * lx + (o.door.z - o.z) * lz > 0 ? 1 : -1; return d => [o.x + lx * s * d, o.z + lz * s * d]; },
-  monte(c) { const o = this.city.slots[this.gate[c] - WALKTO]; if (this.vs[c] !== this.gate[c] - WALKTO || !this.enVue(o.x, o.z)) return false; const [x, z] = this.vuEn(c), q = this.portiere(o); this.sur(c, x, z, [q(1.4), q(.42)], 'voiture', { as: 1, v: 1.25 }); return true; }, // as : s'assoit pendant la dernière étape
+  monte(c) { const o = this.city.slots[this.gate[c] - WALKTO]; if (this.vs[c] !== this.gate[c] - WALKTO || !this.enVue(o.x, o.z)) return false; const [x, z] = this.vuEn(c), q = this.portiere(o), A = this.seuilDe({ kind: 0, id: 1e6 + c, h: o.h, p: this.coteTrottoir(o) }, o.x, o.z); if (A) { this.sur(c, x, z, [A], 'voiture', { v: 1.25 }); return true; } /* de près, portieres.js montre la suite */ this.sur(c, x, z, [q(1.4), q(.42)], 'voiture', { as: 1, v: 1.25 }); return true; }, // as : s'assoit pendant la dernière étape
   descend(c, o) { // le conducteur sort de la voiture qu'il vient de garer
-    if (!this.enVue(o.x, o.z)) return this.walkOn(c, o.door); const q = this.portiere(o); this.gate[c] = -1; this.md[c] = 0; this.st[c] = WALK; this.walkers.push(c); this.sur(c, ...q(.42), [q(1.4), [o.door.x + this.ox[c], o.door.z + this.oz[c]]], 'rue', { d: o.door, w: this.t + .8, as: 2, v: 1.25 });
+    if (!this.enVue(o.x, o.z)) return this.walkOn(c, o.door); const p = this.coteTrottoir(o); if (this.parLaPorte(c, { kind: 0, id: 1e6 + c, h: o.h, p }, o.x, o.z, o.door)) return this.emit('po', { c, id: 1e6 + c, p }); const q = this.portiere(o); this.gate[c] = -1; this.md[c] = 0; this.st[c] = WALK; this.walkers.push(c); this.sur(c, ...q(.42), [q(1.4), [o.door.x + this.ox[c], o.door.z + this.oz[c]]], 'rue', { d: o.door, w: this.t + .8, as: 2, v: 1.25 });
   },
   // --- Arrêts : l'abribus, ou l'ascenseur puis le quai
   versArret(c) {

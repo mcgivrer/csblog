@@ -1,14 +1,14 @@
-// Basse-Lumière — plan d'usage de la ville : parcs, rues fermées aux voitures, pavillons, écoles, galeries, friches. Données pures.
-const N = 10, P = 64, k = (x, z) => z * N + x;
+// Basse-Lumière — plan d'usage de la ville : parcs, rues fermées aux voitures, pavillons, écoles, galeries, friches. Données pures, tirées de ville.js.
+import { N, P, VILLE } from './ville.js';
+const k = (x, z) => z * N + x;
 export const PARC = 6; // type d'immeuble réservé aux lieux de plein air : on y va, on y reste, on n'y entre pas
-export const PARCS = [ // bx0, bz0, bx1, bz1 : un parc peut couvrir plusieurs îlots, les rues entre eux sont alors fermées
-  { n: 'Grand Parc', b: [3, 3, 4, 4], porte: [3, 3, 0, 3.75], eau: 15 }, { n: 'Parc des Remparts', b: [0, 6, 0, 7], porte: [0, 6, 3, 6.75], eau: 7 }, { n: 'Jardin des Forges', b: [8, 7, 8, 7], porte: [8, 7, 0, 8.7], eau: 0, jeu: 0 }, { n: 'Square Kimura', b: [6, 0, 6, 0], porte: [6, 0, 1, 6.7], eau: 0, jeu: 1 },
-].map(p => { const [a, b, c, d] = p.b, x0 = a * P + 7, z0 = b * P + 7, x1 = (c + 1) * P - 7, z1 = (d + 1) * P - 7; return { ...p, x0, z0, x1, z1, x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 }; });
-export const RUES = [{ n: 'Rue des Lucioles', v: 1, i: 9, j: 0 }, { n: 'Rue du Ballon', v: 0, i: 0, j: 1 }].map(r => ({ ...r, x: r.v ? r.i * P : (r.i + .5) * P, z: r.v ? (r.j + .5) * P : r.j * P, w: r.v ? 13 : 42, d: r.v ? 42 : 13 })); // rues rendues aux enfants
+export const PARCS = VILLE.parcs.map(p => // bx0, bz0, bx1, bz1 : un parc peut couvrir plusieurs îlots, les rues entre eux sont alors fermées
+ { const [a, b, c, d] = p.b, x0 = a * P + 7, z0 = b * P + 7, x1 = (c + 1) * P - 7, z1 = (d + 1) * P - 7; return { ...p, x0, z0, x1, z1, x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, grand: x1 - x0 > 100 && z1 - z0 > 100 }; }); // grand : quatre îlots, allées en croix et grand bassin
+export const RUES = VILLE.rues.map(r => ({ ...r, x: r.v ? r.i * P : (r.i + .5) * P, z: r.v ? (r.j + .5) * P : r.j * P, w: r.v ? 13 : 42, d: r.v ? 42 : 13 })); // rues rendues aux enfants
 const L = (u, a) => a.map(([x, z]) => [k(x, z), u]);
-export const USAGE = new Map([...L('pavillons', [[0, 0], [0, 1], [0, 2], [1, 1], [8, 0], [9, 0], [8, 1], [9, 1], [9, 2]]), ...L('commerces', [[6, 3], [7, 2], [2, 4], [5, 7]]), ...L('ecole', [[1, 2], [7, 1], [2, 8]]), ...L('friche', [[9, 9], [9, 8], [0, 9]])]);
+export const USAGE = new Map(['pavillons', 'commerces', 'ecole', 'friche'].flatMap(u => L(u, [...VILLE.usages[u], ...VILLE.plus[u] || []])));
 for (const p of PARCS) for (let z = p.b[1]; z <= p.b[3]; z++) for (let x = p.b[0]; x <= p.b[2]; x++) USAGE.set(k(x, z), 'parc');
-export const ECOLES = ['École du Belvédère', 'École des Enseignes', 'École du Port'];
+export const ECOLES = VILLE.ecoles;
 export const usage = (bx, bz) => USAGE.get(k(bx, bz)) || null;
 // Tronçons fermés : v = 1 pour une rue verticale (x = i·P), de z = j·P à (j+1)·P ; v = 0 pour une rue horizontale
 const FERME = new Set(); for (const p of PARCS) { const [a, b, c, d] = p.b; for (let i = a + 1; i <= c; i++) for (let j = b; j <= d; j++) FERME.add(`1,${i},${j}`); for (let j = b + 1; j <= d; j++) for (let i = a; i <= c; i++) FERME.add(`0,${i},${j}`); } for (const r of RUES) FERME.add(`${r.v},${r.i},${r.j}`);

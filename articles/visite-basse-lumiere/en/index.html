@@ -227,7 +227,7 @@
     <header class="post-head">
       <p class="eyebrow">Web and staging</p>
       <h1>Introducing an endless game without filming a single video</h1>
-      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>December 24, 2026</span></time><span class="dot">•</span><span>4 min read</span></p>
+      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>December 24, 2026</span></time><span class="dot">•</span><time datetime="2026-12-28"><span>updated December 28, 2026</span></time><span class="dot">•</span><span>5 min read</span></p>
       <div class="tags"><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">CSS</span><span class="tag">Animated page</span></div>
     </header>
     <div class="post-body">
@@ -259,27 +259,34 @@ for (const l of letters) layer.fillText(l.char, l.x, l.y);</code></pre>
 <p>How many children are playing? How many drones are in the air? The page asks the simulation and updates its text. Until the city is ready, it shows a reading taken on an October day at 5:20 pm, and says so.</p>
 <p>A few numbers stay fixed because they come from tests: 9,425 vehicle departures tracked over 54 hours of game time, for example. The first figure was wrong. The test started at noon, not at midnight, so it only covered 42 hours. It was run again in full.</p>
 
+<h2 id="villes">Same text, another city</h2>
+<p>The page was written for a single city. The game now offers many others, and so does the tour: you pick the city and the planet on the opening screen, next to the starting time. The staging had to be redone. Set up for the old buildings, the cameras would have ended up inside a wall, and the text would have praised a tram that doesn’t exist.</p>
+<p>So the page works out its viewpoints from the buildings that are really there, and the sentences follow. In a village, the expressway chapter talks about rooftops. The park chapter names the park you are looking at. Only the game screenshots always come from the original city, and the page says so.</p>
+<div class="cote"><figure><img src="../img/visite-village.webp" width="960" height="540" loading="lazy" alt="The chapter about neighborhoods in a village: a street painted with bands of color, low houses, brick fronts in the distance. Screenshot in French."><figcaption>The neighborhoods chapter in a classic village.</figcaption></figure><figure><img src="../img/visite-megapole.webp" width="960" height="540" loading="lazy" alt="The same chapter in a futuristic megacity: shops with pearly fronts at the foot of latticed towers. Screenshot in French."><figcaption>The same one in a futuristic megacity. The sentence under the title has changed.</figcaption></figure></div>
+<p>You can read the tour in English, French, German or Spanish. The buttons are at the top of the page.</p>
+
 <h2>When the city won’t start</h2>
 <p>A page that relies on a 3D engine has to stay readable without it.</p>
 <ul>
 <li>While loading, or if 3D is not available, each chapter shows a screenshot. All the text is there.</li>
 <li>If the system asks for less motion, the city stays on a still picture until you start it again.</li>
-<li>The “Figer la ville” button (“Freeze the city”) stops the picture at any time, to read in peace or spare the battery.</li>
+<li>The “Freeze the city” button stops the picture at any time, to read in peace or spare the battery.</li>
 </ul>
 <p>The first promise wasn’t being kept. The screenshots did load, but the page background covered them almost entirely. Nothing gave it away as long as the city started. They show up now.</p>
 <p>That leaves the screens nobody thinks about. A capture at the size of a phone held sideways showed the welcome text sitting on top of the title, unreadable. The text is now on the left, and the title on the right.</p>
 <figure><img src="../img/telephone.webp" width="844" height="390" loading="lazy" alt="The tour's opening screen on a phone held sideways: the text on the left, the title on the right."><figcaption>The opening screen at 844 × 390 points, after the fix.</figcaption></figure>
 
 <h2>From the tour to the game</h2>
-<p>In the last chapter, the “Entrer dans la ville” button (“Enter the city”) doesn’t open another page. The text fades, the camera settles behind a yellow raincoat, and the game starts in the city you were watching. It kept going while you were reading. Your rent is getting closer too: it’s due at 6 am.</p>
+<p>In the last chapter, the “Enter the city” button doesn’t open another page. The text fades, the camera settles behind a yellow raincoat, and the game starts in the city you were watching. It kept going while you were reading. Your rent is getting closer too: it’s due at 6 am.</p>
 <aside class="fiche"><h2>Play, install, read</h2>
-<p>The game, the tour and the documents are in French.</p><ul>
+<p>The game and the tour come in English, French, German and Spanish. The documents and the credits are in French.</p><ul>
 <li><a href="../../../demos/basse-lumiere/jeu.html">The game</a>, on a computer, tablet or phone. Keyboard and mouse, gamepad, or an on-screen gamepad.</li>
 <li><a href="../../../demos/basse-lumiere/visite.html">The tour</a>, a page to scroll through, to see the city before you step in.</li>
-<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.2.pdf">The game specification</a> (PDF, 76 pages): the rules and their values, now with riding on board and priority for emergency vehicles.</li>
-<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.2.pdf">The architecture document</a> (PDF, 79 pages): how it is split up, the simulation, the rendering and the measurements.</li>
+<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-specification-v2.3.pdf">The game specification</a> (PDF, 99 pages): the rules and their values, now with the spaceport, the choice of city and the planets.</li>
+<li><a href="../../../demos/basse-lumiere/docs/basse-lumiere-architecture-v2.3.pdf">The architecture document</a> (PDF, 100 pages): how it is split up, the simulation, the rendering and the measurements.</li>
 <li><a href="../../../demos/basse-lumiere/credits.html">Credits and licenses</a> for the sounds, voices, bodies and fonts.</li></ul>
-<p>Both pages install like apps, each with its own icon: the “Installer” button in Chrome or Edge, “Share” then “Add to Home Screen” in Safari. After that they work offline, saved games included.</p></aside>
+<p>The game, the tour, their pictures and their documents are under a <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.en">CC BY-NC 4.0</a> license: you can copy and change them if you credit the author, but not for commercial use.</p>
+<p>Both pages install like apps, each with its own icon: the “Install” button in Chrome or Edge, “Share” then “Add to Home Screen” in Safari. After that they work offline, saved games and choice of city included.</p></aside>
 
     </div>
     <footer class="post-foot"><nav class="post-pager" aria-label="Other article"><a class="pager-next" href="../../basse-lumiere/en/"><span class="dir">Read next →</span>Basse-Lumière: a city where every drone knows who’s hungry</a></nav></footer>

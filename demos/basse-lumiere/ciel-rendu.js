@@ -1,4 +1,5 @@
 // Basse-Lumière — le haut du ciel, dessiné : dirigeables et leurs écrans, hangars des toits et leurs volets, conteneurs, câbles, berceaux, et les feux de tout ce qui vole.
+import { langue } from './langues.js';
 import * as THREE from 'three';
 import { mat, inst, mesh, boxes, U, ROT, FS_BOITE } from './world.js';
 import { toit, aire } from './aeros.js';
@@ -41,7 +42,7 @@ function atlas() {
     ciel() { g.beginPath(); g.arc(-26, 14, 36, Math.PI * .5, Math.PI * 1.5); g.arc(4, -18, 42, Math.PI, Math.PI * 1.9); g.arc(46, 14, 34, Math.PI * 1.4, Math.PI * .5); g.closePath(); g.stroke(); for (const x of [-34, 2, 38]) { g.beginPath(); g.moveTo(x, 66); g.lineTo(x - 12, 92); g.stroke(); } },
     ville() { for (const [x, h] of [[-72, 70], [-34, 128], [6, 92], [44, 148]]) g.fillRect(x, 78 - h, 30, h); },
   };
-  return { tex, ecrire(i, q) { const cle = JSON.stringify(q); if (vu[i] === cle) return; vu[i] = cle; const x = (i & 1) * CW, y = (i >> 1) * CH; g.save(); g.beginPath(); g.rect(x, y, CW, CH); g.clip(); g.translate(x, y); const d = g.createLinearGradient(0, 0, CW, CH); d.addColorStop(0, '#0b1220'); d.addColorStop(1, q.c + '38'); g.fillStyle = '#060a13'; g.fillRect(0, 0, CW, CH); g.fillStyle = d; g.fillRect(0, 0, CW, CH); g.fillStyle = q.c; g.fillRect(0, 0, 18, CH); g.fillRect(0, CH - 14, CW, 14);
+  return { tex, ecrire(i, q) { const cle = langue() + JSON.stringify(q); if (vu[i] === cle) return; vu[i] = cle; const x = (i & 1) * CW, y = (i >> 1) * CH; g.save(); g.beginPath(); g.rect(x, y, CW, CH); g.clip(); g.translate(x, y); const d = g.createLinearGradient(0, 0, CW, CH); d.addColorStop(0, '#0b1220'); d.addColorStop(1, q.c + '38'); g.fillStyle = '#060a13'; g.fillRect(0, 0, CW, CH); g.fillStyle = d; g.fillRect(0, 0, CW, CH); g.fillStyle = q.c; g.fillRect(0, 0, 18, CH); g.fillRect(0, CH - 14, CW, 14);
       g.save(); g.translate(152, 158); g.fillStyle = g.strokeStyle = q.c; g.lineWidth = 13; g.lineCap = g.lineJoin = 'round'; dessin[q.p]?.(); g.restore(); g.textBaseline = 'middle'; mot(q.t, 290, 112, 700, 142, '#f2f6fb'); mot(q.s, 290, 236, 700, 78, q.c); g.restore(); tex.needsUpdate = true; } };
 }
 

@@ -1,5 +1,6 @@
 // Basse-Lumière — allure des services et des usines : croix et hélisurface des hôpitaux, remises rouges des casernes, cuves, silos et quais des usines. Boîtes et cylindres fixes, sans tirage.
 import { rng } from './sim.js';
+import { OX, OZ } from './ville.js';
 import { PARC, PARCS } from './quartiers.js';
 import { aires } from './services.js';
 export const SERV = { hopital: [.30, 1, .88], clinic: [.30, 1, .88], caserne: [1, .22, .14] }; // couleur des enseignes
@@ -38,6 +39,6 @@ export function facades(city) {
   }
   // Bornes-fontaines : aux portes des parcs et sur la place
   const borne = (x, z) => { L.push([x, 0, z, .34, .95, .34, .08, .22, .20, 0], [x, .95, z, .50, .08, .50, .30, .32, .33, 0], [x, .72, z + .24, .06, .06, .16, .45, .46, .48, 0], [x, 0, z + .42, .44, .05, .44, .06, .065, .07, 0]); solids.push([x, z, .5, .5, 1]); };
-  for (const b of city.B) if (b.type === PARC && b.sub === 'parc') { const [nx, nz] = OUT[b.door.side]; borne(b.door.x - nx * 3.4 + (nz ? 4.6 : 0), b.door.z - nz * 3.4 + (nx ? 4.6 : 0)); } borne(288 + 18.5, 352 + 18.5);
+  for (const b of city.B) if (b.type === PARC && b.sub === 'parc') { const [nx, nz] = OUT[b.door.side]; borne(b.door.x - nx * 3.4 + (nz ? 4.6 : 0), b.door.z - nz * 3.4 + (nx ? 4.6 : 0)); } borne(OX + 18.5, OZ + 18.5);
   return { L, C, solids };
 }

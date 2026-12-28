@@ -1,6 +1,8 @@
 // Basse-Lumière — GPS : itinéraire piéton sur le réseau des trottoirs et passages, transports, consignes. Sans rendu ni DOM.
 import { usage, segFerme } from './quartiers.js';
 import { ARMES, B as BR, CH, DEPARTS, LATV, RUBANS, armeDe, autour, avance, sur } from './voies.js';
+import { sortieDuPort } from './spaceport.js';
+import { ZA } from './ville.js';
 import { N, P, H, PLAZA, nodeX, DX, DZ, segId, LANES } from './sim.js';
 const A = 1, Z = 2 * N, W = Z + 1, id = (u, v) => v * W + u, D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), M = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z);
 export const WALK = 2.7, CROSS = 11; // vitesse de marche (m/s) ; attente moyenne à un passage, en mètres équivalents
@@ -8,7 +10,7 @@ const clampN = v => Math.max(A, Math.min(Z, v));
 
 // Points d'entrée sur le réseau depuis une position quelconque : [u, v, distance]
 function access(p, door) {
-  if (door) return door.nodes.map(([u, v]) => [u, v, Math.abs(nodeX(u) - p.x) + Math.abs(nodeX(v) - p.z)]);
+  if (door) return door.nodes.map(([u, v]) => [clampN(u), clampN(v), Math.abs(nodeX(u) - p.x) + Math.abs(nodeX(v) - p.z) + (u !== clampN(u) || v !== clampN(v) ? 2 * H + CROSS : 0)]);
   let u = A, v = A; while (u < Z - 1 && nodeX(u + 1) <= p.x) u++; while (v < Z - 1 && nodeX(v + 1) <= p.z) v++;
   const E = [[u, v, u + 1, v], [u, v + 1, u + 1, v + 1], [u, v, u, v + 1], [u + 1, v, u + 1, v + 1]].map(e => { const hz = e[1] === e[3], d = hz ? Math.abs(p.z - nodeX(e[1])) : Math.abs(p.x - nodeX(e[0])); return { e, d }; }).sort((a, b) => a.d - b.d);
   const block = u & 1 && v & 1, plaza = block && (u >> 1 === PLAZA[0] && v >> 1 === PLAZA[1] || ['parc', 'friche'].includes(usage(u >> 1, v >> 1))), pt = (a, b) => [a, b, Math.hypot(nodeX(a) - p.x, nodeX(b) - p.z)];
@@ -17,20 +19,24 @@ function access(p, door) {
   return [pt(u, v), pt(u + 1, v), pt(u, v + 1), pt(u + 1, v + 1)];
 }
 export function route(from, door, fromDoor) { // renvoie { pts: [[x, z]…], cum, len }
+  const quitte = sortieDuPort(from.x, from.z, door); if (quitte?.fini) return droit(quitte.pts); if (quitte) { const r = route(quitte.porte, door, quitte.porte); return droit([...quitte.pts, ...r.pts]); }
   const end = access(door, door), same = fromDoor ? fromDoor.bx === door.bx && fromDoor.bz === door.bz && fromDoor.side === door.side : null, start = access(from, fromDoor);
   const key = a => a.map(q => q[0] + ',' + q[1]).sort().join(' '); let pts;
-  if (same || !fromDoor && start.length === 2 && key(start) === key(end)) pts = [[from.x, from.z], [door.x, door.z]];
+  if (same || !fromDoor && start.length === 2 && key(start) === key(end) && !door.suite) pts = [[from.x, from.z], [door.x, door.z]];
   else {
     const cost = new Float64Array(W * W).fill(1e9), prev = new Int32Array(W * W).fill(-1), done = new Uint8Array(W * W), goal = new Map(end.map(([u, v, d]) => [id(u, v), d])); for (const [u, v, d] of start) cost[id(u, v)] = d;
     let best = -1, bc = 1e9; for (;;) { let k = -1, m = bc; for (let q = 0; q < cost.length; q++) if (!done[q] && cost[q] < m) { m = cost[q]; k = q; } if (k < 0) break; done[k] = 1; if (goal.has(k) && cost[k] + goal.get(k) < bc) { bc = cost[k] + goal.get(k); best = k; }
       const u = k % W, v = k / W | 0; for (const [a, b] of [[u + 1, v], [u - 1, v], [u, v + 1], [u, v - 1]]) { if (a < A || b < A || a > Z || b > Z) continue; const cross = a !== u ? !(Math.min(a, u) & 1) : !(Math.min(b, v) & 1), turn = prev[k] >= 0 && (prev[k] % W === u) !== (a === u) ? .6 : 0, c = cost[k] + Math.abs(nodeX(a) - nodeX(u)) + Math.abs(nodeX(b) - nodeX(v)) + (cross ? CROSS : 0) + turn, j = id(a, b); if (c < cost[j]) { cost[j] = c; prev[j] = k; } } }
-    pts = [[door.x, door.z]]; for (let k = best; k >= 0; k = prev[k]) pts.push([nodeX(k % W), nodeX(k / W | 0)]); pts.push([from.x, from.z]); pts.reverse();
+    pts = [...(door.suite || []), [door.x, door.z]]; { const u = best % W, v = best / W | 0, q = door.nodes.find(q => clampN(q[0]) === u && clampN(q[1]) === v); if (q && (q[0] !== u || q[1] !== v)) pts.push([nodeX(q[0]), nodeX(q[1])]); } /* de l'autre côté de la rue de ceinture */ for (let k = best; k >= 0; k = prev[k]) pts.push([nodeX(k % W), nodeX(k / W | 0)]); pts.push(...(fromDoor?.suite ? (([u, v]) => { const q = fromDoor.nodes.find(q => clampN(q[0]) === u && clampN(q[1]) === v); return q && (q[0] !== u || q[1] !== v) ? [[nodeX(q[0]), nodeX(q[1])]] : []; })((k => [k % W, k / W | 0])(pts0(prev, best))) : []), [from.x, from.z]); pts.reverse();
   }
-  // retire les points alignés ou confondus
+  return droit(pts);
+}
+const pts0 = (prev, k) => { while (prev[k] >= 0) k = prev[k]; return k; }; // premier nœud du trajet
+function droit(pts) { // retire les points alignés ou confondus
   const o = [pts[0]]; for (let i = 1; i < pts.length; i++) { const a = o[o.length - 1], b = pts[i], c = pts[i + 1]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .3 && c) continue; if (c && Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) < .05 && (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) > 0) continue; o.push(b); }
   const cum = [0]; for (let i = 1; i < o.length; i++) cum.push(cum[i - 1] + Math.hypot(o[i][0] - o[i - 1][0], o[i][1] - o[i - 1][1])); return { pts: o, cum, len: cum[cum.length - 1] };
 }
-export function transit(city, from, door) { // meilleure liaison directe, monorail ou bus ; temps en secondes simulées
+export function transit(city, from, door) { // meilleure liaison directe, tram ou bus ; temps en secondes simulées
   const S = city.stations; let best = null; city.lines.forEach(L => L.stops.forEach(s => { const w1 = M(from, S[s.st].door); L.stops.forEach(e => { if (e.st === s.st) return; const w2 = M(door, S[e.st].door), ride = (e.s - s.s + L.len) % L.len, time = (w1 + w2) * 1.12 / WALK + (L.bus ? ride / 6 + 90 : ride / 13 + 35); if (!best || time < best.time) best = { time, line: L.name, bus: !!L.bus, from: s.st, to: e.st, w1, w2 }; }); })); return best;
 }
 const haute = (r, i) => r.pts[i][2] || 0; export const hauteur = (r, s) => { if (!r.haut) return 0; let i = 1; while (i < r.pts.length - 1 && r.cum[i] < s) i++; const t = Math.max(0, Math.min(1, (s - r.cum[i - 1]) / (r.cum[i] - r.cum[i - 1] || 1e-6))); return haute(r, i - 1) + (haute(r, i) - haute(r, i - 1)) * t; };
@@ -50,7 +56,7 @@ export function advice(r, s) { // prochaine consigne
 
 // Itinéraire routier : sens de circulation, virages à droite préférés ; O = décalage de la file suivie
 const O = 2.93, okS = (i, j, d) => { if (segFerme(i, j, d)) return false; const a = i + DX[d], b = j + DZ[d]; return i >= 0 && i <= N && j >= 0 && j <= N && a >= 0 && a <= N && b >= 0 && b <= N; };
-const HW = .5, decrit = (R, de) => R.vers.arme !== undefined ? { t: `Sortie ${R.vers.arme + 1}, ${ARMES[R.vers.arme].n}`, dir: .6 } : de ? { t: `Prenez la rocade, ${R.de.file ? 'voie de droite' : 'tout droit'}`, dir: R.de.file ? .8 : 0 } : { t: R.vers.c > 1 ? 'Prenez la traversée' : R.T.z[R.T.z.length - 1] < 4 * P ? 'Prenez la rocade nord' : 'Prenez la rocade sud', dir: .6 }; // sur voie rapide, un mètre compte pour moitié
+const HW = .5, decrit = (R, de) => R.vers.arme !== undefined ? { t: `Sortie ${R.vers.arme + 1}, ${ARMES[R.vers.arme].n}`, dir: .6 } : de ? { t: `Prenez la rocade, ${R.de.file ? 'voie de droite' : 'tout droit'}`, dir: R.de.file ? .8 : 0 } : { t: R.vers.c > 1 ? 'Prenez la traversée' : R.T.z[R.T.z.length - 1] < (ZA || N * P / 2) ? 'Prenez la rocade nord' : 'Prenez la rocade sud', dir: .6 }; // sur voie rapide, un mètre compte pour moitié
 export function driveRoute(p, h, door) {
   const da = door.p + 8, T = door.seg, S = (N + 1) ** 2 * 4, NB = BR.length, cost = new Float64Array(S + NB).fill(1e9), prev = new Int32Array(S + NB).fill(-1), done = new Uint8Array(S + NB), of = s => [(s >> 2) % (N + 1), (s >> 2) / (N + 1) | 0, s & 3]; let direct = null, sur_ = null;
   const hors = Math.max(-p.x, p.x - N * P, -p.z, p.z - N * P) > 9; if ((p.y || 0) > .9 || hors) { let m = 1e9; autour(p.x, p.z, (Q, s, lat, y, dx, dz) => { const e = Math.abs(y - (p.y || 0)) * 3 + Math.max(0, Math.abs(lat) - Q.d) + (Q.r > 1 && dx * Math.sin(h) + dz * Math.cos(h) < 0 ? 6 : 0) + (Q.r > 1 ? .5 : 0); if (e < m && e < 6) { m = e; sur_ = Q.r > 1 ? { b: Q.r - 2, s } : lat > 0 ? { c: Q.r * 2, s, lat: Math.min(6, Math.max(2.4, lat)) } : { c: Q.r * 2 + 1, s: Q.T.len - s, lat: Math.min(6, Math.max(2.4, -lat)) }; } }); }

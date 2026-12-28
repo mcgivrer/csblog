@@ -1,18 +1,19 @@
 // Basse-Lumière — dialogues. Deux moteurs, mêmes faits : Gemini Nano (dans Chrome, en local) ou répliques écrites.
-const LANG = { expectedInputs: [{ type: 'text', languages: ['fr'] }], expectedOutputs: [{ type: 'text', languages: ['fr'] }] };
+import { T, tel, langue, intention, nano as consignes } from './langues.js';
+const LANG = () => ({ expectedInputs: [{ type: 'text', languages: [langue()] }], expectedOutputs: [{ type: 'text', languages: [langue()] }] }); // l'habitant lit et répond dans la langue choisie
 export const framed = (() => { try { return self !== self.top; } catch { return true; } })();
 
 // 'available' | 'downloadable' | 'downloading' | 'absent' (navigateur) | 'blocked' (cadre) | 'unavailable' (machine)
 export async function nanoState() {
   if (!('LanguageModel' in self)) return framed && /Chrome\//.test(navigator.userAgent) ? 'blocked' : 'absent';
-  try { const s = await LanguageModel.availability(LANG); return s === 'unavailable' && framed ? 'blocked' : s; } catch { return framed ? 'blocked' : 'unavailable'; }
+  try { const s = await LanguageModel.availability(LANG()); return s === 'unavailable' && framed ? 'blocked' : s; } catch { return framed ? 'blocked' : 'unavailable'; }
 }
 export const WHY = {
   absent: 'Gemini Nano demande Chrome sur ordinateur. Les habitants utilisent leurs répliques écrites.',
   blocked: 'Gemini Nano n\'est pas accessible quand le jeu est affiché dans Claude. Ouvert depuis sa propre adresse dans Chrome, il s\'active ici.',
   unavailable: 'Chrome n\'autorise pas Gemini Nano ici : machine incompatible, ou IA locale désactivée dans chrome://settings/ai. Les habitants utilisent leurs répliques écrites.',
 };
-export async function nanoDownload(on) { const s = await LanguageModel.create({ ...LANG, monitor(m) { m.addEventListener('downloadprogress', e => on(e.loaded)); } }); s.destroy(); }
+export async function nanoDownload(on) { const s = await LanguageModel.create({ ...LANG(), monitor(m) { m.addEventListener('downloadprogress', e => on(e.loaded)); } }); s.destroy(); }
 
 const pct = v => Math.round(v * 100), CL = ['très modeste', 'moyenne', 'aisée'];
 export function facts(i, w) { // tout vient de la simulation, rien n'est inventé
@@ -23,14 +24,14 @@ Règles : réponds en français, à la première personne, en une ou deux phrase
 
 export class Talk {
   constructor(i, world) { this.i = i; this.w = world; this.n = 0; this.s = null; this.used = new Set(); this.last = ''; }
-  async nano() { this.ac = new AbortController(); this.s = await LanguageModel.create({ ...LANG, initialPrompts: [{ role: 'system', content: SYS(facts(this.i, this.w)) }, { role: 'user', content: 'Bonsoir.' }, { role: 'assistant', content: this.pick('salut') }] }); }
+  async nano() { this.ac = new AbortController(); const N = consignes(); this.s = await LanguageModel.create({ ...LANG(), initialPrompts: [{ role: 'system', content: N ? N.consigne(N.faits(this.i, { ...this.w, pct }, T)) : SYS(facts(this.i, this.w)) }, { role: 'user', content: N?.bonsoir || 'Bonsoir.' }, { role: 'assistant', content: T(this.pick('salut')) }] }); }
   close() { this.shut = true; try { this.ac?.abort(); this.s?.destroy(); } catch { } this.s = null; }
   async reply(text, topic, extra, on) { // topic : action choisie ; extra : fait vérifié renvoyé par la simulation
     this.n++; const t = topic || intent(text);
     if (this.s) try {
-      const q = text + (extra ? `\n(Fait exact à glisser dans ta réponse : ${extra})` : ''), to = setTimeout(() => this.ac.abort(), 25000); let out = '';
-      for await (const c of this.s.promptStreaming(q, { signal: this.ac.signal })) { out += c; if (this.shut) break; on(clean(out)); if (out.length > 420) break; } clearTimeout(to);
-      if (this.shut) return; out = clean(out); if (out) { this.last = t; on(out, true); return; }
+      const q = text + (extra ? consignes()?.glisser(T(extra)) || `\n(Fait exact à glisser dans ta réponse : ${extra})` : ''), to = setTimeout(() => this.ac.abort(), 25000); let out = '';
+      for await (const c of this.s.promptStreaming(q, { signal: this.ac.signal })) { out += c; if (this.shut) break; on(tel(clean(out))); if (out.length > 420) break; } clearTimeout(to);
+      if (this.shut) return; out = clean(out); if (out) { this.last = t; on(tel(out), true); return; }
     } catch { if (this.shut) return; this.ac = new AbortController(); }
     const a = this.pick(t, extra); this.last = t; await new Promise(r => setTimeout(r, 350 + Math.random() * 500)); if (!this.shut) on(a, true);
   }
@@ -38,7 +39,7 @@ export class Talk {
 }
 const clean = s => { s = s.replace(/\*[^*]*\*/g, '').replace(/^[\s«"“]+|[\s»"”]+$/g, '').replace(/\s+/g, ' '); if (s.length > 320) { const k = s.lastIndexOf('.', 320); s = s.slice(0, k > 60 ? k + 1 : 320); } return s; };
 const RULES = [['adieu', /au revoir|adieu|bonne (nuit|soir)|à plus|salut !?$|je (file|m'en vais)/i], ['merci', /merci/i], ['manger', /mang|faim|bouffe|resto|restaurant|ramen|bol\b|soupe/i], ['course', /coursier|colis|livr|course|du (travail|boulot) pour moi/i], ['metier', /travail|boulot|métier|job|emploi|service|patron/i], ['trajet', /où (allez|vas|vous all)|vas-tu|allez-vous|destination|pressé|que faites|tu fais quoi|vous faites/i], ['argent', /argent|crédit|loyer|cher|payer|pauvre|riche|salaire/i], ['courant', /courant|panne|lumière|électri|réacteur|noir|délest/i], ['couronne', /couronne|corpo|hélion|tour|puissant|élite|injust/i], ['ami', /ami|famille|proche|seul|copain|copine|mari|femme|enfant/i], ['maison', /habit|log|maison|appart|chez (vous|toi)|quartier/i], ['pluie', /pluie|pleut|temps|météo|ciel|neige|froid|chaud|saison|hiver|été\b/i], ['nom', /nom|qui (êtes|es)|appel|âge/i], ['arbre', /arbre|hologramme|plante|nature|forêt/i], ['humeur', /ça va|comment (allez|vas)|fatigu|moral|heureu|triste|dormi/i], ['ville', /ville|basse|vivre|monde|futur|ici/i], ['salut', /bonjour|bonsoir|salut|hey|coucou/i], ['insulte', /idiot|con\b|connard|imbécile|débile|dégage|merde/i]];
-const intent = s => (RULES.find(([, r]) => r.test(s)) || ['autre'])[0];
+const intent = s => intention(s) || (RULES.find(([, r]) => r.test(s)) || ['autre'])[0];
 const poor = i => i.money < 40, tired = i => i.energy < .32, hungry = i => i.hunger > .55;
 const LINES = {
   salut: (i, w) => w.met > 1 ? [w.trust > 2 ? 'Ah, le ciré jaune ! Ça fait plaisir.' : 'Encore vous.', 'On s\'est déjà croisés, non ? Je n\'oublie pas un ciré pareil.', `${w.trust > 2 ? 'Tiens, mon coursier préféré' : 'Tiens, le coursier'}. Quoi de neuf ?`] : [tired(i) && 'Hm ? Pardon, je dormais debout.', hungry(i) && 'Faites vite, j\'ai l\'estomac dans les bottes.', i.cls === 2 ? 'Oui ? Vous avez une livraison pour moi ?' : 'Bonsoir. Vous cherchez quelqu\'un ?', w.rain ? 'Bonsoir. Collez-vous au mur, ça mouille moins.' : 'Bonsoir. Enfin un peu de temps sec.', 'On se connaît ?'],

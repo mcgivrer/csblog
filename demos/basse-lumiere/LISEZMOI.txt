@@ -1,6 +1,8 @@
 Basse-Lumière — le jeu et la visite, versions installables
 ==========================================================
 
+Version du jeu : v0.26.0. Documents : 2.3.
+
 Contenu
   jeu.html              le jeu            (jeu.webmanifest)
   visite.html           la visite animée  (visite.webmanifest)
@@ -8,11 +10,13 @@ Contenu
   sw.js                 service worker commun : hors ligne et mises à jour
   audio/                sons ; index.json les décrit
   credits.html          auteurs et licences
+  LICENCE.txt           texte de la licence CC BY-NC 4.0
+  langues/              anglais, allemand et espagnol ; le français est dans le code
   docs/                 dossier d'architecture et spécification fonctionnelle, en PDF
   lib/, polices/        three.js (MIT), Inter, JetBrains Mono et Saira Condensed (OFL)
   icones/, captures/    images montrées à l'installation
 
-Dossier généré par blog/fabrique.py, dans les sources de Basse-Lumière : ne rien modifier ici.
+Dossier généré par outils/blog/fabrique.py, dans les sources de Basse-Lumière : ne rien modifier ici.
 
 Installer
   Chrome ou Edge : bouton « Installer » de l'écran titre, ou icône de la barre d'adresse.
@@ -21,9 +25,24 @@ Installer
   Le jeu et la visite s'installent séparément.
 
 Hors ligne
-  Après une première visite, le code, les images et les polices sont gardés (environ 11 Mo).
+  Après une première visite, le code, les images et les polices sont gardés (environ 13 Mo).
   Les sons (13 Mo) le sont à mesure qu'on les entend, ou tous ensemble une fois l'application installée.
   Seul Gemini Nano, facultatif, a besoin d'être téléchargé à part par Chrome.
 
+Choisir la ville par l'adresse
+  jeu.html?taille=village&ambiance=neon&style=futuriste&graine=12&seed=STT&systeme=0,0,0
+  taille    village, bourg, ville, megapole
+  ambiance  melangee, affaires, vieille-ville, neon, residentiel
+  style     classique, contemporain, cyberpunk, futuriste
+  graine    numéro du plan des rues
+  seed      graine d'univers, comme dans Space Travel & Transport ; systeme : l'étoile choisie
+  lang      fr, en, de, es
+  Les mêmes adresses marchent avec visite.html, et hors ligne.
+
 Parties enregistrées
   Elles restent dans le navigateur, pour cette adresse. Pour en changer : Réglages, onglet Partie, « Emporter la partie ».
+
+Licence
+  © 2026 Frédéric Delorme (McGivrer). Jeu, visite, images et documents : CC BY-NC 4.0, sans usage commercial.
+  https://creativecommons.org/licenses/by-nc/4.0/deed.fr
+  Les éléments venus d'ailleurs gardent leur licence : voir credits.html.

@@ -2,11 +2,12 @@
 // CD-HEAVY 1200 : il dépose des matières sur le toit d'un entrepôt et repart avec un conteneur de marchandises. VT-UAV 3200 : il livre un blindé acheté par une faction, au bout de ses câbles.
 // Dirigeables : une tournée au-dessus des toits, des annonces achetées par de vrais établissements, et le mât d'amarrage quand le vent se lève.
 import { P, SPM, LANES } from './sim.js';
+import { E, VILLE } from './ville.js';
 import { FIL } from './services.js';
 import { FACTIONS, MIL, milId } from './factions.js';
 import { autour } from './voies.js';
 export const LO0 = 29e5, CROIS = 244, ALT = 158, LOIN = 1500, DEMI = 31.4; // croisière des porteurs, des dirigeables ; distance où l'on perd un porteur de vue ; demi-longueur d'un dirigeable
-const E = 640, C = E / 2, hyp = Math.hypot, abs = Math.abs, mi = Math.min, ma = Math.max, tour = a => a - Math.round(a / 6.283185) * 6.283185, vers = (a, b, m) => a + ma(-m, mi(m, b - a));
+const C = E / 2, hyp = Math.hypot, abs = Math.abs, mi = Math.min, ma = Math.max, tour = a => a - Math.round(a / 6.283185) * 6.283185, vers = (a, b, m) => a + ma(-m, mi(m, b - a));
 // sommet réel d'un immeuble, antenne, cheminées et cuves comprises
 export const sommet = b => b.type === 6 || b.type === 5 ? 6 : b.h + (b.fil ? { alim: 22, meca: 22, recyc: 14, elec: 10, log: 6 }[b.fil] ?? 7 : b.sub === 'caserne' ? 13 : b.maison ? 1 : b.h > 40 ? 10 + b.h * .1 : 5);
 export const pointe = b => b.h * 1.1 + 9.4; // tête du mât d'amarrage : le haut de l'antenne
@@ -16,7 +17,7 @@ export const quai = (b, k) => [b.x + (k ? 1 : -1) * b.w * .26, b.z - b.d * .2, b
 const etage = d => ALT + d.i * 27; // chacun sa couche : deux tournées peuvent se croiser sans se gêner
 export const CIEL = {
   initCiel() {
-    const R = this.R, B = this.city.B; this.gros = []; for (let i = 0; i < 3; i++) this.gros.push({ id: LO0 + i, k: 0, e: 'loin', t: this.t + (20 + i * 70 + R() * 40) * SPM, x: 0, y: -99, z: 0, h: 0, v: 0, tr: 0, ch: 0 }); for (let i = 0; i < 2; i++) this.gros.push({ id: LO0 + 10 + i, k: 1, e: 'loin', t: this.t, x: 0, y: -99, z: 0, h: 0, v: 0, tr: 0, ch: 0 });
+    const R = this.R, B = this.city.B; this.gros = []; for (let i = 0; i < VILLE.gros[0]; i++) this.gros.push({ id: LO0 + i, k: 0, e: 'loin', t: this.t + (20 + i * 70 + R() * 40) * SPM, x: 0, y: -99, z: 0, h: 0, v: 0, tr: 0, ch: 0 }); for (let i = 0; i < VILLE.gros[1]; i++) this.gros.push({ id: LO0 + 10 + i, k: 1, e: 'loin', t: this.t, x: 0, y: -99, z: 0, h: 0, v: 0, tr: 0, ch: 0 });
     for (const b of B) if (b.fil === 'log') { b.qa = null; b.qb = null; }
     this.mats = this.choixMats().map(b => b.id); this.dirig = []; const T = this.tournees(); T.slice(0, mi(3, this.mats.length)).forEach((L, i) => { const d = { id: LO0 + 20 + i, i, e: 'route', L, s: L.len * (.13 + i * .31), x: 0, z: 0, y: ALT + i * 27, h: 0, v: 6.4, mat: this.mats[i], pub: [], pt: 0 }; const p = suivre(L, d.s); d.x = p[0]; d.z = p[1]; d.h = p[2]; this.dirig.push(d); }); this.renouvelle();
   },
@@ -34,7 +35,7 @@ export const CIEL = {
     g.y += ma(-vy * dt, mi(vy * dt, d)); if (g.v > 3) this.cap(g, Math.atan2(l.ux, l.uz), dt); return loin < .4 && abs(g.y - l.Y[l.n]) < .15;
   },
   horizon(x, z, dirs) { // d'où il arrive : la direction la plus dégagée parmi quelques-unes
-    let m = null; for (let k = 0; k < 4; k++) { const a = this.R() * 6.2832, d = [Math.cos(a), Math.sin(a)]; let q = 0; for (let s = 0; s < 260; s += 26) q = ma(q, this.hmax(x + d[0] * s, z + d[1] * s, 13) - s * .5); if (!m || q < m.q) m = { q, d }; } return [C + m.d[0] * LOIN, C + m.d[1] * LOIN];
+    let m = null; for (let k = 0; k < 4; k++) { const a = this.R() * 6.2832, d = [Math.cos(a), Math.sin(a)]; let q = 0; for (let s = 0; s < 260; s += 26) q = ma(q, this.hmax(x + d[0] * s, z + d[1] * s, 13) - s * .5); if (!m || q < m.q) m = { q, d }; } if (this.couloirPort(x, z, m.d)) m.d = [-m.d[0], -m.d[1]]; return [C + m.d[0] * LOIN, C + m.d[1] * LOIN];
   },
   vols() { return [...this.fly, ...this.aer.filter(f => f.e === 'vol')]; },
   basCiel() { return this.gros.filter(g => g.e !== 'loin' && g.y < 118); }, // porteurs mêlés au trafic
@@ -96,7 +97,7 @@ export const CIEL = {
     const o = []; for (let q = k(bi, bj); q >= 0; q = de[q]) o.push([(Math.floor(q / W) - M) * G, (q % W - M) * G]); o.reverse(); if (o.length < 2) return [a, b]; o[0] = a; o[o.length - 1] = b; const clair = (p, q) => { const d = hyp(q[0] - p[0], q[1] - p[1]), n = Math.ceil(d / 8); for (let i = 1; i < n; i++) if (!this.degage(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)) return false; return true; }, r = [o[0]]; for (let i = 0; i < o.length - 1;) { let j = o.length - 1; while (j > i + 1 && !clair(o[i], o[j])) j--; r.push(o[j]); i = j; } return r;
   },
   tournees() { // trois boucles : le tour des quartiers, le parc et la grande place, l'est et les Forges
-    const T = [[[70, 90], [330, 60], [585, 110], [560, 330], [330, 250], [90, 300]], [[256, 256], [300, 400], [150, 560], [40, 400]], [[470, 190], [600, 300], [560, 560], [380, 590], [330, 400]]]; return T.map(W => { const Q = W.map(p => this.proche(p)), o = []; Q.forEach((p, i) => { const L = this.chemin(p, Q[(i + 1) % Q.length]); o.push(...L.slice(0, -1)); }); return lisse(o, true); });
+    return VILLE.boucles.map(W => { const Q = W.map(p => this.proche(p)), o = []; Q.forEach((p, i) => { const L = this.chemin(p, Q[(i + 1) % Q.length]); o.push(...L.slice(0, -1)); }); return lisse(o, true); });
   },
   proche([x, z]) { for (let r = 0; r < 200; r += 12) for (let a = 0; a < 6.28; a += .7) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (this.degage(X, Z)) return [X, Z]; } return [x, z]; },
   ventDe() { const w = 2.2 + Math.sin(this.sky.doy * .9) * 1.2 + .5 * Math.sin(this.t / 700); return Math.atan2(-Math.cos(w), -Math.sin(w)) + Math.PI; }, // cap d'un dirigeable qui fait face au vent, avec les mêmes nuages que le ciel

@@ -1,14 +1,15 @@
 // Basse-Lumière — trafic aérien des drones : repas, colis et rondes de la Garde. Chaque vol a un expéditeur, un destinataire et un effet. Méthodes ajoutées à Sim, sans rendu.
 // Couloirs au-dessus des rues, comme dans STT : une altitude par direction, tablier et tramway toujours dessous.
 import { P, N, SPM } from './sim.js';
+import { VILLE } from './ville.js';
 import { porte } from './voies.js';
-import { traverse } from './aeros.js';
-const IN = 0, FLOTTE = [92, 30, 8], VM = [16, 14, 11, 23]; export const DR0 = 3e6; // 0 repas, 1 colis, 2 Garde
+import { traverse, enPente } from './aeros.js';
+const IN = 0, FLOTTE = VILLE.drones, VM = [16, 14, 11, 23]; export const DR0 = 3e6; // 0 repas, 1 colis, 2 Garde
 const rue = D => D.side < 2 ? [D.x, Math.round(D.z / P) * P] : [Math.round(D.x / P) * P, D.z], trappe = b => [b.x - b.w * .2, b.z - b.d * .2], face = (D, q) => ({ side: D.side, x: D.side < 2 ? q[0] : D.x, z: D.side < 2 ? D.z : q[1] }); // colonne d'air en face de la trappe, pas de la porte : l'aire des aérotaxis est de l'autre côté du toit
-export const trappes = city => { const R = city.B.filter(b => (b.type === 2 || b.type === 4) && !b.maison && b.sub !== 'rue'); return R.map(b => [...trappe(b), b.h, b.type === 4 ? 1 : 0]); };
+export const trappes = city => { const R = city.B.filter(b => (b.type === 2 || b.type === 4) && !b.maison && b.sub !== 'rue' && !enPente(b)); return R.map(b => [...trappe(b), b.h, b.type === 4 ? 1 : 0]); };
 export const DRONES = {
   initDrones() {
-    this.drn = []; this.ddone = [0, 0, 0]; this.dcmd = new Set(); this.dt_ = 0; const B = this.city.B, R = this.R, L = [B.filter(b => b.type === 2 && !b.sub), B.filter(b => b.type === 4 || b.type === 2 && b.sub), [this.city.B[this.fac.hq[0]], ...this.posts]];
+    this.drn = []; this.ddone = [0, 0, 0]; this.dcmd = new Set(); this.dt_ = 0; const B = this.city.B, R = this.R, L = [B.filter(b => b.type === 2 && !b.sub && !enPente(b)), B.filter(b => b.type === 4 || b.type === 2 && b.sub && !enPente(b)), [this.city.B[this.fac.hq[0]], ...this.posts]];
     FLOTTE.forEach((n, k) => { for (let i = 0; i < n; i++) { const b = L[k][i % L[k].length]; if (b) this.drn.push({ id: DR0 + this.drn.length, k, b: b.id, s: 'base', t: this.t + R() * 90, x: b.x, y: b.h - 1, z: b.z, h: 0, vx: 0, vy: 0, vz: 0, w: null, i: 0, c: -1, d: -1, ch: 0 }); } });
   },
   // Trajet : toit, rue devant la porte, couloirs à angle droit, rue d'arrivée, toit ou devant de porte
@@ -23,7 +24,7 @@ export const DRONES = {
       const h = b.door.side < 2 ? [Math.round(p[0] / P) * P, p[1]] : [p[0], Math.round(p[1] / P) * P], z0 = [h[0], Math.round(h[1] / P) * P], L = [z0, ...pts.map(q => [q[0], q[1]])], M = []; for (let q = 1; q < L.length; q++) { const [ax, az] = L[q - 1], [bx, bz] = L[q]; if (ax !== bx && az !== bz) M.push([bx, az, pts[q - 1][2], 0]); M.push(pts[q - 1]); } const f = L[L.length - 1]; M.push([z0[0], f[1], 30, 0], [...z0, 30, 0]); d.w = [[base[0], base[1], hb, 1], [...p, hb, 0], [...p, 30, 0], [...z0, 30, 0], ...M, [...p, 30, 0], [...p, hb, 0], [base[0], base[1], hb, 1], [base[0], base[1], b.h - 1, 1]]; d.fin = -1; d.i = 0; d.ch = 0; d.d = -1; d.c = -1; return true; }
     let T = null, c = -1; if (d.k === 0) { if (b.stock < 6) return false; for (let q = 0; q < 70 && !T; q++) { const i = R() * this.pop | 0, H = B[this.home[i]]; if (this.st[i] === IN && this.loc[i] === this.home[i] && this.act[i] && this.hunger[i] > .36 && this.age[i] >= 14 && this.money[i] >= b.price + 2 && !this.dcmd.has(i) && this.ouvert(H) && Math.abs(H.x - b.x) + Math.abs(H.z - b.z) < 430) { T = H; c = i; } } if (!T) return false; b.stock--; this.dcmd.add(c); }
     else { const h = this.hour(); if (h < 7 || h > 22 || b.stock < 12) return false; for (let q = 0; q < 12 && !T; q++) { const H = B[R() * B.length | 0]; if (H !== b && H.type < 2 && this.ouvert(H) && Math.abs(H.x - b.x) + Math.abs(H.z - b.z) > 90) T = H; } if (!T) return false; b.stock -= 3; }
-    const bas = !!T.maison, cible = bas ? [T.door.x, T.door.z, 2.7] : [...trappe(T), T.h + 1.3], loin = Math.abs(T.x - b.x) + Math.abs(T.z - b.z) > 330 ? 1 : 0, aller = this.couloir(base, b.door, cible, T.door, alt, bas, loin); d.fin = aller.length - 1; const ret = this.couloir(bas ? [cible[0], cible[1], alt - 5] : [cible[0], cible[1], T.h], T.door, [base[0], base[1], b.h - 1], b.door, alt, false, loin); d.w = [...aller, ...ret]; d.i = 0; d.c = c; d.d = T.id; d.ch = 1; return true;
+    const bas = !!T.maison || enPente(T), cible = bas ? [T.door.x, T.door.z, 2.7] : [...trappe(T), T.h + 1.3], loin = Math.abs(T.x - b.x) + Math.abs(T.z - b.z) > 330 ? 1 : 0, aller = this.couloir(base, b.door, cible, T.door, alt, bas, loin); d.fin = aller.length - 1; const ret = this.couloir(bas ? [cible[0], cible[1], alt - 5] : [cible[0], cible[1], T.h], T.door, [base[0], base[1], b.h - 1], b.door, alt, false, loin); d.w = [...aller, ...ret]; d.i = 0; d.c = c; d.d = T.id; d.ch = 1; return true;
   },
   depose(d) { const T = this.city.B[d.d]; d.ch = 0; if (!T) return; this.ddone[d.k]++; if (d.k === 1) { if (T.stock !== undefined) T.stock += 3; return; } const c = d.c; this.dcmd.delete(c); if (c >= 0 && this.st[c] === IN && this.loc[c] === T.id && this.act[c] && this.money[c] >= this.city.B[d.b].price) { this.tick(c); this.money[c] -= this.city.B[d.b].price + 2; this.hunger[c] = .03; this.meals[c]++; } else if (T.stock !== undefined) T.stock++; },
   colonneProche(d) { const b = this.city.B[d.b], p = rue(face(b.door, trappe(b))); for (const c of this.colo.values()) if (Math.abs(c.x - p[0]) + Math.abs(c.z - p[1]) < 11) return true; return false; },

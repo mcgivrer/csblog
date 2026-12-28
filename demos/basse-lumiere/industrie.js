@@ -1,20 +1,21 @@
 // Basse-Lumière — usines : chaque filière transforme des matières en produits, les camions les portent où ils manquent, le surplus part à l'export. Méthodes ajoutées à Sim, sans rendu.
 import { SPM } from './sim.js';
+import { REF } from './ville.js';
 import { FIL, FILK, PRODUIT } from './services.js';
 const zero = () => Object.fromEntries(FILK.map(k => [k, { q: 0, x: 0 }]));
 export const INDUSTRIE = {
   initIndustrie() { this.pj = zero(); this.pv = null; this.serie = new Float32Array(24); this.serieH = -1; for (const b of this.city.B) if (b.type === 4) { b.stock = FIL[b.fil].max * .45; b.raw = 900; b.pj = 0; } else if (b.sub === 'epicerie') b.stock = 900; else if (b.sub === 'hopital') b.stock = 160; },
   produire() { // une fois par minute de jeu
-    const n = this.pop, q = Math.max(1, (n / 12000) ** .6), h = this.hour() | 0; if (h !== this.serieH) { this.serieH = h; this.serie[h] = 0; } let eau = 0;
+    const n = this.pop, q = Math.max(1, (n / REF) ** .6), h = this.hour() | 0; if (h !== this.serieH) { this.serieH = h; this.serie[h] = 0; } let eau = 0;
     for (const b of this.city.B) { if (b.type !== 4) continue; const F = FIL[b.fil]; if (!F) continue; b.marche = 0; if (!this.pow[b.block] || b.al) continue;
-      if (b.fil === 'eau') { const v = b.awake * F.k * n / 12000 * (this.res.v > this.res.cap * .96 ? .55 : 1); eau += v; b.pj = (b.pj || 0) + v; this.pj.eau.q += v; b.marche = b.jobs ? b.awake / b.jobs : 0; continue; }
-      const v = Math.min(b.awake * F.k * q, b.raw / F.mat, F.max * Math.max(1, n / 12000) - b.stock); if (v > 0) { b.stock += v; b.raw -= v * F.mat; b.pj = (b.pj || 0) + v; this.pj[b.fil].q += v; if (b.fil === 'alim') this.serie[h] += v; b.marche = b.jobs ? b.awake / b.jobs : 0; } }
+      if (b.fil === 'eau') { const v = b.awake * F.k * n / REF * (this.res.v > this.res.cap * .96 ? .55 : 1); eau += v; b.pj = (b.pj || 0) + v; this.pj.eau.q += v; b.marche = b.jobs ? b.awake / b.jobs : 0; continue; }
+      const v = Math.min(b.awake * F.k * q, b.raw / F.mat, F.max * Math.max(1, n / REF) - b.stock); if (v > 0) { b.stock += v; b.raw -= v * F.mat; b.pj = (b.pj || 0) + v; this.pj[b.fil].q += v; if (b.fil === 'alim') this.serie[h] += v; b.marche = b.jobs ? b.awake / b.jobs : 0; } }
     this.res.prod = eau;
   },
   jourUsines() { this.pv = this.pj; this.pj = zero(); for (const b of this.city.B) if (b.type === 4) { b.pv = b.pj || 0; b.pj = 0; } },
   source(b, n, f) { const D = q => Math.abs(q.x - b.x) + Math.abs(q.z - b.z), L = this.city.B.filter(q => q.type === 4 && q.fil === f && q.stock >= n && !q.al).sort((p, q) => D(p) - D(q)); return L[Math.min(L.length - 1, this.R() * 3 | 0)]; },
   logistics() {
-    const { B } = this.city, R = this.R, q = Math.max(.6, (this.pop / 12000) ** 1.35), D = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z), gate = () => this.gates[R() * this.gates.length | 0], round = (from, list, n, mk) => { const out = []; let p = from; const L = [...list]; while (L.length && out.length < n) { let bi = 0; for (let i = 1; i < L.length; i++) if (D(L[i].door, p) < D(L[bi].door, p)) bi = i; const b = L.splice(bi, 1)[0]; out.push(mk(b)); p = b.door; } return out; };
+    const { B } = this.city, R = this.R, q = Math.max(.6, (this.pop / REF) ** 1.35), D = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z), gate = () => this.gates[R() * this.gates.length | 0], round = (from, list, n, mk) => { const out = []; let p = from; const L = [...list]; while (L.length && out.length < n) { let bi = 0; for (let i = 1; i < L.length; i++) if (D(L[i].door, p) < D(L[bi].door, p)) bi = i; const b = L.splice(bi, 1)[0]; out.push(mk(b)); p = b.door; } return out; };
     const envoi = (kind, f, list, n, max) => { const J = round(f.door, list, Math.min(max, Math.floor(f.stock / n + .01)), b => ({ door: b.door, b, n, k: 'stock' })); if (J.length && this.tour(kind, f, [...J, { g: f, k: 'home' }])) { f.stock -= n * J.length; return true; } return false; };
     const veut = B.filter(b => !b.due && this.pow[b.block] && !b.al && (b.sub === 'epicerie' ? b.stock < 1300 * q : b.sub === 'hopital' || b.sub === 'clinic' ? b.stock < 90 : b.type === 2 ? b.stock < (b.sub ? 230 : 480) * q : b.type === 3 && b.stock < 170));
     // l'alimentation d'abord : camions vers les épiceries et les restaurants bas, vans pour les autres

@@ -2,7 +2,7 @@
 import { SPM } from './sim.js';
 import { PARC } from './quartiers.js';
 import { METIERS } from './services.js';
-export const BUT = { BOIRE: 1, COURSES: 2, ENTRETIEN: 3, SOIGNE: 4, MALADE: 5 }; // pourquoi on est là, quand l'activité ne suffit pas à le dire
+export const BUT = { BOIRE: 1, COURSES: 2, ENTRETIEN: 3, SOIGNE: 4, MALADE: 5, VOYAGE: 6 }; // pourquoi on est là, quand l'activité ne suffit pas à le dire
 const IN = 0, H = 120, PU = 2.4, SAC = 16; // une heure de jeu en secondes simulées, prix d'un repas à cuisiner, repas que l'on peut porter
 export const VIE = {
   initVie() {
@@ -41,7 +41,7 @@ export const VIE = {
     if (u === BUT.COURSES) { const f = this.foy[c], n = this.fn[f], p = PU * b.price / 9, q = Math.max(0, Math.min(SAC, Math.ceil(9 * n - this.prov[f]), Math.floor((this.money[c] - 3) / p), Math.floor(b.stock))); if (b.sub !== 'epicerie') return false; if (!q) this.fqui[f] = -1; else { this.money[c] -= q * p; b.stock -= q; b.vendu = (b.vendu || 0) + q; this.panier[c] = q; this.vj.courses++; if (this.res.coupe) this.eau[f] += 4 * n; } this.soif[c] = 0; return fin(4, 13); }
     if (u === BUT.ENTRETIEN) { this.vj.cv++; return fin(1, 32); }
     if (u === BUT.BOIRE) { if (b.stock >= 1 && this.money[c] >= 4) { this.money[c] -= 4; b.stock -= .3; this.soif[c] = 0; this.vj.bu++; this.fun[c] = Math.min(1, this.fun[c] + .08); } return fin(4, 28); }
-    return false;
+    if (u === BUT.VOYAGE) return this.arriveVoyage(c, b); return false;
   },
   // --- Travail
   horaire(b) { const q = this.R(), r = this.R(); if (b.sub === 'hopital' || b.sub === 'caserne') return [6, 14, 22][q * 3 | 0] + r * .4 - .2; return b.type === 1 ? 7.5 + r * 2.5 : b.type === 3 ? (q < .8 ? 15.5 + r * 3 : 8 + r * 2) : q < .5 ? 5.5 + r * 3 : q < .82 ? 13 + r * 2.5 : 21 + r * 2; }, // jour, soir, nuit
@@ -57,13 +57,13 @@ export const VIE = {
   quitte(c) { const b = this.city.B[this.work[c]]; if (b) b.jobs--; this.work[c] = -1; this.cand[c] = 0; this.rdv[c] = this.t + (4 + this.R() * 26) * H; this.vj.dep++; },
   effectifs() { // une fois par jour : départs volontaires, puis chaque employeur ajuste ses postes à son activité
     const B = this.city.B, R = this.R; for (const b of B) { if (!b.cap0) continue; let k = 1; if (b.type === 4 && b.fil !== 'eau') k = b.stock < 500 ? 1.03 : b.stock > 2600 ? .97 : 1; else if (b.type === 2) k = (b.vendu || 0) > (b.vendu0 || 0) * 1.1 ? 1.03 : (b.vendu || 0) < (b.vendu0 || 0) * .8 ? .98 : 1; if (b.vendu !== undefined) { b.vendu0 = b.vendu; b.vendu = 0; } b.cap = Math.round(Math.max(b.cap0 * .85, Math.min(b.cap0 * 1.15, b.cap * k))); }
-    for (let c = 0; c < this.pop; c++) { const w = this.work[c]; if (w < 0 || this.age[c] < 18 || B[w].sub === 'ecole' || B[w].sub === 'noel') continue; const b = B[w], h = B[this.home[c]], d = Math.abs(b.door.x - h.door.x) + Math.abs(b.door.z - h.door.z), trop = b.jobs > b.cap && R() < .25; if (this.st[c] === 7) continue; if (trop || R() < .0035 + (d > 700 ? .004 : 0) + (this.fun[c] < .15 ? .006 : 0)) this.quitte(c); }
+    for (let c = 0; c < this.pop; c++) { const w = this.work[c]; if (w < 0 || this.age[c] < 18 || B[w].sub === 'ecole' || B[w].sub === 'noel') continue; const b = B[w], h = B[this.home[c]], d = Math.abs(b.door.x - h.door.x) + Math.abs(b.door.z - h.door.z), trop = b.jobs > b.cap && R() < .25; if (this.st[c] >= 7) continue; if (trop || R() < .0035 + (d > 700 ? .004 : 0) + (this.fun[c] < .15 ? .006 : 0)) this.quitte(c); }
     this.vh = this.vj; this.vj = { bu: 0, robinet: 0, courses: 0, livre: 0, cv: 0, emb: 0, dep: 0 };
   },
   // --- Ce que dit la fiche d'un habitant
   dire(c) {
     const u = this.but[c], s = this.st[c], B = this.city.B, w = this.work[c], b = B[Math.max(0, s ? this.dest[c] : this.loc[c])], sac = this.panier[c];
-    if (s === 7) return { now: `En intervention, ${B[w]?.name || 'les secours'}`, say: B[w]?.sub === 'caserne' ? 'Reculez, s\'il vous plaît.' : 'Laissez-nous passer.' };
+    if (u === BUT.VOYAGE || s === 8) return this.direVoyage(c); if (s === 7) return { now: `En intervention, ${B[w]?.name || 'les secours'}`, say: B[w]?.sub === 'caserne' ? 'Reculez, s\'il vous plaît.' : 'Laissez-nous passer.' };
     if (sac && s) return { now: `Rapporte ses courses à la maison (${sac} repas)`, say: 'Le frigo était vide.' };
     if (u === BUT.COURSES) return s ? { now: `En route pour ${b.name}, faire les courses`, say: 'Il n\'y a plus rien à la maison.' } : { now: `Fait ses courses (${b.name})`, say: 'Encore des algues en promotion.' };
     if (u === BUT.ENTRETIEN) return s ? { now: `En route pour un entretien d'embauche, ${b.name}`, say: 'Souhaitez-moi bonne chance.' } : { now: `Passe un entretien d'embauche (${b.name})`, say: 'Je peux commencer ce soir.' };
