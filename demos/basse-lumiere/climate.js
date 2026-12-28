@@ -27,8 +27,8 @@ export function foliage(lat, doy) { const amp = ss(12, 32, Math.abs(lat)), sf = 
 export class Climate {
   constructor(lat = 48.86, doy = 285, rate = 8, R = Math.random) { Object.assign(this, { lat, doy, rate, R, front: .2, conv: 0, push: 0, cover: .5, rain: 0, snow: 0, storm: 0, fog: 0, wind: 3, wet: .3, depth: 0, ice: 0, force: 'auto', T: 10, Td: 5 }); this.hour = 12; this.step(0); }
   gauss() { return Math.sqrt(-2 * Math.log(1 - this.R())) * Math.cos(6.2832 * this.R()); }
-  mean() { const a = Math.abs(this.lat), s = Math.sin(lambda(this.doy) - .52) * Math.sign(this.lat || 1), amp = 17 * Math.sin(a * RAD) * (1 + .6 * ss(48, 66, a)); return { m: 27 - .0068 * a * a, s, amp }; }
-  setPlace(lat) { this.lat = lat; this.depth = 0; this.step(0); const { m, s, amp } = this.mean(); if (m + s * amp < -2) this.depth = 18; }
+  mean() { const a = Math.abs(this.lat), s = Math.sin(lambda(this.doy) - .52) * Math.sign(this.lat || 1), amp = 17 * Math.sin(a * RAD) * (1 + .6 * ss(48, 66, a)); return { m: 27 - .0068 * a * a + (this.dT || 0), s, amp }; } // dT : ce que l'étoile, la distance et l'altitude ajoutent à la température d'une Terre
+  setPlace(lat, dT = this.dT) { this.lat = lat; this.dT = dT || 0; this.depth = 0; this.step(0); const { m, s, amp } = this.mean(); if (m + s * amp < -2) this.depth = 18; }
   step(min) { // min : minutes de jeu écoulées
     const R = this.R, h = this.hour, a = Math.abs(this.lat), k = min / 60;
     this.doy = (this.doy + min / 1440 * this.rate) % YEAR;

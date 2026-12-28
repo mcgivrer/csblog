@@ -1,14 +1,15 @@
 // Basse-Lumière — circulation sur les voies rapides : entrées, insertion en fermeture éclair, dépassements, sorties. Méthodes ajoutées à Sim.
 import { CH, B as BR, ARMES, CROIX, ENTREE, TPS, LATV, LIMITE, DEPARTS, ARRIVEES, sur, rapide, avance, prochaine, armeDe } from './voies.js';
 import { segFerme } from './quartiers.js';
+import { N, E, AXE, VILLE } from './ville.js';
 import { NSEG, segId, light, LANES, SPM } from './sim.js';
-export const RONDE = [22, 15, 14, 7];
-const N = 10, DX = [1, 0, -1, 0], DZ = [0, 1, 0, -1], LEN = [5, 8.6, 5.7, 3.7, 12.1], PAS = 14; // PAS : durée d'un tronçon de rue, feu compris (s)
+export const RONDE = VILLE.ronde, NA = ARMES.length; // NA : nombre d'accès à la rocade, 0 dans un village
+const DX = [1, 0, -1, 0], DZ = [0, 1, 0, -1], LEN = [5, 8.6, 5.7, 3.7, 12.1], PAS = 14; // PAS : durée d'un tronçon de rue, feu compris (s)
 const ecart = (c, a, b) => { const T = CH[c]; let d = b - a; if (T.ferme) d -= Math.round(d / T.len) * T.len; return d; }; // de a vers b, signé
 export const VOIES = {
   // Tables d'itinéraire : route (avec voies rapides), routeS (rues seulement : bus et blindés), vb (sortie visée depuis chaque entrée), va (direction en bas de la sortie)
   reseau() {
-    const S = NSEG; this.vl ??= BR.map(() => []); this.vc ??= CH.map(() => []); if (!this.routeS) this.routeS = this.route; const R = this.route = new Int8Array(this.routeS), vb = this.vbt = new Int8Array(6 * S).fill(-1), bat = this.bat = new Float32Array(6 * S).fill(1e6), va = this.vat = new Int8Array(6 * S).fill(-1), dedans = (i, j) => i >= 0 && i <= N && j >= 0 && j <= N;
+    const S = NSEG; this.vl ??= BR.map(() => []); this.vc ??= CH.map(() => []); if (!this.routeS) this.routeS = this.route; const R = this.route = new Int8Array(this.routeS), vb = this.vbt = new Int8Array(NA * S).fill(-1), bat = this.bat = new Float32Array(NA * S).fill(1e6), va = this.vat = new Int8Array(NA * S).fill(-1), dedans = (i, j) => i >= 0 && i <= N && j >= 0 && j <= N;
     for (let t = 0; t < S; t++) { const ti = (t >> 2) % (N + 1), tj = (t >> 2) / (N + 1) | 0; if (!dedans(ti + DX[t & 3], tj + DZ[t & 3]) || segFerme(ti, tj, t & 3)) continue; const ds = new Float32Array(S).fill(1e6); ds[t] = 0; let f = [t];
       const amont = (s, g) => { const i = (s >> 2) % (N + 1), j = (s >> 2) / (N + 1) | 0, d = s & 3; for (let e = 0; e < 4; e++) { if ((e + 2) % 4 === d) continue; const a = i - DX[e], b = j - DZ[e]; if (dedans(a, b) && !segFerme(a, b, e)) g(segId(a, b, e), d); } };
       while (f.length) { const nx = []; for (const s of f) amont(s, p => { if (ds[p] > 1e5) { ds[p] = ds[s] + 1; nx.push(p); } }); f = nx; }
@@ -19,17 +20,17 @@ export const VOIES = {
   },
   itin(k) { return k.bus || k.mil !== undefined ? this.routeS : this.route; },
   // Bretelle à prendre depuis le carrefour a pour la destination de k
-  bretelle(k, a) { let b = this.vbt[a * NSEG + k.to.seg]; if (b < 0) b = (a + 1) % 6; return [ENTREE[a][b][0], b]; },
+  bretelle(k, a) { let b = this.vbt[a * NSEG + k.to.seg]; if (b < 0) b = (a + 1) % NA; return [ENTREE[a][b][0], b]; },
   // Sortie à viser depuis une chaussée, quand la destination change en route
-  vise(k) { let m = 1e9, w = k.vb; for (let b = 0; b < 6; b++) { const d = prochaine(k.vc, k.p, b); if (!d) continue; const c = (Math.max(0, avance(k.vc, k.p, d.de.s)) / 20 + TPS[d.k][b]) / PAS + this.bat[b * NSEG + k.to.seg]; if (c < m) { m = c; w = b; } } k.vb = w; k.vto = k.to; k.vx = -1; },
+  vise(k) { let m = 1e9, w = k.vb; for (let b = 0; b < NA; b++) { const d = prochaine(k.vc, k.p, b); if (!d) continue; const c = (Math.max(0, avance(k.vc, k.p, d.de.s)) / 20 + TPS[d.k][b]) / PAS + this.bat[b * NSEG + k.to.seg]; if (c < m) { m = c; w = b; } } k.vb = w; k.vto = k.to; k.vx = -1; },
   // Ronde : taxis libres, camions et vans autonomes qui restent plusieurs heures sur la rocade et la traversée, puis rentrent ; d'autres prennent la relève
   montees() { return this.mont ??= ARMES.map(a => { const L = this.city.B.filter(b => { if (!b.gar || b.gar.seg === undefined || b.type === 0) return false; const g = b.gar.seg; return (g >> 2) % (N + 1) === a.i && ((g >> 2) / (N + 1) | 0) === a.j; }); return L.length ? L : this.city.B.filter(b => b.gar && (b.gar.seg >> 2) % (N + 1) === a.i && ((b.gar.seg >> 2) / (N + 1) | 0) === a.j); }); },
   tourne(k) { const L = DEPARTS[k.vc].filter(b => b.vers.c !== undefined && (CH[k.vc].ferme || b.de.s >= k.p - 1)).sort((a, b) => avance(k.vc, k.p, a.de.s) - avance(k.vc, k.p, b.de.s)); if (!L.length) return null; if (!CH[k.vc].ferme) return L[this.R() * L.length | 0]; return L[this.R() * (L.length + 1) | 0] || null; }, // null : encore un tour
   ronde(init) {
-    const M = this.montees(), O = [0, 1, 2, 3, 4, 5].filter(a => M[a].length), n = [0, 0, 0, 0], R = this.R; for (const k of this.cars) if (k.rond || k.job?.k === 'rond') n[k.kind]++; for (const q of this.gq) if (q.jobs?.[0]?.k === 'rond') n[q.kind]++;
+    if (!NA) return; const M = this.montees(), O = ARMES.map(a => a.b).filter(a => M[a].length), n = [0, 0, 0, 0], R = this.R; for (const k of this.cars) if (k.rond || k.job?.k === 'rond') n[k.kind]++; for (const q of this.gq) if (q.jobs?.[0]?.k === 'rond') n[q.kind]++;
     for (let kind = 0; kind < 4; kind++) while (n[kind]++ < RONDE[kind]) { const u = R() * O.length | 0, a = O[u], g = M[a][R() * M[a].length | 0]; const job = { door: this.dock(g, kind), g, k: 'rond', a };
       if (!init) { const from = M[O[(u + 1 + (R() * (O.length - 1) | 0)) % O.length]], b = from[R() * from.length | 0]; if (b) this.gq.push({ b, kind, jobs: [job], c: -1, t: this.t }); break; }
-      for (let e = 0; e < 40; e++) { const c = R() < .78 ? R() * 2 | 0 : 2 + (R() * 2 | 0), p = CH[c].ferme ? R() * CH[c].len : 40 + R() * 400, lane = kind === 0 || kind === 3 ? R() * 2 | 0 : 1; if (this.vc[c].some(q => Math.abs(ecart(c, p, q.p)) < 34)) continue; const k = { id: this.nid++, c: -1, kind, seg: job.door.seg, lane, lat: LATV[lane], p, v: 14, from: -1, tl: 0, wait: 0, to: job.door, odo: 0, go: false, vq: 1, vc: c, vr: -1, vb: a, vx: -1, rond: this.t + (3 + R() * 9) * 60 * SPM, base: g, tour: [], job }; k.vto = k.to; this.vc[c].push(k); this.cars.push(k); this.nk[kind]++; this.pose(k); break; } }
+      for (let e = 0; e < 40; e++) { const c = !AXE || R() < .78 ? R() * 2 | 0 : 2 + (R() * 2 | 0), p = CH[c].ferme ? R() * CH[c].len : 40 + R() * (E - 240), lane = kind === 0 || kind === 3 ? R() * 2 | 0 : 1; if (this.vc[c].some(q => Math.abs(ecart(c, p, q.p)) < 34)) continue; const k = { id: this.nid++, c: -1, kind, seg: job.door.seg, lane, lat: LATV[lane], p, v: 14, from: -1, tl: 0, wait: 0, to: job.door, odo: 0, go: false, vq: 1, vc: c, vr: -1, vb: a, vx: -1, rond: this.t + (3 + R() * 9) * 60 * SPM, base: g, tour: [], job }; k.vto = k.to; this.vc[c].push(k); this.cars.push(k); this.nk[kind]++; this.pose(k); break; } }
   },
   vrPlace(r, len) { for (const q of this.vl[r - r % 4 + (r % 4 ? 0 : 2)]) if (q.p < 5) return false; if (this.t < (this.vre?.[r >> 2] || 0)) return false; let t = 1e9; for (const q of this.vl[r]) t = Math.min(t, q.p - LEN[q.kind] / 2); return t > len * .5 + 1; },
   vrEntre(k, a) { const [r, b] = this.bretelle(k, a); k.vq = 1; k.vto = k.to; if (k.job?.k === 'rond' && !k.rond) k.rond = this.t + (5 + this.R() * 6) * 60 * SPM; k.vr = r; k.vc = -1; k.vb = b; k.vx = -1; k.lane = BR[r].de.file; k.lat = LANES[k.lane]; k.mt = 0; this.vl[r].push(k); this.vn = (this.vn || 0) + 1; },
@@ -45,8 +46,10 @@ export const VOIES = {
         if (!k.go && end < 40) { const e = this.vat[a.b * S + k.to.seg], left = e === (din + 3) % 4, turn = e !== din, nl = left ? 0 : turn ? 1 : k.lane, ns = segId(a.i, a.j, e), [g, ph] = light(a.i, a.j, this.t, din & 1), Q = this.seg[ns * 2 + nl], tail = Q[Q.length - 1]; let ok = g && ph < 16 && (!tail || tail.p - LEN[tail.kind] / 2 > len * .5 + 1 || tail.p > 2 && tail.v > 5) && (this.xc[ns] === 0 || k.wait > 6);
           if (ok && (k.lane === 0 && turn && !left || k.lane === 1 && left)) { const o = this.vl[a.b * 4 + (k.lane ? 3 : 1)]; for (const q of o) if (BR[q.vr].T.len - q.p < 11 && (q.go || k.lane === 1 || q.v > 2)) ok = false; }
           if (ok && left && k.wait < 8) { const o = this.seg[segId(a.i + DX[din], a.j + DZ[din], (din + 2) % 4) * 2]?.[0], o1 = this.seg[segId(a.i + DX[din], a.j + DZ[din], (din + 2) % 4) * 2 + 1]?.[0]; for (const q of [o, o1]) if (q && q.p > 27 && q.v > 2) ok = false; }
-          if (!ok) { gap = Math.min(gap, end + 2.2); if (end < .8) k.wait += dt; } else if (end <= .6) { k.go = true; k.nl = nl; k.ve = e; } } }
+          if (!ok) { gap = Math.min(gap, end + 2.2); if (end < .8) k.wait += dt; } else if (end <= .6) { k.go = true; k.nl = nl; k.ve = e; } }
+        if (end < 27) { const e = k.go ? k.ve : this.vat[a.b * S + k.to.seg], g = this.croise(k, a.j * (N + 1) + a.i, e, k.go ? k.nl : e === (din + 3) % 4 ? 0 : e !== din ? 1 : k.lane, [din, T.len - .4 - k.p]); if (g < 40) gap = Math.min(gap, Math.max(1.6, g + 2)); } }
       if (R.de.arme !== undefined && R.de.file === 0) { const X = CROIX[R.de.arme], z = X.e[0] - len / 2 - k.p; if (z > -1 && z < 30) for (const q of this.vl[R.de.arme * 4 + 3]) if (q.p + LEN[q.kind] / 2 > X.x[0] && q.p - LEN[q.kind] / 2 < X.x[1]) gap = Math.min(gap, z + 1.6); }
+      if (k.p < 0) { const g = this.croise(k, k.seg >> 2, k.seg & 3, k.lane); if (g < 40) { gap = Math.min(gap, g + 2); k.jw = k.v < .4 ? (k.jw || 0) + dt : 0; } }
       this.vrRoule(k, dt, gap, vm);
       if (k.p < T.len - (R.vers.c !== undefined ? 0 : .4)) return; const i = L.indexOf(k);
       if (R.vers.c !== undefined) { L.splice(i, 1); k.vc = R.vers.c; k.p = R.vers.s + k.p - T.len; k.lane = R.vers.file; k.lat = LATV[k.lane]; k.vr = -1; k.vx = -1; k.lc = this.t; this.vc[k.vc].push(k); }

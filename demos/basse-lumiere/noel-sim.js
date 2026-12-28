@@ -1,6 +1,7 @@
 // Basse-Lumière — marché de Noël de la place de l'Arbre : ouvert en décembre seulement. Plan des chalets, trajets des visiteurs, saisonniers. Aucun rendu.
 import { enNoel } from './climate.js';
-export const NOEL = { x: 288, z: 352, R: 15.7, allee: 11.7, porte: 22.4, max: 80 }; // centre, rayon des chalets, allée au bord du bassin, entrée sud, visiteurs au plus
+import { OX, OZ } from './ville.js';
+export const NOEL = { x: OX, z: OZ, R: 15.7, allee: 11.7, porte: 22.4, max: 80 }; // centre, rayon des chalets, allée au bord du bassin, entrée sud, visiteurs au plus
 // faim, nrj, vie : effet sur le joueur ; obj : objet emporté ; w : ce que dit le chaland
 export const CHALETS = [
   { n: 'Vin chaud', d: 'un vin chaud à la cannelle', cr: 5, nrj: .08, vie: .02, ch: 1 }, { n: 'Marrons', d: 'un cornet de marrons grillés', cr: 4, faim: .22, ch: 1 }, { n: 'Boules de verre', d: 'une boule de verre soufflé', cr: 12, obj: 'boule' },

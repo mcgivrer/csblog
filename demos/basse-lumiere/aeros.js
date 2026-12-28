@@ -2,9 +2,11 @@
 // Couloirs au-dessus des rues : trois étages, une altitude par direction, chacun à sa droite. On suit celui qui précède, on cède le passage pour entrer dans une voie,
 // et une seule machine à la fois occupe la colonne d'air d'un toit.
 import { P, N, SPM } from './sim.js';
-export const AE0 = 25e5, ETAGE = [42, 66, 92], PAS_Y = 5, VOIE = 5.2, FLOTTE_AE = 84; const PAS = 4, CH = 5, IN = 0, FLY = 5, ME = -2;
+import { VILLE, AMB } from './ville.js';
+export const AE0 = 25e5, ETAGE = [42, 66, 92], PAS_Y = 5, VOIE = 5.2, FLOTTE_AE = VILLE.aero; const PAS = 4, CH = 5, IN = 0, FLY = 5, ME = -2;
 // Chaque toit desservi porte un hangar : CREUX, le plancher où l'on gare ; DESSUS, les volets fermés où un aérotaxi se pose le temps d'une course
 export const CREUX = .32, DESSUS = 2.98, aire = b => [b.x + b.w * .15, b.z + b.d * .15], toit = b => b && !b.maison && b.type < 4 && b.sub !== 'rue' && b.sub !== 'hopital' && b.sub !== 'caserne' && b.sub !== 'noel' && b.h > 13;
+export const enPente = b => VILLE.pentes && !!b && !b.maison && b.vol > 0 && b.type < (AMB === 1 ? 1 : 4) && b.h <= 13 && !['hopital', 'caserne', 'ecole'].includes(b.sub) && !(b.type === 2 && !b.sub && b.id % 3 === 0); // toits en pente des petites villes et des quartiers anciens ; dans une ville d'affaires, seulement les logements ; un commerce sur trois garde un toit plat pour ses drones
 const DIRX = [1, -1, 0, 0], DIRZ = [0, 0, 1, -1], DROITE = [1, -1, -1, 1]; // sens 0 : +x, 1 : -x, 2 : +z, 3 : -z ; décalage à droite de l'axe
 export const traverse = y => { for (const e of ETAGE) if (y > e - 3.3 && y < e + 3 * PAS_Y + 3.3) return e + 3 * PAS_Y + 3.3; return y; }; // passer du toit à la rue sans couper une voie
 export const colonne = (b, p) => b.door.side < 2 ? [p[0], Math.round(b.door.z / P) * P] : [Math.round(b.door.x / P) * P, p[1]]; // au milieu de la rue, face au toit
@@ -19,11 +21,11 @@ function arrondi(P0, R0) {
 export const loin = (a, b) => { const p = colonne(a, aire(a)), q = colonne(b, aire(b)); return abs(p[0] - q[0]) + abs(p[1] - q[1]); };
 export const AEROS = {
   initAeros() {
-    this.aer = []; this.adone = [0, 0]; const L = this.stations();
+    this.aer = []; this.adone = [0, 0]; const L = this.stations(); if (L.length)
     for (let i = 0; i < FLOTTE_AE; i++) { const b = L[i % L.length], [x, z] = aire(b); this.aer.push({ id: AE0 + i * 5 + 2, base: b.id, b: b.id, e: 'base', t: 0, c: -1, cli: -1, x, y: b.h + CREUX, z, h: 0, v: 0, s: 0, w: null }); }
   },
   stations() { // les tours des compagnies de taxis, puis huit toits bien répartis
-    const L = [...this.cabs], B = this.city.B.filter(b => toit(b) && !b.sub && b.type && b.type < 4 && b.h > 14 && b.h < 62 && b.w > 18 && b.d > 18); while (L.length < 14 && B.length) { let m = null, md = -1; for (const b of B) { let d = 1e9; for (const q of L) d = Math.min(d, hyp(q.x - b.x, q.z - b.z)); if (d > md) { md = d; m = b; } } if (md < 60) break; L.push(m); } return (this.aeroSt = L.map(b => b.id), L);
+    const L = this.cabs.filter(b => VILLE.origine || toit(b)), B = this.city.B.filter(b => toit(b) && !b.sub && b.type && b.type < 4 && b.h > 14 && b.h < 62 && b.w > 18 && b.d > 18); while (L.length < VILLE.stationsAero && B.length) { let m = null, md = -1; for (const b of B) { let d = 1e9; for (const q of L) d = Math.min(d, hyp(q.x - b.x, q.z - b.z)); if (d > md) { md = d; m = b; } } if (md < 60) break; L.push(m); } return (this.aeroSt = L.map(b => b.id), L);
   },
   // Tracé d'un toit à l'autre : échantillons tous les 4 m [x, y, z, cap, vitesse permise], voies empruntées, points d'attente
   trace(a, b, ya, yb) {

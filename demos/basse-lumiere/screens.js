@@ -1,10 +1,12 @@
 // Basse-Lumière — écrans des arrêts : passages en temps réel à gauche, publicités qui défilent à droite.
 import * as THREE from 'three';
+import { T as TR, tel, quand } from './langues.js';
 import { mat, inst, mesh, boxes, ROT } from './world.js';
 import { SPM, P } from './sim.js';
 
 const SW = 512, SH = 384, SLOTS = 6, F = '"Saira Condensed","Arial Narrow",sans-serif';
-export const LINE = [['H', '#ffa040', 'Tram H'], ['I', '#ff5f8c', 'Tram I'], ['T', '#b69cff', 'Tram T'], ['1', '#5fe0e2', 'Bus 1'], ['2', '#8ff0a4', 'Bus 2']];
+import { VILLE } from './ville.js';
+export const LINE = [...(VILLE.tram ? [['H', '#ffa040', 'Tram H'], ['I', '#ff5f8c', 'Tram I'], ['T', '#b69cff', 'Tram T']] : []), ...['#5fe0e2', '#8ff0a4', '#ffd36a', '#9fc4ff'].map((c, i) => [String(i + 1), c, 'Bus ' + (i + 1)]).slice(0, VILLE.bus.length)];
 
 // Huit affiches originales, dessinées au canevas
 function ads() {
@@ -19,7 +21,7 @@ function ads() {
     ['#0c1c44', '#cfd8ff', 'Orme Biotech', 'Dormez deux heures. Vivez les autres.', () => { g.fillStyle = '#cfd8ff'; g.beginPath(); g.arc(128, 170, 78, 0, 7); g.fill(); g.fillStyle = '#0c1c44'; g.beginPath(); g.arc(160, 148, 70, 0, 7); g.fill(); g.fillStyle = '#cfd8ff'; for (const [x, y, r] of [[176, 120, 6], [204, 178, 4], [156, 190, 4], [196, 226, 6]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }],
     ['#e2542a', '#fff1df', 'Krill Grill', 'Le midi : 9 cr la barquette', () => { g.strokeStyle = '#fff1df'; g.lineWidth = 30; g.beginPath(); g.arc(128, 176, 62, -.5, 3.7); g.stroke(); g.strokeStyle = '#e2542a'; g.lineWidth = 5; for (let k = 0; k < 7; k++) { const a = .1 + k * .5; g.beginPath(); g.moveTo(128 + Math.cos(a) * 48, 176 + Math.sin(a) * 48); g.lineTo(128 + Math.cos(a) * 78, 176 + Math.sin(a) * 78); g.stroke(); } g.strokeStyle = '#fff1df'; g.lineWidth = 5; for (const q of [0, 14]) { g.beginPath(); g.moveTo(184, 142); g.quadraticCurveTo(210, 96, 172 - q, 66 + q); g.stroke(); } }],
   ];
-  const wrap = (t, y, z, w, col) => { g.fillStyle = col; do g.font = `${z > 30 ? 800 : 600} ${z--}px ${F}`; while (z > 30 && g.measureText(t).width > w); const L = []; let l = ''; for (const q of t.split(' ')) { if (l && g.measureText(l + ' ' + q).width > w) { L.push(l); l = q; } else l = l ? l + ' ' + q : q; } L.push(l); L.forEach((s, i) => g.fillText(s, 128, y + i * (z + 5))); };
+  const wrap = (t, y, z, w, col) => { t = TR(t); g.fillStyle = col; do g.font = `${z > 30 ? 800 : 600} ${z--}px ${F}`; while (z > 30 && g.measureText(t).width > w); const L = []; let l = ''; for (const q of t.split(' ')) { if (l && g.measureText(tel(l + ' ' + q)).width > w) { L.push(l); l = tel(q); } else l = l ? l + ' ' + q : tel(q); } L.push(l); L.forEach((s, i) => g.fillText(s, 128, y + i * (z + 5))); };
   D.forEach(([bg, ink, name, line, draw], i) => { g.save(); g.beginPath(); g.rect(i * W, 0, W, H); g.clip(); g.translate(i * W, 0); g.fillStyle = bg; g.fillRect(0, 0, W, H); draw(); if (i === 2) { g.fillStyle = bg; g.fillRect(0, 316, W, 116); } wrap(name, 348, 46, 232, ink); wrap(line, 380, 25, 226, ink); g.restore(); });
   const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
@@ -43,7 +45,7 @@ for (const l of city.lines) if (!l.bus) for (const o of l.stops) if (o.st === s.
     `uniform sampler2D uBd,uAd;varying vec2 vU;varying vec3 vW;flat varying vec2 vK;
      vec3 ad(vec2 u,float s){float t=uT/5.5+s*.37,i=floor(t),f=smoothstep(.86,1.,fract(t)),y=u.y-f,k=mod(i+floor(s*3.7),8.);if(y<0.){y+=1.;k=mod(k+1.,8.);}vec2 q=vec2((k+clamp(u.x,.006,.994))/8.,clamp(y,.004,.996));return textureGrad(uAd,q,dFdx(u)*vec2(.125,1.),dFdy(u)*vec2(.125,1.)).rgb;}
      void main(){vec3 c;float s=vK.x,b=.690;vec2 gx=dFdx(vU),gy=dFdy(vU);if(s<-.5){float x=vU.x*3.2;c=ad(vec2(fract(x),vU.y),vK.y+floor(x)*1.7);}else if(vU.x<b){vec2 o=vec2(mod(s,2.),2.-floor(s/2.));vec2 k=vec2(1./(b*2.),1./3.);c=textureGrad(uBd,(vec2(clamp(vU.x/b,.004,.996),clamp(vU.y,.004,.996))+o)*vec2(.5,1./3.),gx*k,gy*k).rgb;}else c=ad(vec2((vU.x-b)/(1.-b),vU.y),vK.y);
-     float on=pw(vW.xz);c*=mix(.95,2.1,uDay)*(.94+.06*sin(vU.y*900.)*smoothstep(8.,2.,length(vW-cameraPosition)));gl_FragColor=vec4(fogged(c*on+vec3(.004),vW),1.);}`, { uniforms: { uBd: { value: tex }, uAd: { value: ads() } } })); scr.layers.set(1);
+     float on=pw(vW.xz);c*=mix(.95,2.1,uDay)*(.94+.06*sin(vU.y*900.)*smoothstep(8.,2.,length(vW-cameraPosition)));gl_FragColor=vec4(fogged(c*on+vec3(.004),vW),1.);}`, { uniforms: { uBd: { value: tex }, uAd: { value: ads() } } })); scr.layers.set(1); quand(() => { const u = scr.material.uniforms.uAd; u.value.dispose(); u.value = ads(); });
   const slot = new Array(SLOTS).fill(-1); let last = 0, lt = 0;
   function draw(k, st, rows, t) {
     const x = k % 2 * SW, y = (k >> 1) * SH, s = city.stations[st], hm = v => { const m = Math.floor(v / SPM) % 1440; return String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }, fit = (txt, w, z, b = 700) => { do g.font = `${b} ${z--}px ${F}`; while (g.measureText(txt).width > w); };

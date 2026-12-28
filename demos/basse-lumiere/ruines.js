@@ -3,13 +3,14 @@
 import * as THREE from 'three';
 import { mat, inst, mesh, ROT } from './world.js';
 import { rng } from './sim.js';
+import { recul } from './architecture.js';
 const RUINE = 5, MAXG = 5200, MAXI = 420, DUREE = 6.5, NX = [0, 0, -1, 1], NZ = [-1, 1, 0, 0];
 function bloc() { // éclat de béton : une boîte aux coins irréguliers
   const g = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2).toNonIndexed(), p = g.attributes.position, h = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v) - .5; };
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x + h(x, y, z) * .26, y + h(y, z, x) * .26, z + h(z, x, y) * .26); } g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
 }
 export function makeRuines(W, city, fx, X) { // X : { solides, son(k, d), secousse(k), sim() }
-  const B = city.B, orig = B.map(b => ({ type: b.type, sub: b.sub, name: b.name, h: b.h })), etat = new Map(), chutes = new Map(), bat = W.batis, aD = bat.dm;
+  const B = city.B, orig = B.map(b => ({ type: b.type, sub: b.sub, name: b.name, h: b.h })), etat = new Map(), chutes = new Map(), bat = W.batis;
   // gravats
   const gP = new Float32Array(MAXG * 4), gS = new Float32Array(MAXG * 4), gC = new Float32Array(MAXG * 2), g = inst(bloc(), { aP: [4, gP, true], aS: [4, gS, true], aC: [2, gC, true] }, 0);
   const grav = mesh(g, mat(`attribute vec4 aP,aS;attribute vec2 aC;varying vec3 vW,vN,vL;flat varying vec2 vC;${ROT}void main(){vec3 p=position*aS.xyz,n=normalize(normal/aS.xyz);float c=cos(aS.w),s=sin(aS.w);p.yz=vec2(p.y*c-p.z*s,p.y*s+p.z*c);n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c);vL=position*aS.xyz;vN=ry(n,aP.w);vW=ry(p,aP.w)+aP.xyz;vC=aC;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
@@ -31,9 +32,9 @@ export function makeRuines(W, city, fx, X) { // X : { solides, son(k, d), secous
     for (let k = 0; k < 16; k++) put(b.x + (R() * 2 - 1) * w * .85, H * (.5 + R() * .7), b.z + (R() * 2 - 1) * d * .85, .20, .20, 3 + R() * 6, R() * 6.28, (R() - .5) * 1.5, .95);
     for (let k = 0; k < 14; k++) { const q = R() * 4 | 0, u = (R() * 2 - 1), f = 1 + R() * 2.6, s = .25 + R() * .7; put(b.x + (q < 2 ? u * w : NX[q] * (w + f)), .1, b.z + (q < 2 ? NZ[q] * (d + f) : u * d), s, s * .7, s, R() * 6, R(), R() * .7); }
   }
-  function refaire() { nG = 0; let n = 0; for (const [i, o] of etat) { const b = B[i]; if (o.r >= 0) { if (!chutes.has(i) || chutes.get(i).t > DUREE * .45) tas(b, o); } else for (const [x, y, z, q, p] of o.im) { if (n >= MAXI) break; iP.set([x, y, z, [Math.PI, 0, -Math.PI / 2, Math.PI / 2][q]], n * 4); const k = x * 7.31 + y * 3.7 + z, key = `${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`; o.ne ||= new Map(); if (!o.ne.has(key)) o.ne.set(key, o.neuf ? -1e3 : W.temps()); iS.set([.7 + 1.9 * Math.sqrt(Math.min(1.2, p)), k - Math.floor(k), o.ne.get(key)], n++ * 3); } o.neuf = false; }
+  function refaire() { nG = 0; let n = 0; for (const [i, o] of etat) { const b = B[i]; if (o.r >= 0) { if (!chutes.has(i) || chutes.get(i).t > DUREE * .45) tas(b, o); } else for (const [x, y, z, q, p] of o.im) { if (n >= MAXI) break; const re = recul(b, q, y); iP.set([x - NX[q] * re, y, z - NZ[q] * re, [Math.PI, 0, -Math.PI / 2, Math.PI / 2][q]], n * 4); const k = x * 7.31 + y * 3.7 + z, key = `${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`; o.ne ||= new Map(); if (!o.ne.has(key)) o.ne.set(key, o.neuf ? -1e3 : W.temps()); iS.set([.7 + 1.9 * Math.sqrt(Math.min(1.2, p)), k - Math.floor(k), o.ne.get(key)], n++ * 3); } o.neuf = false; }
     g.instanceCount = nG; grav.visible = nG > 0; for (const k of ['aP', 'aS', 'aC']) g.attributes[k].needsUpdate = true; gi.instanceCount = n; imp.visible = n > 0; for (const k of ['aP', 'aS']) gi.attributes[k].needsUpdate = true; }
-  const teinte = (i, d, f, s) => { for (const q of bat.par[i]) aD.array.set([d, f, s, orig[i].h], q * 4); aD.needsUpdate = true; };
+  const teinte = (i, d, f, s) => { for (const m of [bat, ...bat.suite]) { for (const q of m.par[i]) m.dm.array.set([d, f, s, orig[i].h], q * 4); m.dm.needsUpdate = true; } };
   function ruiner(b) { b.type = RUINE; b.sub = undefined; X.solides(b.id, b.h); W.effacer(b, orig[b.id].h, true); }
   const R_ = { etat,
     // liste complète des immeubles touchés : ce qui n'y est plus est remis à neuf (nouvelle partie, chantier fini)
@@ -49,7 +50,7 @@ export function makeRuines(W, city, fx, X) { // X : { solides, son(k, d), secous
         if (c.t / .55 | 0) if ((c.t / .55 | 0) !== (t0 / .55 | 0)) { X.son(.5 + .5 * Math.random(), d * .6); if (k < .9) { const [x, z] = coin(); fx.boom(x, Math.max(1, (h - s) * Math.random()), z, 4.5); } } if (d < 260) X.secousse((1 - d / 260) * (k < 1 ? .75 : 0)); if (t0 <= DUREE * .45 && c.t > DUREE * .45) refaire(); if (k >= 1) { chutes.delete(i); refaire(); } }
       for (const [i, o] of etat) { if (!(o.f > .02) || chutes.has(i)) continue; const b = B[i], d = Math.hypot(b.x - cam.x, b.z - cam.z); if (d > 460) continue; const q = Math.random, H = o.r >= 0 ? b.h : orig[i].h; o.e = (o.e || 0) + dt * (o.fo ? 1.7 + o.f * 1.6 : o.f) * (d < 160 ? 1 : .55) * (o.r >= 0 ? 7 : 13);
         while (o.e > 1) { o.e--; if (o.fo && o.r < 0) { // feu ordinaire : il sort de sa fenêtre, puis gagne les voisines
-            const F = o.fo, w = .8 + o.f * 5, hz = F[3] < 2, u = (q() - .5) * w, x = F[0] + (hz ? u : NX[F[3]] * .35), z = F[2] + (hz ? NZ[F[3]] * .35 : u), y = Math.min(orig[i].h, F[1] + (q() - .3) * (.8 + o.f * 4)); if (q() < .62) fx.flamme(x, y, z, (.6 + q() * .9) * (.75 + o.f * 1.3)); else fx.colonne(x + NX[F[3]] * .6, y + .8, z + NZ[F[3]] * .6, (1.2 + q() * 2) * (.6 + o.f)); continue; } const m = o.r < 0 && o.im.length && q() < .7 ? o.im[q() * o.im.length | 0] : null, s = q() * 4 | 0, u = (q() * 2 - 1) * .9, x = m ? m[0] : b.x + (o.r >= 0 ? u * b.w / 2 : s < 2 ? u * b.w / 2 : NX[s] * b.w / 2), z = m ? m[2] : b.z + (o.r >= 0 ? (q() * 2 - 1) * b.d * .45 : s < 2 ? NZ[s] * b.d / 2 : u * b.d / 2), y = m ? m[1] : o.r >= 0 ? .6 + q() * H * .7 : 3 + q() * Math.min(H, 60) * .9, n = m ? m[3] : s;
+            const F = o.fo, w = .8 + o.f * 5, hz = F[3] < 2, u = (q() - .5) * w, re = .35 - recul(b, F[3], F[1]), x = F[0] + (hz ? u : NX[F[3]] * re), z = F[2] + (hz ? NZ[F[3]] * re : u), y = Math.min(orig[i].h, F[1] + (q() - .3) * (.8 + o.f * 4)); if (q() < .62) fx.flamme(x, y, z, (.6 + q() * .9) * (.75 + o.f * 1.3)); else fx.colonne(x + NX[F[3]] * .6, y + .8, z + NZ[F[3]] * .6, (1.2 + q() * 2) * (.6 + o.f)); continue; } const m = o.r < 0 && o.im.length && q() < .7 ? o.im[q() * o.im.length | 0] : null, s = q() * 4 | 0, u = (q() * 2 - 1) * .9, x = m ? m[0] : b.x + (o.r >= 0 ? u * b.w / 2 : s < 2 ? u * b.w / 2 : NX[s] * b.w / 2), z = m ? m[2] : b.z + (o.r >= 0 ? (q() * 2 - 1) * b.d * .45 : s < 2 ? NZ[s] * b.d / 2 : u * b.d / 2), y = m ? m[1] : o.r >= 0 ? .6 + q() * H * .7 : 3 + q() * Math.min(H, 60) * .9, n = m ? m[3] : s;
           if (q() < .52) fx.flamme(x + NX[n] * .5, y, z + NZ[n] * .5, (1.1 + q() * 1.9) * (.6 + o.f * .7)); else fx.colonne(o.r >= 0 || q() < .5 ? b.x + (q() - .5) * b.w * .8 : x + NX[n], o.r >= 0 ? H : q() < .5 ? H : y + 1, o.r >= 0 || q() < .5 ? b.z + (q() - .5) * b.d * .8 : z + NZ[n], 2.6 + q() * 3.6 * (.5 + o.f)); } }
     } };
   return R_;

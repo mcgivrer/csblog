@@ -15,15 +15,15 @@ const MAT = { peinture: 0, vitrage: 1, visiere: 1, phare: 2, feu: 3, neon: 4, ec
 const _p = new THREE.Vector3(), ROT = new THREE.Matrix4().makeRotationY(Math.PI / 2);
 export function convert(group) { // renvoie { solid, glass } ; avant du véhicule vers +z
   group.updateMatrixWorld(true); const places = [], occupants = new Set(); group.traverse(o => { if (!o.name.startsWith('equipage_') || occupants.has(o)) return; o.traverse(q => occupants.add(q)); _p.setFromMatrixPosition(o.matrixWorld).applyMatrix4(ROT); const u = o.userData.siege || { lean: .02, mains: places.length ? null : [.48, .28, .22], pieds: -.62, taille: 1 }; places.push({ x: _p.x, y: _p.y, z: _p.z, guidon: !!u.moto, siege: { ...u, bord: 1, ext: Math.max(0, Math.min(1, (Math.abs(u.pieds) - .5) / .3)), cle: [u.lean, ...(u.mains || []), u.taille, u.moto ? 1 : 0].join(',') } }); }); // les places ; les corps eux-mêmes viennent de gens.js
-  const out = { solid: [[], [], []], glass: [[], [], []] };
+  const out = { solid: [[], [], []], glass: [[], [], []] }, lots = [];
   group.traverse(o => {
     if (!o.isMesh || occupants.has(o)) return; const m = o.material, id = MAT[m.name] ?? 8, tr = id === 1 && m.transparent, [P, K, C] = tr ? out.glass : out.solid, g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes.position, M = ROT.clone().multiply(o.matrixWorld), flip = M.determinant() < 0;
-    let crew = 0; for (let q = o; q; q = q.parent) if (q.name.startsWith('equipage')) crew = 20; // le conducteur, absent des voitures garées
+    lots.push({ m: m.name, c: m.color, v: tr, d: P.length / 3, n: a.count }); let crew = 0; for (let q = o; q; q = q.parent) if (q.name.startsWith('equipage')) crew = 20; // le conducteur, absent des voitures garées
     let w = o, cy = 0, cz = 0; while (w && w.name !== 'roue') w = w.parent; if (w) { _p.setFromMatrixPosition(w.matrixWorld).applyMatrix4(ROT); cy = _p.y; cz = _p.z; } if (/^(porte|cadre_porte|contour_porte)$/.test(o.name)) cy = -5; // vantaux du bus : ils coulissent vers l'arrière
     const c = m.color || new THREE.Color('#888'), ro = id === 16 && o.userData.r; for (let i = 0; i < a.count; i++) { const j = flip ? i - i % 3 + (2 - i % 3) : i; _p.fromBufferAttribute(a, j).applyMatrix4(M); P.push(_p.x, _p.y, _p.z); K.push(id + crew, cy, cz); if (ro) C.push(a.getX(j) / ro * .5 + .5, a.getZ(j) / ro * .5 + .5, 0); else C.push(c.r, c.g, c.b); }
   });
   const geo = ([P, K, C]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('aC', new THREE.BufferAttribute(new Uint8Array(C.map(v => Math.min(255, v * 255))), 3, true)); g.computeVertexNormals(); return g; };
-  return { places, solid: geo(out.solid), glass: out.glass[0].length ? geo(out.glass) : null };
+  return { places, lots, solid: geo(out.solid), glass: out.glass[0].length ? geo(out.glass) : null }; // lots : les pièces du modèle, dans l'ordre des sommets
 }
 
 // Lettres au trait, sur une grille de 4 par 6 : les flancs des véhicules de secours

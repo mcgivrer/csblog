@@ -22,7 +22,7 @@ export const CMD = {
   rien: { nom: 'Un instant' },
 };
 export const LISTE = ['pied', 'salle', 'quai', 'route', 'lourd', 'moto', 'navette', 'arme', 'canon', 'tram', 'rame', 'bus', 'taxi', 'toit'], ORDRE = ['stick', 'rt', 'lt', 'ok', 'no', 'veh', 'top', 'lb', 'rb'];
-export const TOUJOURS = { view: ['Plan et GPS', 'KeyM', 'M'], menu: ['Menu : sac, aide, factions, ville, ciel, taxi, réglages', 'menu', 'I, H, L, C, V, T, O'] };
+export const TOUJOURS = { view: ['Plan et GPS', 'KeyM', 'M'], photo: ['Mode photo', 'F8', 'F8'], menu: ['Menu : sac, aide, factions, ville, ciel, taxi, réglages', 'menu', 'I, H, L, C, V, T, O'] };
 export function situation(me, ride) {
   if (me.mode === 'drive') return ride.s.fly ? ride.s.gun ? 'canon' : 'navette' : ride.s.gun ? 'arme' : ride.kind === 3 ? 'moto' : ride.kind === 1 || ride.kind === 4 ? 'lourd' : 'route';
   if (me.mode === 'train') return me.bus ? 'bus' : me.man !== undefined ? 'rame' : 'tram'; if (me.mode === 'taxi') return 'taxi'; if (me.mode === 'sleep') return 'lit'; if (me.mode !== 'walk') return 'rien'; return me.toit !== undefined ? 'toit' : me.plat ? 'quai' : me.in ? 'salle' : 'pied';

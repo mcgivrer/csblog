@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mat, mesh, inst, ROT } from './world.js';
 import { P } from './sim.js';
+import { N, OX, OZ } from './ville.js';
 import { PARCS, RUES, pelouses, genre, usage, dansParc } from './quartiers.js';
 
 // parties : 0 corps, 1 et 2 pattes, 3 queue, 4 tête, 5 cou, 6 lueur, 7 tentacule, 8 aile gauche, 9 aile droite, 10 clair, 11 sombre (12 et 13 : tête claire, tête sombre)
@@ -47,8 +48,8 @@ export function makeAnimaux(city, libre) { // libre(x, z, m) : vrai si rien ne g
   // --- Les animaux d'un lieu : zone ronde ou rectangulaire, comportement simple
   const L = []; let gr = 1; const peuple = (k, n, z, x = {}) => { for (let i = 0; i < n; i++) { const s = gr++, a = h1(s) * 6.28, r = Math.sqrt(h1(s + .5)), q = { k, z, x: z.x + Math.cos(a) * r * z.r, y: 0, zz: 0, h: a, ph: h1(s) * 9, s, t: h1(s + .2) * 5, mv: 0, act: 0, e: 0, but: null, ...x }; q.zz = z.z + Math.sin(a) * r * z.r; L.push(q); } };
   for (const p of PARCS) { const grand = p.w > 100; if (p.eau) { const z = { x: p.x, z: p.z, r: p.eau - 1.6, eau: 1 }; peuple(6, grand ? 9 : 4, z, { y: -.02 }); peuple(2, grand ? 8 : 4, { x: p.x, z: p.z, r: p.eau + 4, air: 1 }); } for (let i = 0; i < (grand ? 4 : 1); i++) { const a = i * 1.57 + .5; peuple(5, 9, { x: p.x + Math.cos(a) * p.w * .3, z: p.z + Math.sin(a) * p.d * .3, r: 4 }); } if (grand && p.d > 100) { peuple(3, 5, { x: p.x - p.w * .02, z: p.z + p.d * .36, r: 9 }); peuple(4, 4, { x: p.x + p.w * .02, z: p.z - p.d * .36, r: 9 }); } else if (p.d > 100) { peuple(4, 4, { x: p.x, z: p.z - p.d * .10, r: 8 }); peuple(3, 3, { x: p.x, z: p.z + p.d * .40, r: 7 }); } else peuple(2, 3, { x: p.x, z: p.z, r: p.w * .4, air: 1 }); }
-  peuple(5, 16, { x: 4.5 * P, z: 5.5 * P + 15, r: 7 }); peuple(5, 9, { x: 4.5 * P - 15, z: 5.5 * P - 6, r: 4 });
-  for (let z = 0; z < 10; z++) for (let x = 0; x < 10; x++) { const u = usage(x, z), c = { x: (x + .5) * P, z: (z + .5) * P }; if (u === 'friche') { peuple(1, 5, { ...c, r: 18 }); peuple(7, 7, { ...c, r: 16 }); peuple(5, 6, { ...c, r: 10 }); } if (u === 'pavillons') { peuple(1, 1, { ...c, r: 8 }); if ((x + z) % 2) peuple(0, 1, { ...c, r: 7 }); } if (u === 'ecole') peuple(5, 5, { x: c.x, z: c.z + 9, r: 6 }); }
+  peuple(5, 16, { x: OX, z: OZ + 15, r: 7 }); peuple(5, 9, { x: OX - 15, z: OZ - 6, r: 4 });
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const u = usage(x, z), c = { x: (x + .5) * P, z: (z + .5) * P }; if (u === 'friche') { peuple(1, 5, { ...c, r: 18 }); peuple(7, 7, { ...c, r: 16 }); peuple(5, 6, { ...c, r: 10 }); } if (u === 'pavillons') { peuple(1, 1, { ...c, r: 8 }); if ((x + z) % 2) peuple(0, 1, { ...c, r: 7 }); } if (u === 'ecole') peuple(5, 5, { x: c.x, z: c.z + 9, r: 6 }); }
   const dangers = []; let compagnie = new Set(), noms = null; const suite = new Map();
   const pose = (k, x, y, z, h, ph, mv, act, s, taille = 1) => { const D = M[k], i = D.n * 4; if (D.n >= MAX[k]) return; D.n++; const c = TON[k][h1(s * 1.7) * TON[k].length | 0]; D.a[i] = x; D.a[i + 1] = y; D.a[i + 2] = z; D.a[i + 3] = h; D.b[i] = ph; D.b[i + 1] = mv; D.b[i + 2] = act; D.b[i + 3] = taille * (.88 + .24 * h1(s * 3.3)); D.c[i] = c[0]; D.c[i + 1] = c[1]; D.c[i + 2] = c[2]; D.c[i + 3] = h1(s); };
   const especeDe = c => { const r = h1(c * .37); return r < .52 ? 0 : r < .62 ? 1 : r < .76 ? 3 : r < .88 ? 4 : 2; };

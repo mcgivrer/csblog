@@ -1,7 +1,7 @@
 /* Basse-Lumière : page de présentation. La ville du jeu tourne derrière le texte. */
 html.vit{height:auto;background:#0b1220;scroll-behavior:smooth}
 body.vit{height:auto;overflow:auto;overflow-x:clip;touch-action:auto;user-select:text;-webkit-user-select:text;font-size:17px;line-height:1.55;background:none}
-body.vit>:not(#c):not(#recit):not(#fond):not(#voile):not(#noir):not(#barre):not(dialog){visibility:hidden!important;pointer-events:none!important}
+body.vit>:not(#c):not(#recit):not(#fond):not(#voile):not(#noir):not(#barre):not(#chville):not(#chplan):not(dialog){visibility:hidden!important;pointer-events:none!important}
 body.vit #c{opacity:0;transition:opacity 1.4s;pointer-events:none}body.vit.direct #c{opacity:1}
 #recit,#fond,#voile,#noir,#barre{display:none}body.vit #recit{display:block}body.vit :is(#fond,#voile,#noir){display:block;position:fixed;inset:0;pointer-events:none}body.vit #barre{display:flex}
 #fond img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s}#fond img.on{opacity:1}
@@ -54,3 +54,6 @@ dialog#loupe{border:0;background:rgba(11,18,32,.95);color:var(--ink);max-width:n
 @media(max-width:900px){#recit #accueil{min-height:0;padding-bottom:125svh}#accueil .pan{background:linear-gradient(rgba(11,18,32,0),rgba(11,18,32,.9) 64px,rgba(11,18,32,.9) calc(100% - 72px),rgba(11,18,32,0));box-shadow:none;--m:max(16px,5vw);width:auto;margin-inline:calc(-1*var(--m));padding:44px var(--m) 84px}}
 /* téléphone à l'horizontale : le texte d'accueil à gauche, le titre à droite, sans recouvrement */
 @media(max-height:500px) and (orientation:landscape){#voile{padding:26px max(24px,env(safe-area-inset-right)) 0 0;justify-items:end;align-items:center}#voile b{font-size:min(17vw,42vh);line-height:.86;white-space:normal}#voile b br{display:inline}#recit #accueil{min-height:190svh;padding-bottom:40svh}#accueil .pan{background:var(--f);box-shadow:0 0 0 18px var(--f);width:min(43%,400px);margin:0;padding:74px 0 0;position:relative;bottom:auto}#accueil h1{font-size:clamp(20px,6.4vh,26px)}#accueil p{font-size:15px;margin-block:8px}}
+/* choix de la langue : dans la barre sur grand écran, en tête du premier panneau sur petit écran */
+.langs{display:flex;flex-wrap:wrap;gap:6px}#accueil .langs{display:none}@media(max-width:900px){#barre .langs{display:none}#accueil .langs{display:flex;margin:0 0 14px}#accueil .langs button{flex:1 1 auto;padding:6px 8px}}
+@media(max-width:360px){#barre{gap:5px;padding-inline:12px}#barre strong{font-size:12px}#barre button{font-size:11px;padding:6px}#accueil .langs{gap:5px}#accueil .langs button{font-size:12px;padding:6px 3px}}
