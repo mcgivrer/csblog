@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="dark">
 <style>html,body{margin:0;background:#0b1220}[hidden]{display:none!important}</style>
 <title>Infinity Network City</title>
+<meta name="inc-version" content="1.5.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600&display=swap">
@@ -360,6 +361,21 @@ body[data-prod] .hud,body[data-prod] .controls,body[data-prod] .corners,body[dat
 #img-reset:disabled{opacity:.45;cursor:default}
 #img-reset:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 body[data-no-img] #b-img,body[data-no-img] #img{display:none!important}
+/* écran de chargement et de précompilation (lot PRECP1) */
+#loading{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--bg);color:#e6edf7;font-family:'JetBrains Mono',monospace;transition:opacity .4s}
+#loading[hidden]{display:none}
+#loading.done{opacity:0;pointer-events:none}
+#loading .bx{display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px;text-align:center}
+#loading .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#f5b942}
+#loading .pb{position:relative;width:min(340px,72vw);height:3px;background:rgba(230,237,247,.18);overflow:hidden}
+#loading .pb i{position:absolute;inset:0;background:#f5b942;transform:scaleX(0);transform-origin:left;transition:transform .35s ease-out}
+#loading .pl{display:flex;justify-content:space-between;gap:16px;width:min(340px,72vw);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+#loading .pl b{color:#f5b942}
+#loading button{margin-top:6px;font:inherit;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:inherit;background:none;border:1px solid rgba(230,237,247,.3);padding:6px 14px;cursor:pointer}
+#loading button[hidden]{display:none}
+#loading button:hover,#loading button:focus-visible{border-color:#f5b942;color:#f5b942;outline:none}
+#loading .ver{position:fixed;right:24px;bottom:24px;font-size:11px;letter-spacing:.1em;opacity:.6}
+@media (prefers-reduced-motion:reduce){#loading,#loading .pb i{transition:none}}
 @media (prefers-reduced-motion:reduce){
   .cursor,.live .dot{animation:none}
 }
@@ -569,6 +585,7 @@ body[data-no-img] #b-img,body[data-no-img] #img{display:none!important}
   </div>
 </section>
 <p class="err" id="err" hidden></p>
+<div id="loading" data-ver="inc-version" role="status" aria-live="polite"><div class="bx"><span class="k" id="ld-title">Infinity Network City</span><div class="pb" id="ld-pb" role="progressbar" aria-label="Préparation de la ville" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="ld-bar"></i></div><div class="pl"><span id="ld-step">Préparation</span><b id="ld-pct">0 %</b></div><button type="button" id="ld-skip" hidden>Passer</button><span class="ver" id="ld-ver"></span></div></div>
 
 <script>
   window.__cityFail = function (msg) {
@@ -581,8 +598,8 @@ body[data-no-img] #b-img,body[data-no-img] #img{display:none!important}
 </script>
 <script>
 /* three.js r186 (0.186.1), sous-ensemble pour Infinity Network City — généré par tools/three-vendor.mjs
-   symboles : ACESFilmicToneMapping,AdditiveBlending,BackSide,Box3,BoxGeometry,BufferAttribute,BufferGeometry,CanvasTexture,CircleGeometry,Color,ColorManagement,ConeGeometry,CustomBlending,CylinderGeometry,DataArrayTexture,DataTexture,DataUtils,DepthTexture,DoubleSide,DynamicDrawUsage,Euler,Float32BufferAttribute,FloatType,FrontSide,Frustum,FullScreenQuad,GLSL3,Group,HalfFloatType,IcosahedronGeometry,InstancedBufferAttribute,InstancedBufferGeometry,InstancedMesh,LineSegments,LinearFilter,LinearMipmapLinearFilter,LinearSRGBColorSpace,Material,MathUtils,Matrix4,MaxEquation,Mesh,NearestFilter,NearestMipmapNearestFilter,NoColorSpace,NormalBlending,OneFactor,OneMinusSrcAlphaFactor,OrthographicCamera,PerspectiveCamera,PlaneGeometry,Points,Quaternion,REVISION,RGBAFormat,RGBAIntegerFormat,RedFormat,RepeatWrapping,RingGeometry,SRGBColorSpace,Scene,ShaderChunk,ShaderMaterial,Sphere,SphereGeometry,SrcAlphaFactor,Texture,TorusGeometry,Uint16BufferAttribute,Uint32BufferAttribute,UnsignedByteType,UnsignedShortType,Vector2,Vector3,Vector4,WebGLRenderTarget,WebGLRenderer,mergeGeometries */
-var THREE=(()=>{var ja=Object.defineProperty;var wh=Object.getOwnPropertyDescriptor;var Ch=Object.getOwnPropertyNames;var Rh=Object.prototype.hasOwnProperty;var Ih=(i,t)=>{for(var e in t)ja(i,e,{get:t[e],enumerable:!0})},Ph=(i,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of Ch(t))!Rh.call(i,s)&&s!==e&&ja(i,s,{get:()=>t[s],enumerable:!(n=wh(t,s))||n.enumerable});return i};var Lh=i=>Ph(ja({},"__esModule",{value:!0}),i);var Ig={};Ih(Ig,{ACESFilmicToneMapping:()=>Is,AdditiveBlending:()=>ws,BackSide:()=>Ae,Box3:()=>Je,BoxGeometry:()=>Gn,BufferAttribute:()=>be,BufferGeometry:()=>le,CanvasTexture:()=>ms,CircleGeometry:()=>_s,Color:()=>kt,ColorManagement:()=>Ot,ConeGeometry:()=>xs,CustomBlending:()=>jr,CylinderGeometry:()=>Bi,DataArrayTexture:()=>ii,DataTexture:()=>ai,DataUtils:()=>cs,DepthTexture:()=>gn,DoubleSide:()=>Ke,DynamicDrawUsage:()=>Yo,Euler:()=>mn,Float32BufferAttribute:()=>Bt,FloatType:()=>Ve,FrontSide:()=>_n,Frustum:()=>oi,FullScreenQuad:()=>$a,GLSL3:()=>zs,Group:()=>Cn,HalfFloatType:()=>Xe,IcosahedronGeometry:()=>vs,InstancedBufferAttribute:()=>Vn,InstancedBufferGeometry:()=>As,InstancedMesh:()=>us,LineSegments:()=>ds,LinearFilter:()=>_e,LinearMipmapLinearFilter:()=>vn,LinearSRGBColorSpace:()=>ni,Material:()=>rn,MathUtils:()=>$o,Matrix4:()=>jt,MaxEquation:()=>ta,Mesh:()=>Me,NearestFilter:()=>me,NearestMipmapNearestFilter:()=>sa,NoColorSpace:()=>ln,NormalBlending:()=>Xn,OneFactor:()=>ea,OneMinusSrcAlphaFactor:()=>Rs,OrthographicCamera:()=>In,PerspectiveCamera:()=>Ie,PlaneGeometry:()=>li,Points:()=>fs,Quaternion:()=>Ze,REVISION:()=>Qr,RGBAFormat:()=>Ge,RGBAIntegerFormat:()=>ki,RedFormat:()=>Gi,RepeatWrapping:()=>Li,RingGeometry:()=>ys,SRGBColorSpace:()=>Ue,Scene:()=>ls,ShaderChunk:()=>Dt,ShaderMaterial:()=>Fe,Sphere:()=>$e,SphereGeometry:()=>Ss,SrcAlphaFactor:()=>Cs,Texture:()=>Te,TorusGeometry:()=>Ms,Uint16BufferAttribute:()=>si,Uint32BufferAttribute:()=>ri,UnsignedByteType:()=>Oe,UnsignedShortType:()=>Yn,Vector2:()=>Ut,Vector3:()=>U,Vector4:()=>oe,WebGLRenderTarget:()=>Pe,WebGLRenderer:()=>Ya,mergeGeometries:()=>vh});/**
+   symboles : ACESFilmicToneMapping,AdditiveBlending,BackSide,Box3,BoxGeometry,BufferAttribute,BufferGeometry,CanvasTexture,CircleGeometry,Color,ColorManagement,ConeGeometry,CustomBlending,CylinderGeometry,DataArrayTexture,DataTexture,DataUtils,DepthTexture,DoubleSide,DynamicDrawUsage,Euler,Float32BufferAttribute,FloatType,FrontSide,Frustum,FullScreenQuad,GLSL3,Group,HalfFloatType,IcosahedronGeometry,InstancedBufferAttribute,InstancedBufferGeometry,InstancedMesh,LineSegments,LinearFilter,LinearMipmapLinearFilter,LinearSRGBColorSpace,Material,MathUtils,Matrix3,Matrix4,MaxEquation,Mesh,NearestFilter,NearestMipmapNearestFilter,NoColorSpace,NormalBlending,OneFactor,OneMinusSrcAlphaFactor,OrthographicCamera,PerspectiveCamera,PlaneGeometry,Points,Quaternion,REVISION,RGBAFormat,RGBAIntegerFormat,RedFormat,RepeatWrapping,RingGeometry,SRGBColorSpace,Scene,ShaderChunk,ShaderMaterial,Sphere,SphereGeometry,SrcAlphaFactor,Texture,TorusGeometry,Uint16BufferAttribute,Uint32BufferAttribute,UnsignedByteType,UnsignedShortType,Vector2,Vector3,Vector4,WebGLRenderTarget,WebGLRenderer,mergeGeometries */
+var THREE=(()=>{var ja=Object.defineProperty;var wh=Object.getOwnPropertyDescriptor;var Ch=Object.getOwnPropertyNames;var Rh=Object.prototype.hasOwnProperty;var Ih=(i,t)=>{for(var e in t)ja(i,e,{get:t[e],enumerable:!0})},Ph=(i,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of Ch(t))!Rh.call(i,s)&&s!==e&&ja(i,s,{get:()=>t[s],enumerable:!(n=wh(t,s))||n.enumerable});return i};var Lh=i=>Ph(ja({},"__esModule",{value:!0}),i);var Ig={};Ih(Ig,{ACESFilmicToneMapping:()=>Is,AdditiveBlending:()=>ws,BackSide:()=>Ae,Box3:()=>Je,BoxGeometry:()=>Gn,BufferAttribute:()=>be,BufferGeometry:()=>le,CanvasTexture:()=>ms,CircleGeometry:()=>_s,Color:()=>kt,ColorManagement:()=>Ot,ConeGeometry:()=>xs,CustomBlending:()=>jr,CylinderGeometry:()=>Bi,DataArrayTexture:()=>ii,DataTexture:()=>ai,DataUtils:()=>cs,DepthTexture:()=>gn,DoubleSide:()=>Ke,DynamicDrawUsage:()=>Yo,Euler:()=>mn,Float32BufferAttribute:()=>Bt,FloatType:()=>Ve,FrontSide:()=>_n,Frustum:()=>oi,FullScreenQuad:()=>$a,GLSL3:()=>zs,Group:()=>Cn,HalfFloatType:()=>Xe,IcosahedronGeometry:()=>vs,InstancedBufferAttribute:()=>Vn,InstancedBufferGeometry:()=>As,InstancedMesh:()=>us,LineSegments:()=>ds,LinearFilter:()=>_e,LinearMipmapLinearFilter:()=>vn,LinearSRGBColorSpace:()=>ni,Material:()=>rn,MathUtils:()=>$o,Matrix3:()=>It,Matrix4:()=>jt,MaxEquation:()=>ta,Mesh:()=>Me,NearestFilter:()=>me,NearestMipmapNearestFilter:()=>sa,NoColorSpace:()=>ln,NormalBlending:()=>Xn,OneFactor:()=>ea,OneMinusSrcAlphaFactor:()=>Rs,OrthographicCamera:()=>In,PerspectiveCamera:()=>Ie,PlaneGeometry:()=>li,Points:()=>fs,Quaternion:()=>Ze,REVISION:()=>Qr,RGBAFormat:()=>Ge,RGBAIntegerFormat:()=>ki,RedFormat:()=>Gi,RepeatWrapping:()=>Li,RingGeometry:()=>ys,SRGBColorSpace:()=>Ue,Scene:()=>ls,ShaderChunk:()=>Dt,ShaderMaterial:()=>Fe,Sphere:()=>$e,SphereGeometry:()=>Ss,SrcAlphaFactor:()=>Cs,Texture:()=>Te,TorusGeometry:()=>Ms,Uint16BufferAttribute:()=>si,Uint32BufferAttribute:()=>ri,UnsignedByteType:()=>Oe,UnsignedShortType:()=>Yn,Vector2:()=>Ut,Vector3:()=>U,Vector4:()=>oe,WebGLRenderTarget:()=>Pe,WebGLRenderer:()=>Ya,mergeGeometries:()=>vh});/**
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
@@ -5652,6 +5669,210 @@ PHO.create = function(renderer, opts){
   PH.dispose = function(){ Object.values(T).forEach(t => t.dispose()); Object.values(TA).forEach(t => t.dispose()); Object.values(M).forEach(m => m.dispose()); quad.geometry.dispose(); };
   return PH;
 };
+})();
+</script>
+<script>
+/* @provides __PRECOMP */
+/* =========================================================================
+   PRÉCOMPILATION COMMUNE (lot PRECP1, P.1) — partie générique de `sources/src/JS/game/20u-precompilation.js`, sans DOM.
+   Le pilote (ANGLE/D3D12) ne finit un programme qu'à son premier TRACÉ, et three oublie un programme dès qu'aucun matériau
+   ne s'en sert : chaque matériau est donc tracé une fois, seul, sur un calque d'amorçage, dans chaque cible où le produit le
+   rend ; ce qui est construit pour l'amorçage est libéré sans libérer ses matériaux (`keep`) ; les objets déjà en scène
+   reçoivent un témoin (Object.create du matériau) jamais libéré. Le jeu garde sa copie (migration : lot ultérieur, Q1).
+   Interface :
+     __PRECOMP.mode(qs, gpu, webdriver) → 'full' | 'off'        (pure : ?precomp=0|1, rendu logiciel → off)
+     __PRECOMP.drawList(root, skip)      → un objet par matériau et par nature (pure)
+     __PRECOMP.weighted(stages, i, f)    → fraction 0..1 pondérée par les poids (pure)
+     __PRECOMP.create(renderer, { layer, batch, sliceMs }) → P
+       P.cam                          caméra d'amorçage (calque `layer`)
+       P.drawList(root, skip)         comme __PRECOMP.drawList
+       P.envLights(scene)             rend visibles les lumières d'environnement de la scène pour l'amorçage
+       P.job(scene, targets, { display, scenes })   travail : scène, cibles (fonction), façon de tracer
+       P.prime(list, job, { witness, onFrac })      Promise : compile en parallèle puis trace par lots
+       P.keep(fn)                     exécute fn avec Material.dispose suspendu
+       P.run(stages, onProgress)      Promise<rapport> : stages = [{ key, w, run(on) }], on(f) avec f dans 0..1
+       P.linkCount()                  nombre de programmes liés (renderer.info.programs) ; P.links = appels à linkProgram
+       P.abort()                      arrête l'amorçage au prochain lot (bouton « Passer ») ; P.aborted
+       P.state                        rapport (stages, draws, retained, kept, errors, ms, programs)
+   ========================================================================= */
+(function(){
+'use strict';
+const DEF_LAYER = 30, DEF_BATCH = 10, DEF_SLICE = 34;
+
+/* ---------- pures ---------- */
+function isSoft(gpu){ return !!gpu && (gpu.byName === 'software' || gpu.tier === 'software' || gpu.hw === false); }
+function mode(qs, gpu, webdriver){
+  if(qs === '0') return 'off';
+  if(qs === '1') return 'full';
+  return isSoft(gpu) ? 'off' : 'full';   /* webdriver : sans effet seul, le rendu logiciel suffit (suites SwiftShader inchangées) */
+}
+function weighted(stages, i, f){
+  let tot = 0, acc = 0;
+  stages.forEach((s, k) => { tot += s.w; if(k < i) acc += s.w; });
+  if(!tot) return 1;
+  const cur = i < stages.length ? stages[i].w * Math.max(0, Math.min(1, f || 0)) : 0;
+  return Math.max(0, Math.min(1, (acc + cur) / tot));
+}
+function drawList(root, skip){
+  const out = [], seen = new Set();
+  root.traverse(o => {
+    if(!o.material || !(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !(o.layers.mask & 1)) return;
+    if(skip && skip(o)) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    const k = ms.map(m => m.uuid).join(',') + (o.isInstancedMesh ? 'I' + (o.instanceColor ? 'c' : '') : o.isSkinnedMesh ? 'S' : o.isPoints ? 'P' : o.isLine ? 'L' : o.isSprite ? 'p' : 'M');
+    if(!seen.has(k)){ seen.add(k); out.push(o); }
+  });
+  return out;
+}
+
+/* ---------- instance ---------- */
+function create(renderer, opts){
+  opts = opts || {};
+  const LAYER = opts.layer == null ? DEF_LAYER : opts.layer, BATCH = opts.batch || DEF_BATCH, SLICE_MS = opts.sliceMs || DEF_SLICE;
+  const S = { state: 'idle', stage: '', f: 0, ms: 0, draws: 0, retained: 0, kept: 0, mismatch: 0, programs: 0, stages: [], errors: [], priming: false };
+  const now = () => performance.now();
+  const cam = new THREE.PerspectiveCamera(50, 1, .1, 1e13); cam.layers.set(LAYER);
+  const P = { state: S, cam, links: 0, drawList, aborted: false, abort(){ P.aborted = true; } };
+
+  /* compteur d'appels à linkProgram (test C : 0 appel après l'écran de chargement) */
+  try {
+    const gl = renderer.getContext(), lp = gl.linkProgram;
+    if(lp && !gl.__precompCount){ gl.__precompCount = true; gl.linkProgram = function(){ P.links++; return lp.apply(this, arguments); }; }
+  } catch(e){}
+  P.linkCount = () => renderer.info.programs ? renderer.info.programs.length : 0;
+
+  P.envLights = sc => { sc.children.forEach(o => { if(o.isLight) o.layers.enable(LAYER); }); };
+
+  /* scène d'amorçage d'une scène du produit : copies des lumières d'environnement (même clé de programme), même brouillard */
+  const PS = new Map();
+  function primeScene(sc, extra){
+    let ps = PS.get(sc);
+    if(!ps){
+      ps = new THREE.Scene(); ps.fog = sc.fog; ps.environment = sc.environment || null;
+      sc.children.forEach(o => { if(!o.isLight || !o.visible || (extra && extra.skipLight && extra.skipLight(o))) return;
+        const c = o.clone(); c.layers.set(LAYER); ps.add(c); if(c.target){ c.target.position.copy(o.target.position); ps.add(c.target); } });
+      PS.set(sc, ps);
+    }
+    return ps;
+  }
+  function proxyOf(o){
+    const p = Object.create(o);
+    p.children = []; p.parent = null; p.visible = true; p.frustumCulled = false;
+    p.layers = new o.layers.constructor(); p.layers.set(LAYER);
+    p.matrix = o.matrix.clone(); p.matrixWorld = o.matrixWorld.clone(); p.matrixAutoUpdate = false; p.matrixWorldAutoUpdate = false;
+    /* propriétés non inscriptibles chez l'original (defineProperties) : défauts propres au double */
+    Object.defineProperty(p, 'modelViewMatrix', { value: new THREE.Matrix4(), writable: true, configurable: true });
+    Object.defineProperty(p, 'normalMatrix', { value: new THREE.Matrix3(), writable: true, configurable: true });
+    if(o.isInstancedMesh && o.count === 0 && o.instanceMatrix && o.instanceMatrix.count > 0) p.count = 1;
+    return p;
+  }
+  /* job(scene, targets, { display }) : targets() rend les cibles où le produit trace la scène ; display : fond composé par
+     opts.display(renderer, scene, cam) (renderDisplay), sans doublures */
+  P.job = function(sc, targets, o){
+    o = o || {};
+    if(o.display) return { scene: sc, target: () => targets()[0], targets,
+      draw(){ for(const t of targets()){ renderer.setRenderTarget(t); o.display(renderer, sc, cam); } } };
+    return { scene: sc, target: () => targets()[0], targets, ps: () => primeScene(sc, o),
+      draw(batch){ const ps = primeScene(sc, o), px = batch.map(proxyOf); px.forEach(p => ps.children.push(p));
+        try { for(const t of targets()){ renderer.setRenderTarget(t); renderer.render(ps, cam); } }
+        finally { ps.children.length -= px.length; } } };
+  };
+
+  function drawBatch(batch, job){
+    try { job.draw(batch); S.draws += batch.length; }
+    catch(e){ S.errors.push(String(e && e.message || e).slice(0, 160)); }
+  }
+
+  /* témoin : héritier (Object.create) d'objet et de matériau, compilé dans la scène d'amorçage, jamais libéré */
+  const HELD = new Set(), WITNESSES = [];
+  function witness(o, job){
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    const progs = ms.map(m => { const p = renderer.properties.get(m); return p && p.currentProgram; });
+    if(progs.every(p => !p || HELD.has(p))) return;
+    const heir = m => { const w = Object.create(m); w._listeners = undefined; return w; };
+    const wo = Object.create(o); wo.children = [];
+    wo.material = Array.isArray(o.material) ? ms.map(heir) : heir(o.material);
+    const prev = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(job.target()); renderer.compile(wo, cam, job.ps ? job.ps() : job.scene);
+      const wm = Array.isArray(wo.material) ? wo.material : [wo.material];
+      wm.forEach((w, i) => { const p = renderer.properties.get(w).currentProgram; if(progs[i] && p !== progs[i]) S.mismatch++; if(p) HELD.add(p); });
+      WITNESSES.push(wo.material); S.retained++;
+    } catch(e){ S.errors.push('témoin : ' + String(e && e.message || e).slice(0, 120)); }
+    finally { renderer.setRenderTarget(prev); }
+  }
+
+  /* libère ce que fn libère, sans libérer les matériaux (leurs programmes restent connus de three) */
+  P.keep = function(fn){
+    const MP = THREE.Material.prototype, d = MP.dispose;
+    MP.dispose = function(){ S.kept++; };
+    try { fn(); } catch(e){ S.errors.push('libération : ' + String(e && e.message || e).slice(0, 120)); }
+    finally { MP.dispose = d; }
+  };
+
+  let syncRT = null;
+  P.gpuSync = function(){
+    try {
+      if(!syncRT) syncRT = new THREE.WebGLRenderTarget(1, 1);
+      const gl = renderer.getContext(), prev = renderer.getRenderTarget();
+      renderer.setRenderTarget(syncRT); renderer.clear(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      renderer.setRenderTarget(prev);
+    } catch(e){}
+  };
+  const pause = () => new Promise(r => setTimeout(r, 0));
+
+  async function compileFirst(list, job){
+    if(!renderer.compileAsync || !list.length || job.display) return;
+    const holder = new THREE.Group();
+    list.forEach(o => { const p = Object.create(o); p.children = []; p.parent = null; holder.children.push(p); });
+    for(const t of job.targets()){
+      const prev = renderer.getRenderTarget(); let p = null;
+      try { renderer.setRenderTarget(t); p = renderer.compileAsync(holder, cam, job.ps ? job.ps() : job.scene); }
+      catch(e){ S.errors.push('compileAsync : ' + String(e && e.message || e).slice(0, 100)); }
+      finally { renderer.setRenderTarget(prev); }
+      if(p && !P.aborted) await Promise.race([p.catch(() => {}), new Promise(r => setTimeout(r, 20000))]);
+    }
+  }
+
+  P.prime = async function(list, job, o){
+    o = o || {};
+    S.priming = true;
+    await compileFirst(list, job);
+    let t0 = now(), k = 0;
+    for(let i = 0; i < list.length && !P.aborted;){
+      const batch = list.slice(i, i + BATCH); i += batch.length;
+      drawBatch(batch, job);
+      if(o.witness) batch.forEach(x => witness(x, job));
+      if(o.onFrac) o.onFrac(i / list.length);
+      /* main rendue au navigateur au bout de SLICE_MS, et tous les 4 lots (horloge figée des tests) */
+      if(now() - t0 > SLICE_MS || ++k % 4 === 0){ P.gpuSync(); await pause(); t0 = now(); }
+    }
+    P.gpuSync();
+    S.priming = false;
+  };
+
+  /* toutes les étapes, une à une ; onProgress(fraction pondérée, clé, étape) */
+  P.run = async function(stages, onProgress){
+    const t0 = now(), report = onProgress || (() => {});
+    S.state = 'boot';
+    for(let i = 0; i < stages.length && !P.aborted; i++){
+      const st = stages[i], ts = now(), p0 = P.linkCount();
+      S.stage = st.key;
+      const on = f => { S.f = weighted(stages, i, f); report(S.f, st.key, i); };
+      on(0); await pause();
+      try { await st.run(on); } catch(e){ S.errors.push(st.key + ' : ' + (e && e.message)); }
+      S.stages.push({ key: st.key, ms: Math.round(now() - ts), programs: P.linkCount() - p0 });
+      on(1); await pause();
+    }
+    S.priming = false;
+    try { renderer.setRenderTarget(null); } catch(e){}
+    S.ms = Math.round(now() - t0); S.programs = P.linkCount(); S.f = 1; S.state = 'ready';
+    return { aborted: P.aborted, ms: S.ms, programs: S.programs, stages: S.stages.slice(), draws: S.draws, retained: S.retained, kept: S.kept, errors: S.errors.slice() };
+  };
+  return P;
+}
+
+window.__PRECOMP = { mode, drawList, weighted, create };
 })();
 </script>
 <script type="module">
@@ -20927,7 +21148,49 @@ function hostFrame(dt, o = {}) {
 }
 // précompilation des programmes de la scène (et de la tranche lointaine) : rien ne se compile plus une fois l'image montrée
 let warmP = null, warmDone = false;
-function prepare(renderer, target) {
+// PRECP1 (facultatif, o.draw) : un tracé de scene et farScene dans chaque cible de o.targets (défaut : target), après compileAsync.
+// Le pilote (ANGLE/D3D12) ne finit un programme qu'à son premier tracé : tout est rendu visible et jamais rejeté (culling), les
+// instances, plages et géométries vides à 1, les grands ports rattachés ; un seul pixel (ciseau) ; tout est rétabli ensuite.
+// Puis les empreintes des deux cartes des traces, chacune dans sa cible.
+function warmDraw(renderer, targets) {
+  const undo = [], set = (o, k, v) => { const was = o[k]; o[k] = v; undo.push(() => { o[k] = was; }); };
+  const loose = PORTG.groups.filter(g => !g.parent); for (const g of loose) scene.add(g);
+  for (const sc of [scene, farScene]) sc.traverse(o => {
+    if (!o.visible) set(o, 'visible', true);
+    if (o.frustumCulled) set(o, 'frustumCulled', false);
+    if (o.isInstancedMesh && o.count === 0) set(o, 'count', 1);
+    const g = o.geometry; if (!g) return;
+    if (g.isInstancedBufferGeometry && g.instanceCount === 0) set(g, 'instanceCount', 1);
+    if (g.drawRange.count === 0) { g.drawRange.count = 3; undo.push(() => { g.drawRange.count = 0; }); }
+  });
+  const lay = camera.layers.mask, prev = renderer.getRenderTarget(), ac = renderer.autoClear;
+  camera.layers.enableAll(); camera.updateMatrixWorld();
+  farCam.copy(camera, false); farCam.near = FAR_CAM_NEAR; farCam.far = FAR_FAR; farCam.updateProjectionMatrix(); farCam.updateMatrixWorld(); farCam.layers.enableAll();
+  try {
+    for (const t of targets) {
+      const sc = t ? [t.scissor.clone(), t.scissorTest] : null;
+      if (t) { t.scissor.set(0, 0, 1, 1); t.scissorTest = true; }
+      renderer.setRenderTarget(t || null);
+      if (!t) { renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); }
+      renderer.autoClear = true;
+      try { renderer.render(farScene, farCam); renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera); }
+      finally { if (t) { t.scissor.copy(sc[0]); t.scissorTest = sc[1]; } else renderer.setScissorTest(false); }
+    }
+    // cartes des traces : leurs empreintes ne se tracent qu'avec une roue ou un pas dans la fenêtre (pluie, neige), parfois
+    // longtemps après l'écran ; une instance, un texel (ciseau), dans la cible de la carte
+    for (const L of [TL_COARSE, TL_FINE]) {
+      const n = L.geo.instanceCount, rt = L.rt[L.cur], sc = rt.scissor.clone(), st = rt.scissorTest;
+      L.geo.instanceCount = 1; rt.scissor.set(0, 0, 1, 1); rt.scissorTest = true;
+      try { tracePass(() => { renderer.setRenderTarget(rt); renderer.render(L.scene, traceCam); }); }
+      finally { L.geo.instanceCount = n; rt.scissor.copy(sc); rt.scissorTest = st; }
+    }
+  } finally {
+    renderer.autoClear = ac; camera.layers.mask = lay; renderer.setRenderTarget(prev);
+    for (let i = undo.length - 1; i >= 0; i--) undo[i]();
+    for (const g of loose) scene.remove(g);
+  }
+}
+function prepare(renderer, target, o) {
   if (!warmP) {
     // tout, y compris ce qui est caché pour l'instant (drones, précipitations, navettes) et ce qui se construit à la demande
     // (les grands ports du territoire) ; dans la cible de l'image de l'hôte
@@ -20938,7 +21201,12 @@ function prepare(renderer, target) {
     const prev = renderer.getRenderTarget(); if (target) renderer.setRenderTarget(target);
     const lay = camera.layers.mask; camera.layers.enableAll(); farCam.copy(camera, false); farCam.layers.enableAll();
     const go = (sc, cam) => renderer.compileAsync ? renderer.compileAsync(sc, cam) : Promise.resolve(renderer.compile(sc, cam));
-    warmP = Promise.all([go(scene, camera), go(farScene, farCam)]).then(() => { warmDone = true; }, () => { warmDone = true; });
+    const done = () => {
+      try { if (o?.draw) warmDraw(renderer, o.targets || [target || null]); }
+      catch (e) { console.warn('tracé d\'amorçage de la ville :', e); }
+      warmDone = true;
+    };
+    warmP = Promise.all([go(scene, camera), go(farScene, farCam)]).then(done, done);
     camera.layers.mask = lay; renderer.setRenderTarget(prev);
     for (const o of hidden) o.visible = false;
     for (const g of loose) scene.remove(g);
@@ -21012,6 +21280,16 @@ return {
 };
 }
 /* ═════════ fin de src/city.mjs ═════════ */
+
+/* ───────── Écran de chargement : version, entrées inertes (PRECP1) ───────── */
+const LD = { el: document.getElementById('loading'), busy: true, mode: 'off', done: false, report: null, PC: null };
+window.__cityLoading = LD;
+{
+  const m = document.querySelector('meta[name="' + LD.el.dataset.ver + '"]'), v = m ? m.content : '';
+  document.getElementById('ld-ver').textContent = v && v[0] !== '@' ? 'v' + v : '';   // en développement : masquée
+}
+// touches et molette sans effet tant que l'écran est là (les clics et les gestes s'arrêtent sur l'écran lui-même)
+for (const t of ['keydown', 'keyup', 'wheel']) window.addEventListener(t, e => { if (LD.busy) e.stopImmediatePropagation(); }, true);
 
 /* ───────── Moteur ───────── */
 const canvas = document.getElementById('scene');
@@ -22243,7 +22521,6 @@ const CFG_START = applyConfig(null, 'démarrage', CFG_BOOT);   // configuration 
 if (city.PROD && !document.body.hasAttribute('data-prod')) enterProd();
 if (window.parent !== window) { try { window.parent.postMessage({ type: 'network-city:ready', version: CFG_VERSION }, '*'); } catch (_) {} }
 window.__cityStarted = true;
-setTimeout(gpuNotice, 1800);   // GPU performant : on le dit une fois la ville affichée
 
 let last = performance.now(), hudClock = 0, chunkClock = 0, perfAcc = 0, perfN = 0;
 /* ───────── Mode photo rapide (SPEC-020) ─────────
@@ -22455,6 +22732,114 @@ function frame(now) {
     if (!hud.hasAttribute('data-off')) drawMap();
   }
 }
+
+/* ───────── Précompilation derrière l'écran (PRECP1) ─────────
+   Le pilote ne finit un programme qu'à son premier tracé : chaque famille est tracée avant la première image montrée.
+   ?precomp=0|1 ; par défaut complet sur un GPU matériel, coupé en rendu logiciel. La ville n'est jamais libérée ici :
+   ni témoin ni keep. Une erreur ferme l'écran et la page démarre comme avant. */
+const LD_TEXT = {
+  fr: { prep: 'Préparation', skip: 'Passer', aria: 'Préparation de la ville', ville: 'Ville', paysage: 'Paysage', meteo: 'Ciel et météo', image: 'Image', rendu: 'Premier rendu' },
+  en: { prep: 'Preparing', skip: 'Skip', aria: 'Preparing the city', ville: 'City', paysage: 'Landscape', meteo: 'Sky and weather', image: 'Image', rendu: 'First frames' },
+  de: { prep: 'Vorbereitung', skip: 'Überspringen', aria: 'Die Stadt wird vorbereitet', ville: 'Stadt', paysage: 'Landschaft', meteo: 'Himmel und Wetter', image: 'Bild', rendu: 'Erste Bilder' },
+  es: { prep: 'Preparación', skip: 'Saltar', aria: 'Preparando la ciudad', ville: 'Ciudad', paysage: 'Paisaje', meteo: 'Cielo y clima', image: 'Imagen', rendu: 'Primeras imágenes' },
+};
+async function cityLoading() {
+  const sleep = (ms = 0) => new Promise(r => setTimeout(r, ms));
+  const T = LD_TEXT[String(navigator.language || 'fr').slice(0, 2)] || LD_TEXT.fr;
+  const skip = $('ld-skip');
+  let skipT = 0;
+  try {
+    const P = window.__PRECOMP;
+    LD.mode = P ? P.mode(new URLSearchParams(location.search).get('precomp'), { tier: gpu.tier, hw: gpu.hw }, navigator.webdriver) : 'off';
+    if (LD.mode === 'off') return;
+    const PC = LD.PC = P.create(renderer);
+    $('ld-step').textContent = T.prep; skip.textContent = T.skip; $('ld-pb').setAttribute('aria-label', T.aria);
+    skip.addEventListener('click', () => PC.abort());
+    skipT = setTimeout(() => { skip.hidden = false; }, 5000);
+
+    const msaa0 = msaaFor() > 0, look0 = cine.name, WXSAVE = Object.assign({}, wx), fog0 = wx.fogCol.clone();
+    const targets = [];
+    // une image réelle par la direction photo (météo, ambiance, passes), reflets compris
+    const shoot = (dt = 1 / 30) => {
+      if (city.ctxLost) return;
+      if (U.uWet.value > .02) renderReflection();
+      renderFrame(dt);
+    };
+    // la cible où la direction photo fait dessiner la ville, sans la dessiner
+    const probe = msaa => {
+      const draw = city.renderWorld, render = WORLD.render;
+      city.renderWorld = () => {};
+      WORLD.render = function (r, c, t) { if (!targets.includes(t)) targets.push(t); return render.call(this, r, c, t); };
+      try { photoDir.quality.msaa = msaa; renderFrame(0); }
+      finally { city.renderWorld = draw; WORLD.render = render; }
+    };
+    const weather = (name, dt) => {
+      setWeather(name, true);
+      for (let i = 0; i < 4; i++) updateWeather(dt, 10);
+      updateTraces(.05); updateSpray(.05);
+    };
+    const stages = [
+      { key: 'ville', w: 75, run: async on => {
+        probe(!msaa0); on(.02); probe(msaa0); on(.04);
+        // la compilation de la ville (≈ 80 % du temps) ne dit pas où elle en est : barre qui avance avec le temps sans finir
+        const t0 = performance.now(), opts = { draw: true, targets: targets.concat(reflRT) };
+        while (!city.prepare(renderer, targets[targets.length - 1], opts) && !PC.aborted && performance.now() - t0 < 60000) {
+          on(.04 + .9 * (1 - Math.exp(-(performance.now() - t0) / 4000))); await sleep(50);
+        }
+      } },
+      { key: 'paysage', w: 10, run: async on => {
+        const t0 = performance.now();
+        while (!city.landscapePrepare(renderer, targets[targets.length - 1]) && !PC.aborted && performance.now() - t0 < 20000) await sleep(50);
+        for (let i = 0; i < 40 && !PC.aborted; i++) { city.updateTerrain(.1); if (i % 8 === 7) { shoot(); PC.gpuSync(); await sleep(); on(i / 40); } }
+      } },
+      { key: 'meteo', w: 5, run: async on => {
+        for (let i = 0; i < WX_KEYS.length && !PC.aborted; i++) {
+          weather(WX_KEYS[i], 12); shoot(); shoot(); PC.gpuSync(); await sleep(); on((i + 1) / WX_KEYS.length);
+        }
+      } },
+      { key: 'image', w: 7, run: async on => {
+        for (const msaa of [!msaa0, msaa0]) {
+          photoDir.quality.msaa = msaa;
+          for (let i = 0; i < LOOK_KEYS.length && !PC.aborted; i++) {
+            cine.name = LOOK_KEYS[i]; photoDir.setLook(cine.name); shoot();
+            if (i % 4 === 3) { PC.gpuSync(); await sleep(); }
+          }
+          on(msaa === msaa0 ? .8 : .4);
+        }
+        photoDir.forceCRT(1); shoot();
+        const real = photoLight.real, en = photoLight.enabled;     // la passe de réalisme du mode photo
+        photoLight.real = .5; photoLight.enabled = true; shoot(); photoLight.real = real; photoLight.enabled = en;
+        photoDir.forceCRT(0);
+      } },
+      { key: 'rendu', w: 3, run: async on => {
+        for (let i = 0; i < 3 && !PC.aborted; i++) { city.updateTerrain(.1); shoot(1 / 60); PC.gpuSync(); await sleep(); on((i + 1) / 3); }
+      } },
+    ];
+    try {
+      LD.report = await PC.run(stages, (f, key) => {
+        const pct = Math.round(f * 100);
+        $('ld-bar').style.transform = 'scaleX(' + f.toFixed(3) + ')'; $('ld-pct').textContent = pct + ' %';
+        $('ld-step').textContent = T[key]; $('ld-pb').setAttribute('aria-valuenow', pct);
+      });
+    } finally {
+      // tout revient comme avant : météo, ambiance, anti-crénelage
+      photoDir.quality.msaa = msaa0; cine.name = look0; photoDir.setLook(look0); photoDir.forceCRT(0);
+      const col = wx.fogCol; Object.assign(wx, WXSAVE); col.copy(fog0);
+      updateWeather(0, 100); refreshWxUI();
+    }
+    if (LD.report.errors.length) console.warn('précompilation de la ville :', LD.report.errors.join(' | '));
+  } catch (e) {
+    console.warn('précompilation de la ville interrompue :', e);
+  } finally {
+    clearTimeout(skipT);
+    LD.busy = false; LD.done = true;
+    if (LD.mode === 'off' || reduced) LD.el.hidden = true;
+    else { LD.el.classList.add('done'); setTimeout(() => { LD.el.hidden = true; }, 450); }
+  }
+}
+await cityLoading();
+last = performance.now(); perfAcc = 0; perfN = 0;
+setTimeout(gpuNotice, 1800);   // GPU performant : on le dit une fois la ville affichée
 requestAnimationFrame(frame);
 </script>
 </body>

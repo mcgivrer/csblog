@@ -202,11 +202,11 @@ self.STT_LANGUES = {
   produits: {
     jeu: {
       en: { resume: 'Fly a freighter from port to port in a procedural universe at real scale.',
-            infos: ['Version 2.40.0', 'Missions, fleet, company station, incidents, black holes and technologies', 'Keyboard, mouse, gamepad or touch screen'] },
+            infos: ['Version 2.41.0', 'Missions, fleet, company station, incidents, black holes and technologies', 'Keyboard, mouse, gamepad or touch screen'] },
       es: { resume: 'Pilota un carguero de puerto en puerto, en un universo procedural a escala real.',
-            infos: ['Versión 2.40.0', 'Misiones, flota, estación de la compañía, incidentes, agujeros negros y tecnologías', 'Teclado, ratón, mando o pantalla táctil'] },
+            infos: ['Versión 2.41.0', 'Misiones, flota, estación de la compañía, incidentes, agujeros negros y tecnologías', 'Teclado, ratón, mando o pantalla táctil'] },
       de: { resume: 'Steuere einen Frachter von Hafen zu Hafen, in einem prozeduralen Universum in echtem Maßstab.',
-            infos: ['Version 2.40.0', 'Missionen, Flotte, Firmenstation, Zwischenfälle, Schwarze Löcher und Technologien', 'Tastatur, Maus, Gamepad oder Touchscreen'] },
+            infos: ['Version 2.41.0', 'Missionen, Flotte, Firmenstation, Zwischenfälle, Schwarze Löcher und Technologien', 'Tastatur, Maus, Gamepad oder Touchscreen'] },
     },
     ode: {
       en: { nom: 'Observing the Stars', resume: 'An automatic director films the game’s universe, endlessly and with no input.',
@@ -218,19 +218,19 @@ self.STT_LANGUES = {
     },
     presentation: {
       en: { nom: 'Space Voyage, the presentation', resume: '30 slides over a cinematic background computed in real time.',
-            infos: ['Version 1.3.0, presents the game v2.39', 'Descent to a city, ships in orbit', 'Next slide: right arrow'] },
+            infos: ['Version 1.4.1, presents the game v2.39', 'Descent to a city, ships in orbit', 'Next slide: right arrow'] },
       es: { nom: 'Viaje espacial, la presentación', resume: '30 diapositivas sobre un fondo cinematográfico calculado en tiempo real.',
-            infos: ['Versión 1.3.0, presenta el juego v2.39', 'Descenso a una ciudad, naves en órbita', 'Siguiente diapositiva: flecha derecha'] },
+            infos: ['Versión 1.4.1, presenta el juego v2.39', 'Descenso a una ciudad, naves en órbita', 'Siguiente diapositiva: flecha derecha'] },
       de: { nom: 'Weltraumreise, die Präsentation', resume: '30 Folien auf einem filmischen Hintergrund, der in Echtzeit berechnet wird.',
-            infos: ['Version 1.3.0, stellt das Spiel v2.39 vor', 'Abstieg zu einer Stadt, Schiffe im Orbit', 'Nächste Folie: Pfeil nach rechts'] },
+            infos: ['Version 1.4.1, stellt das Spiel v2.39 vor', 'Abstieg zu einer Stadt, Schiffe im Orbit', 'Nächste Folie: Pfeil nach rechts'] },
     },
     'vol-libre': {
       en: { nom: 'Infinity Network City, free flight', resume: 'Take the camera with keyboard, mouse or gamepad: the city builds itself around you.',
-            infos: ['Version 1.7.0', 'Works without a network: everything is in the file', 'Gamepad and touch controls'] },
+            infos: ['Version 1.8.0', 'Works without a network: everything is in the file', 'Gamepad and touch controls'] },
       es: { nom: 'Infinity Network City, vuelo libre', resume: 'Toma la cámara con teclado, ratón o mando: la ciudad se construye a tu alrededor.',
-            infos: ['Versión 1.7.0', 'Funciona sin red: todo está en el archivo', 'Mando y controles táctiles'] },
+            infos: ['Versión 1.8.0', 'Funciona sin red: todo está en el archivo', 'Mando y controles táctiles'] },
       de: { nom: 'Infinity Network City, freier Flug', resume: 'Steuere die Kamera mit Tastatur, Maus oder Gamepad: Die Stadt entsteht um dich herum.',
-            infos: ['Version 1.7.0', 'Läuft ohne Netzwerk: alles steckt in der Datei', 'Gamepad und Touch-Steuerung'] },
+            infos: ['Version 1.8.0', 'Läuft ohne Netzwerk: alles steckt in der Datei', 'Gamepad und Touch-Steuerung'] },
     },
     cyber: {
       en: { nom: 'Cyber vehicles', resume: 'Design a vehicle, then drive it through the city, in the rain or snow.',
@@ -258,11 +258,11 @@ self.STT_LANGUES = {
     },
     ville: {
       en: { resume: 'A limitless night city, generated around the camera, with its traffic and weather.',
-            infos: ['Version 1.4.0', 'Spaceports, the game’s long-haul ships and changing weather', 'Settings through a JSON file'] },
+            infos: ['Version 1.5.0', 'Spaceports, the game’s long-haul ships and changing weather', 'Settings through a JSON file'] },
       es: { resume: 'Una ciudad nocturna sin límites, generada alrededor de la cámara, con su tráfico y su clima.',
-            infos: ['Versión 1.4.0', 'Astropuertos, naves de largo recorrido del juego y clima cambiante', 'Ajustes mediante un archivo JSON'] },
+            infos: ['Versión 1.5.0', 'Astropuertos, naves de largo recorrido del juego y clima cambiante', 'Ajustes mediante un archivo JSON'] },
       de: { resume: 'Eine grenzenlose Stadt bei Nacht, rund um die Kamera erzeugt, mit Verkehr und Wetter.',
-            infos: ['Version 1.4.0', 'Raumhäfen, die Langstreckenschiffe des Spiels und wechselndes Wetter', 'Einstellungen per JSON-Datei'] },
+            infos: ['Version 1.5.0', 'Raumhäfen, die Langstreckenschiffe des Spiels und wechselndes Wetter', 'Einstellungen per JSON-Datei'] },
     },
     'gen-planet': {
       en: { resume: 'A planet seen from orbit, the descent, then its surface: six types of worlds.',
