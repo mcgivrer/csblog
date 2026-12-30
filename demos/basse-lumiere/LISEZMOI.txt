@@ -1,7 +1,7 @@
 Basse-Lumière — le jeu et la visite, versions installables
 ==========================================================
 
-Version du jeu : v0.29.0. Documents : 2.4.
+Version du jeu : v0.30.0. Documents : 2.4.
 
 Contenu
   jeu.html              le jeu            (jeu.webmanifest)
@@ -38,6 +38,10 @@ Choisir la ville par l'adresse
   seed      graine d'univers, comme dans Space Travel & Transport ; systeme : l'étoile choisie
   lang      fr, en, de, es
   Les mêmes adresses marchent avec visite.html, et hors ligne.
+
+Venir de Space Travel & Transport
+  jeu.html?escale=stt&seed=STT&systeme=0,0,0&heure=615
+  STT ouvre cette adresse quand on descend en ville. heure : minutes depuis minuit, heure du site.
 
 Parties enregistrées
   Elles restent dans le navigateur, pour cette adresse. Pour en changer : Réglages, onglet Partie, « Emporter la partie ».

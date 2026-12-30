@@ -5,6 +5,8 @@ const faire = async (mode, f) => { const d = await ouvrir(); return new Promise(
 export const lire = k => faire('readonly', s => s.get(k)), effacer = k => faire('readwrite', s => s.delete(k));
 // « cours » est la partie jouée ; quand une autre commence, elle devient « avant » : une nouvelle partie n'efface donc jamais la dernière
 export async function ecrire(p) { const o = await lire('cours').catch(() => null); return faire('readwrite', s => { if (o && o.gid !== p.gid) s.put(o, 'avant'); return s.put(p, 'cours'); }); }
+// Les escales (ville ouverte depuis STT, escale.js) sont rangées à part, une par ville : elles ne touchent ni à « cours » ni à « avant ». Les trois dernières villes visitées sont gardées
+export async function ecrireEscale(p, cle, garde = 3) { await faire('readwrite', s => s.put(p, cle)); const L = []; for (const k of await faire('readonly', s => s.getAllKeys())) if (String(k).startsWith('escale ') && k !== cle) L.push([(await lire(k))?.quand || 0, k]); L.sort((a, b) => b[0] - a[0]); for (const [, k] of L.slice(garde - 1)) await effacer(k); return p; }
 export const permuter = async () => { const a = await lire('avant'), c = await lire('cours'); if (a) await faire('readwrite', s => { c ? s.put(c, 'avant') : s.delete('avant'); return s.put(a, 'cours'); }); return a; };
 
 export function enFichier(p) { const { sim, ...t } = p, e = new TextEncoder(), h = e.encode(JSON.stringify(t)), m = e.encode(MAGIC), b = new Uint8Array(m.length + 4 + h.length + sim.length); b.set(m); new DataView(b.buffer).setUint32(m.length, h.length, true); b.set(h, m.length + 4); b.set(sim, m.length + 4 + h.length); return b; }

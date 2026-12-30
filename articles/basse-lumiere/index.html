@@ -227,7 +227,7 @@
     <header class="post-head">
       <p class="eyebrow">Jeu et simulation</p>
       <h1>Basse-Lumière : une ville où chaque drone sait qui a faim</h1>
-      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><time datetime="2026-12-29"><span>mis à jour le 29 décembre 2026</span></time><span class="dot">•</span><span>18 min de lecture</span></p>
+      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><time datetime="2026-12-29"><span>mis à jour le 29 décembre 2026</span></time><span class="dot">•</span><span>19 min de lecture</span></p>
       <div class="tags"><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">Simulation</span><span class="tag">Jeu</span></div>
     </header>
     <div class="post-body">
@@ -335,6 +335,12 @@
 <p>D’autres bêtes ne viennent pas de la Terre, et la planète décide de celles que l’on croise. Le toufar, bœuf laineux à six pattes, vit en montagne. Le brouteciel flotte au bout d’une longe. L’arpenteur traverse la steppe avec un jardin sur le dos. Les lumias s’allument au-dessus des lacs. En ville, cherchez le vitrelin : une limace de verre qui broute la mousse des façades.</p>
 <figure><img src="img/betes.webp" width="1240" height="700" loading="lazy" alt="Quatre vues : un gros animal laineux aux bois ramifiés dans une prairie pourpre, une créature à longues pattes portant de petits arbres dans la steppe, un animal pâle qui flotte au bout d'une longe, une méduse lumineuse au-dessus d'un lac la nuit."><figcaption>Un toufar, un arpenteur, un brouteciel à son piquet, un lumia sur un lac.</figcaption></figure>
 <p>On peut parler aux bergers, et les moutons s’écartent quand on approche. Une dernière chose a changé : dans « Ciel et climat », un curseur choisit l’heure. La ville vit alors pour de bon les heures qui manquent, en accéléré.</p>
+
+<h2 id="escale">Descendre d’un vaisseau</h2>
+<p>Jusqu’ici, la ville et mes vaisseaux partageaient le même univers sans jamais se croiser. À partir de la version 2.41 de <a href="https://mcgivrer.github.io/csblog/stt/lanceur/">Space Travel &amp; Transport</a>, un bouton « Descendre en ville » apparaît quand vous êtes en orbite de la planète habitée. Il ouvre la ville de cette planète dans un second onglet, et le vaisseau vous attend, le jeu en pause.</p>
+<div class="cote"><figure><img src="img/escale-orbite.webp" width="1100" height="619" loading="lazy" alt="La console du vaisseau, onglet Missions. En tête de liste, la ligne À terre donne le nom de la ville, avec un bouton Descendre en ville."><figcaption>En orbite : la ville du dessous, en tête du tableau des missions.</figcaption></figure><figure><img src="img/escale-hall.webp" width="1240" height="698" loading="lazy" alt="Le coursier en ciré jaune dans le hall vitré du spaceport, devant les portiques de la zone des voyageurs. Un message propose de remonter à bord."><figcaption>En bas : l’escalier des voyageurs ramène au vaisseau.</figcaption></figure></div>
+<p>Vous arrivez dans le hall du spaceport, à l’heure qu’il est vraiment là-bas, sous le nom que les cartes du vaisseau donnent à la ville. Vous avez 45 crédits en poche, et le port vous prête une chambre. Chaque monde a sa ville, bourg ou cité de 12 000 habitants, et vous la retrouverez pareille en y revenant. Quand vous remontez, l’onglet se ferme et le vol reprend. Votre visite reste gardée pour la prochaine escale, à part de votre partie de coursier.</p>
+<p>C’est un premier pas, et il est court : l’argent, le fret et la réputation du capitaine restent à bord. Il manque encore l’essentiel, une bonne raison de descendre.</p>
 
 <h2>Douze mille vies dans un onglet</h2>
 <p>La simulation tourne à part de l’affichage, dans un Web Worker. Chaque pas de calcul fait avancer toute la ville d’un dixième de seconde. Sur une petite machine à deux cœurs, bien occupée par ailleurs, il prend 10,6 ms en moyenne pour 12 000 habitants, et 16 ms pour 30 000. La page ne reçoit que les environs du joueur : 43 ko par envoi.</p>

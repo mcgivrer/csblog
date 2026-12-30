@@ -227,7 +227,7 @@
     <header class="post-head">
       <p class="eyebrow">Game and simulation</p>
       <h1>Basse-Lumière: a city where every drone knows who’s hungry</h1>
-      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>December 24, 2026</span></time><span class="dot">•</span><time datetime="2026-12-29"><span>updated December 29, 2026</span></time><span class="dot">•</span><span>17 min read</span></p>
+      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>December 24, 2026</span></time><span class="dot">•</span><time datetime="2026-12-29"><span>updated December 29, 2026</span></time><span class="dot">•</span><span>18 min read</span></p>
       <div class="tags"><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">Simulation</span><span class="tag">Game</span></div>
     </header>
     <div class="post-body">
@@ -335,6 +335,12 @@
 <p>Other animals don’t come from Earth, and the planet decides which ones you meet. The toufar, a woolly six-legged ox, lives in the mountains. The brouteciel floats at the end of a tether. The arpenteur crosses the steppe with a garden on its back. Lumias light up over the lakes. In the city, look for the vitrelin: a glass slug that grazes moss off the walls.</p>
 <figure><img src="../img/betes.webp" width="1240" height="700" loading="lazy" alt="Four views: a big woolly animal with branching antlers in a purple meadow, a long-legged creature carrying small trees across the steppe, a pale animal floating at the end of a tether, a glowing jellyfish over a lake at night."><figcaption>A toufar, an arpenteur, a brouteciel on its tether, a lumia over a lake.</figcaption></figure>
 <p>You can talk to the shepherds, and sheep move aside when you walk up. One last change: in "Sky and climate", a slider sets the time of day. The city then really lives through the missing hours, sped up.</p>
+
+<h2 id="escale">Stepping off a ship</h2>
+<p>Until now, the city and my ships shared a universe without ever meeting. From version 2.41 of <a href="https://mcgivrer.github.io/csblog/stt/lanceur/">Space Travel &amp; Transport</a>, a "Go down to the city" button appears when you are in orbit around the inhabited planet. It opens that planet’s city in a second tab, and the ship waits for you with the game paused.</p>
+<div class="cote"><figure><img src="../img/escale-orbite.webp" width="1100" height="619" loading="lazy" alt="The ship's console, Missions tab, in French. At the top of the list, a line gives the name of the city below, with a button to go down."><figcaption>In orbit: the city below, at the top of the mission board.</figcaption></figure><figure><img src="../img/escale-hall.webp" width="1240" height="698" loading="lazy" alt="The courier in his yellow raincoat in the glass hall of the spaceport, by the gates to the passenger area. A prompt, in French, offers to go back on board."><figcaption>Down there: the passenger stairs take you back to the ship.</figcaption></figure></div>
+<p>You arrive in the spaceport hall, at the hour it really is down there, under the name the ship’s charts give the city. You have 45 credits in your pocket, and the port lends you a room. Every world has its own city, a town or a full city of 12,000 residents, and you will find it unchanged when you come back. When you go back up, the tab closes and the flight resumes. Your visit is kept for the next stopover, separate from your courier game.</p>
+<p>It is a first step, and a short one: the captain’s money, cargo and reputation stay on board. The main thing is still missing, a good reason to go down.</p>
 
 <h2>Twelve thousand lives in a tab</h2>
 <p>The simulation runs apart from the display, in a Web Worker. Each step moves the whole city forward by a tenth of a second. On a small two-core machine that was busy with other work, it takes 10.6 ms on average for 12,000 residents, and 16 ms for 30,000. The page only receives the player’s surroundings: 43 KB per update.</p>

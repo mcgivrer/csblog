@@ -19,7 +19,7 @@ export function makePortJeu(X) { // X : { port, b, me, P_, vols, mis, finir, pre
       if (!hall) return null;
       if (z > 28.4 && z < 31.4 && x > COMPTOIRS[0][0] - 2 && x < COMPTOIRS[4][0] + 2) { if (m && m.stage === 0 && m.from === b.id) return { t: `Retirer le colis, ${X.kilo(m.kg || 0)} kg`, f() { if ((m.kg || 0) > X.libre() + 1e-6) return X.dire(`Trop lourd : ${X.kilo(m.kg)} kg. Videz le sac ou achetez-en un plus grand.`, 'bad'); X.prendre(m); } }; return { t: 'Demander les horaires', f: panneau }; }
       if (x > 129 && z > 24.4 && z < 27.2) return { t: 'Un café, 3 cr', f() { if (me.money < 3) return X.dire('Il vous manque quelques crédits.', 'bad'); me.money -= 3; me.rest = Math.min(1, me.rest + .07); X.dire('Un café. Il est chaud, c\'est déjà ça.', 'good'); } };
-      if (Math.abs(x - PLAN.monte) < 2.2 && z > PLAN.pied - 3.4) return { t: 'Zone des voyageurs : il faut un billet' };
+      if (Math.abs(x - PLAN.monte) < 2.2 && z > PLAN.pied - 3.4) return X.abord ? { t: 'Remonter à bord', f: X.abord } : { t: 'Zone des voyageurs : il faut un billet' };
       if (Math.abs(x - AXE) < 8 && z > 22 && z < 35) return { t: 'Lire le tableau des vols', f: panneau }; return null;
     },
     evenement(e) { const m = X.mis(); if (e.k === 'vol' && m && m.k === 'pli' && m.n === e.n) { X.finir(-1, true); X.dire(`Trop tard : la navette de ${m.who} a fermé sa porte.`, 'bad'); } },
