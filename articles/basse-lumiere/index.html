@@ -227,7 +227,7 @@
     <header class="post-head">
       <p class="eyebrow">Jeu et simulation</p>
       <h1>Basse-Lumière : une ville où chaque drone sait qui a faim</h1>
-      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><time datetime="2026-12-29"><span>mis à jour le 29 décembre 2026</span></time><span class="dot">•</span><span>17 min de lecture</span></p>
+      <p class="post-meta"><span>Frédéric Delorme</span><span class="dot">•</span><time datetime="2026-12-24"><span>24 décembre 2026</span></time><span class="dot">•</span><time datetime="2026-12-29"><span>mis à jour le 29 décembre 2026</span></time><span class="dot">•</span><span>18 min de lecture</span></p>
       <div class="tags"><span class="tag">JavaScript</span><span class="tag">three.js</span><span class="tag">Simulation</span><span class="tag">Jeu</span></div>
     </header>
     <div class="post-body">
@@ -326,7 +326,15 @@
 <p>La ville s’arrêtait à une couronne d’immeubles lointains, simple décor. Elle est maintenant posée sur une planète de Space Travel &amp; Transport, avec ses montagnes, ses forêts, ses champs et parfois la mer. On y va à pied, en voiture ou en vol, et l’on voit jusqu’à 66 kilomètres.</p>
 <figure><img src="img/villes.webp" width="1240" height="700" loading="lazy" alt="Quatre villes vues du ciel : un village aux toits rouges au bord de la mer, des tours sombres devant des montagnes, des tours blanches dans une plaine pourpre, une mégapole au soleil couchant sur une île."><figcaption>Un village au bord de la mer, la ville d’origine dans sa vallée, une planète à la végétation pourpre, une mégapole sur son île.</figcaption></figure>
 <p>Un mot sert de graine à tout un univers. Il donne l’étoile, la planète, son relief et la couleur du jour, comme dans l’autre jeu. Pour s’en assurer, 203 093 nombres tirés de soixante univers ont été comparés entre les deux programmes. Ils sont tous identiques.</p>
-<p>Le reste est simplifié. La journée dure vingt-quatre heures partout, et la température moyenne reste vivable. La campagne est un décor : ses maisons s’allument le soir, mais personne n’y habite. Pour l’instant, la deuxième règle ne vaut donc qu’en ville.</p>
+<p>Le reste est simplifié. La journée dure vingt-quatre heures partout, et la température moyenne reste vivable. La campagne reste en bonne partie un décor : les maisons des hameaux s’allument le soir, mais personne n’y habite. Les fermes, elles, sont tenues.</p>
+
+<h2 id="betes">Des bêtes aux champs</h2>
+<p>Chaque ferme a une étable, un pré clos et des bergers. Ces bergers sont des habitants de la ville, avec un nom et un salaire. Le matin, l’un d’eux mène le troupeau au pré, en file le long du chemin. Le soir, tout le monde rentre, et plus tôt quand l’orage arrive. Le lait et la laine partent en drone vers les usines de la ville.</p>
+<figure><img src="img/troupeau.webp" width="1240" height="698" loading="lazy" alt="Des vaches fauves aux grandes cornes sortent en file d'une étable de bois, collier lumineux au cou. Au fond, des champs et des collines."><figcaption>Le matin, le troupeau sort de l’étable et prend le chemin du pré.</figcaption></figure>
+<p>Vaches, moutons, chèvres et chevaux ont été refaits, comme les chiens et les chats de la ville. J’ai signalé à Claude que les pattes de mes chevaux pliaient n’importe comment. Les squelettes ont été repris os par os, avec une omoplate qui glisse et un « genou » qui ne plie que vers l’arrière. Un essai mesure maintenant chaque angle, image par image, et le compare à ce qu’une articulation permet.</p>
+<p>D’autres bêtes ne viennent pas de la Terre, et la planète décide de celles que l’on croise. Le toufar, bœuf laineux à six pattes, vit en montagne. Le brouteciel flotte au bout d’une longe. L’arpenteur traverse la steppe avec un jardin sur le dos. Les lumias s’allument au-dessus des lacs. En ville, cherchez le vitrelin : une limace de verre qui broute la mousse des façades.</p>
+<figure><img src="img/betes.webp" width="1240" height="700" loading="lazy" alt="Quatre vues : un gros animal laineux aux bois ramifiés dans une prairie pourpre, une créature à longues pattes portant de petits arbres dans la steppe, un animal pâle qui flotte au bout d'une longe, une méduse lumineuse au-dessus d'un lac la nuit."><figcaption>Un toufar, un arpenteur, un brouteciel à son piquet, un lumia sur un lac.</figcaption></figure>
+<p>On peut parler aux bergers, et les moutons s’écartent quand on approche. Une dernière chose a changé : dans « Ciel et climat », un curseur choisit l’heure. La ville vit alors pour de bon les heures qui manquent, en accéléré.</p>
 
 <h2>Douze mille vies dans un onglet</h2>
 <p>La simulation tourne à part de l’affichage, dans un Web Worker. Chaque pas de calcul fait avancer toute la ville d’un dixième de seconde. Sur une petite machine à deux cœurs, bien occupée par ailleurs, il prend 10,6 ms en moyenne pour 12 000 habitants, et 16 ms pour 30 000. La page ne reçoit que les environs du joueur : 43 ko par envoi.</p>

@@ -24,6 +24,26 @@
  },
  "news": [
   {
+    "id": "2026-12-30-basse-lumiere-animaux",
+    "date": "2026-12-30",
+    "title": "Basse-Lumière: animals in the fields",
+    "url": "articles/basse-lumiere/en/#betes",
+    "text": "farms, shepherds and herds now surround the city, and every animal has been remade, from the shepherd's dog to creatures that don't come from Earth (<a href=\"articles/basse-lumiere/#betes\" target=\"_blank\" rel=\"noopener\">also in French</a>). The planet and the landscape decide which ones you meet. A slider also lets you choose the time of day, and the city lives through the hours in between. <a href=\"demos/basse-lumiere/jeu.html\" target=\"_blank\" rel=\"noopener\">Play the game</a>, in English, French, German or Spanish. Saved games carry over.",
+    "thumb": {
+      "img": "demos/basse-lumiere/icones/jeu-192.png"
+    },
+    "themes": [
+      "game",
+      "city",
+      "simulation",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "articles/basse-lumiere/img/troupeau.webp"
+  },
+  {
     "id": "2026-12-29-basse-lumiere-tenue",
     "date": "2026-12-29",
     "title": "Basse-Lumière: a change of coat",

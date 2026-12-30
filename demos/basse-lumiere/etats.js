@@ -9,7 +9,7 @@ const PLEIN = 7; // en intervention
 export const HUMEURS = {
   retardDe(c) { const d = this.dest[c]; /* parti de chez lui : qui revient de déjeuner n'est pas en retard */ if (this.work[c] < 0 || d !== this.work[c] || this.loc[c] !== this.home[c] || this.next[c] !== 2 || !(this.st[c] >= 1 && this.st[c] <= 5)) return 0; const h = (this.hour() - this.shift[c] + 24) % 24; return h < 4 ? Math.max(0, Math.round(h * 60) - GRACE) : 0; },
   etat(c) {
-    if (!(c >= 0 && c < this.pop) || this.st[c] === PLEIN) return 0; const s = this.st[c], u = this.but[c]; if (u === BUT.MALADE) return E_.malade; if (this.retardDe(c) >= 5) return E_.retard;
+    if (!(c >= 0 && c < this.pop) || this.st[c] === PLEIN) return 0; const s = this.st[c], u = this.but[c]; if (this.berger(c)) return this.money[c] < 9 ? E_.argent : this.energy[c] < .15 ? E_.fatigue : this.fun[c] > .94 ? E_.joie : 0; if (u === BUT.MALADE) return E_.malade; if (this.retardDe(c) >= 5) return E_.retard;
     if (this.hunger[c] > .75) return E_.faim; if (this.soif[c] > .8) return E_.soif; if (this.energy[c] < .15) return E_.fatigue; if (u === BUT.ENTRETIEN && s) return E_.entretien; const f = this.friend[c];
     if (s && this.next[c] === 4 && !u && this.st[f] === 0 && this.loc[f] === this.dest[c] && this.act[f] === 4) return E_.ami; if (this.age[c] >= 18 && this.money[c] < 9) return E_.argent;
     if (s === 2 && this.sky.T < 3) return E_.froid; if (s && this.next[c] < 2 && !this.pow[this.city.B[this.home[c]].block]) return E_.panne; if (this.fun[c] > .94 && this.age[c] >= 18) return E_.joie; return 0;
