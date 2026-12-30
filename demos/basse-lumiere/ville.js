@@ -2,7 +2,7 @@
 // La page prend le choix dans son adresse (?taille=&ambiance=&graine=&seed=&systeme=&cote=), la simulation dans le nom de son Worker, les essais sous Node dans VILLE=taille,ambiance,graine.
 // graine : le plan des rues. Il vient de la planète (2077 dans l'univers par défaut, le hash de STT ailleurs), sauf si le joueur en a demandé un : plan vaut alors true, et ce choix l'emporte.
 // « Ville », « Mélangée », graine 2077 : la ville d'origine, au bâtiment près. Ses nombres sont ceux de toujours et ne se touchent pas.
-import { UNIVERS, VILLE as GRAINE0, mondeDe, lire as lirePlanete, reglage } from './planete.js';
+import { UNIVERS, VILLE as GRAINE0, mondeDe, lire as lirePlanete, premier, tirer, rues, reglage } from './planete.js';
 export { GRAINE0 };
 export const P = 64;
 const L = (...a) => a;
@@ -89,11 +89,15 @@ export const lireChoix = q => { const o = q || {}, g = Math.floor(+o.graine), m 
 export const adresse = c => `taille=${c.taille}&ambiance=${c.ambiance}` + (c.plan ? `&graine=${c.graine}` : '') + ((c.style || STYLE0) === STYLE0 ? '' : `&style=${c.style}`) + (c.seed && c.seed !== UNIVERS ? `&seed=${encodeURIComponent(c.seed)}` : '') + (c.systeme ? `&systeme=${c.systeme}` : '') + (c.cote ? '&cote=1' : '');
 export const memeVille = (a, b) => { const p = lireChoix(a), q = lireChoix(b); return p.taille === q.taille && p.ambiance === q.ambiance && p.style === q.style && p.graine === q.graine; }; // mêmes rues, mêmes immeubles ; la planète peut changer sans rien rebâtir
 const CLE = 'bl.ville', CHAMPS = ['taille', 'ambiance', 'graine', 'style', 'seed', 'systeme', 'cote'], page = typeof document !== 'undefined', lisible = s => { try { const q = Object.fromEntries(new URLSearchParams(s || '')); return CHAMPS.some(k => q[k]) ? q : null; } catch { return null; } }, range = (S, k) => { try { return self[S].getItem(k); } catch { return null; } };
+// Ville ouverte depuis STT : sa taille, son ambiance et son style viennent de la planète, toujours les mêmes pour le même monde. Ni village (il n'a pas de spaceport), ni mégapole (trop lourde pour une escale). La ville d'origine reste ce qu'elle est
+export const villeEscale = q => { const f = lirePlanete(q); if (f.univers && f.systeme === premier(UNIVERS)) return { taille: 'ville', ambiance: 'melangee', style: STYLE0 };
+  return { graine: rues(f), taille: tirer(f, 'taille', [['bourg', 6], ['ville', 4]]), ambiance: tirer(f, 'ambiance', [['melangee', 6], ['affaires', 3], ['vieille-ville', 4], ['neon', 4], ['residentiel', 3]]), style: tirer(f, 'style', [[STYLE0, 8], ['contemporain', 5], ['futuriste', 4], ['classique', 3]]) }; };
 const demande = () => { if (globalThis.VILLE_CHOIX) return globalThis.VILLE_CHOIX; if (!page) { const v = globalThis.process?.env?.VILLE; if (v) { const [taille, ambiance, graine, style, seed, systeme] = v.split(','); return { taille, ambiance, graine, style, seed, systeme: systeme?.replace(/;/g, ',') }; } return typeof self !== 'undefined' && lisible(self.name); }
-  return lisible(location.search) || lisible(range('sessionStorage', CLE)) || !document.getElementById('recit') && lisible(range('localStorage', CLE)); };
+  const q = lisible(location.search); if (q?.escale === 'stt' && !document.getElementById('recit')) return { ...villeEscale(q), ...q }; // ce que l'adresse précise l'emporte
+  return q || lisible(range('sessionStorage', CLE)) || !document.getElementById('recit') && lisible(range('localStorage', CLE)); };
 const voulu = demande(); export const CHOIX = Object.freeze(lireChoix(voulu));
 // Garder le choix dans l'onglet et dans l'adresse de la page ; changer de ville : la page se recharge. suite : la partie à reprendre une fois la ville prête (« cours », « avant »)
-const ecris = (c, u) => { const q = lireChoix(c), s = adresse(q) + (c.habitants && c.habitants !== TAILLES[q.taille].pop ? `&habitants=${c.habitants}` : ''); try { sessionStorage.setItem(CLE, s); } catch { } for (const k of [...CHAMPS, 'habitants']) u.searchParams.delete(k); for (const [k, v] of new URLSearchParams(s)) u.searchParams.set(k, v); return u; };
+const ecris = (c, u) => { const q = lireChoix(c), s = adresse(q) + (c.habitants && c.habitants !== TAILLES[q.taille].pop ? `&habitants=${c.habitants}` : ''); try { if (!u.searchParams.has('escale')) sessionStorage.setItem(CLE, s); /* une ville visitée depuis STT ne remplace jamais celle du joueur */ } catch { } for (const k of [...CHAMPS, 'habitants']) u.searchParams.delete(k); for (const [k, v] of new URLSearchParams(s)) u.searchParams.set(k, v); return u; };
 let ici = CHOIX; export const enCours = () => ici; // le choix du moment : la planète peut changer sans recharger
 export const noter = c => { ici = Object.freeze(lireChoix(c)); try { history.replaceState(history.state, '', ecris(c, new URL(location.href))); } catch { } };
 export function changerVille(c, suite) { const u = ecris(c, new URL(location.href)); try { suite ? sessionStorage.setItem(CLE + '.suite', suite) : sessionStorage.removeItem(CLE + '.suite'); } catch { } try { history.replaceState(history.state, '', u); location.reload(); } catch { location.search = u.search; } }

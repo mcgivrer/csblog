@@ -4,9 +4,12 @@ import { P, N, SPM } from './sim.js';
 import { VILLE } from './ville.js';
 import { porte } from './voies.js';
 import { traverse, enPente } from './aeros.js';
-const IN = 0, FLOTTE = VILLE.drones, VM = [16, 14, 11, 23]; export const DR0 = 3e6; // 0 repas, 1 colis, 2 Garde
+const IN = 0, FLOTTE = VILLE.drones, VM = [16, 14, 11, 23, 15]; export const DR0 = 3e6; // 0 repas, 1 colis, 2 Garde, 3 secours, 4 collecte des fermes
 const rue = D => D.side < 2 ? [D.x, Math.round(D.z / P) * P] : [Math.round(D.x / P) * P, D.z], trappe = b => [b.x - b.w * .2, b.z - b.d * .2], face = (D, q) => ({ side: D.side, x: D.side < 2 ? q[0] : D.x, z: D.side < 2 ? D.z : q[1] }); // colonne d'air en face de la trappe, pas de la porte : l'aire des aérotaxis est de l'autre côté du toit
 export const trappes = city => { const R = city.B.filter(b => (b.type === 2 || b.type === 4) && !b.maison && b.sub !== 'rue' && !enPente(b)); return R.map(b => [...trappe(b), b.h, b.type === 4 ? 1 : 0]); };
+// Fermes : un drone cargo chacune (elevage.js). Il se pose sur une aire haute, au-dessus des silos et des sheds : celle des usines d'alimentation pour le lait, de textile pour la laine ; sans filature en ville, la laine part d'un entrepôt
+export const FD0 = DR0 + 1e5, LEVEE = .83; // numéros réservés ; hauteur du corps quand les patins touchent le sol
+export const usinesFerme = B => { const de = f => B.filter(b => b.fil === f), T = de('textile'); return { lait: de('alim'), laine: T.length ? T : de('log').slice(0, 1) }; }, aireFerme = b => b.fil === 'log' ? [b.x + b.w * .3, b.z + b.d * .25, b.h + 5.1] : [b.x + b.w * .3, b.z - b.d * .22, b.h + 4];
 export const DRONES = {
   initDrones() {
     this.drn = []; this.ddone = [0, 0, 0]; this.dcmd = new Set(); this.dt_ = 0; const B = this.city.B, R = this.R, L = [B.filter(b => b.type === 2 && !b.sub && !enPente(b)), B.filter(b => b.type === 4 || b.type === 2 && b.sub && !enPente(b)), [this.city.B[this.fac.hq[0]], ...this.posts]];
@@ -28,15 +31,15 @@ export const DRONES = {
   },
   depose(d) { const T = this.city.B[d.d]; d.ch = 0; if (!T) return; this.ddone[d.k]++; if (d.k === 1) { if (T.stock !== undefined) T.stock += 3; return; } const c = d.c; this.dcmd.delete(c); if (c >= 0 && this.st[c] === IN && this.loc[c] === T.id && this.act[c] && this.money[c] >= this.city.B[d.b].price) { this.tick(c); this.money[c] -= this.city.B[d.b].price + 2; this.hunger[c] = .03; this.meals[c]++; } else if (T.stock !== undefined) T.stock++; },
   colonneProche(d) { const b = this.city.B[d.b], p = rue(face(b.door, trappe(b))); for (const c of this.colo.values()) if (Math.abs(c.x - p[0]) + Math.abs(c.z - p[1]) < 11) return true; return false; },
-  perdu(d) { if (d.c >= 0) this.dcmd.delete(d.c); d.c = -1; d.ch = 0; },
+  perdu(d) { if (d.k > 3) return this.perteFerme(d); if (d.c >= 0) this.dcmd.delete(d.c); d.c = -1; d.ch = 0; },
   stepDrones(dt) {
     const t = this.t, W = this.sky, sol = W.storm > .5 || W.snow > .75, vent = this.sky.wind || 0, near = (x, z) => Math.abs(x - this.me.x) + Math.abs(z - this.me.z) < 330; this.dr = (this.dr | 0) + 1; let essais = 3;
     const bas = this.basCiel();
     for (const d of this.drn) {
       if (d.s === 'base') { if (t < d.t) continue; if (sol || essais <= 0 || this.colo?.size && this.colonneProche(d) || !this.commande(d)) { if (essais <= 0) continue; essais--; d.t = t + (d.k === 2 ? 60 : 14) + this.R() * 30; continue; } essais--; const b = this.city.B[d.b], [x, z] = trappe(b); d.x = x; d.z = z; d.y = b.h - 1; d.vx = d.vy = d.vz = 0; d.s = 'vol'; continue; }
       let e = dt; if (!near(d.x, d.z)) { if ((this.dr + d.id) % 3) continue; e = dt * 3; }
-      if (d.s === 'chute') { d.vy -= 9.8 * e; d.x += d.vx * e; d.z += d.vz * e; d.y += d.vy * e; d.h += e * 4; const b = this.city.B.find(b => Math.abs(d.x - b.x) < b.w / 2 && Math.abs(d.z - b.z) < b.d / 2), y = Math.max(b ? b.h : 0, porte(d.x, d.z, d.y + 1)?.y || 0) + .12; if (d.y <= y) { d.y = y; d.s = 'epave'; d.t = t + 50 * SPM; d.vx = d.vy = d.vz = 0; } continue; }
-      if (d.s === 'epave') { if (t > d.t && !near(d.x, d.z)) { d.s = 'base'; d.t = t + 240 * SPM; const b = this.city.B[d.b]; d.x = b.x; d.z = b.z; d.y = b.h - 1; } continue; }
+      if (d.s === 'chute') { d.vy -= 9.8 * e; d.x += d.vx * e; d.z += d.vz * e; d.y += d.vy * e; d.h += e * 4; const b = this.city.B.find(b => Math.abs(d.x - b.x) < b.w / 2 && Math.abs(d.z - b.z) < b.d / 2), y = Math.max(b ? b.h : d.sol || 0, porte(d.x, d.z, d.y + 1)?.y || 0) + .12; if (d.y <= y) { d.y = y; d.s = 'epave'; d.t = t + 50 * SPM; d.vx = d.vy = d.vz = 0; } continue; }
+      if (d.s === 'epave') { if (d.k > 3) continue; if (t > d.t && !near(d.x, d.z)) { d.s = 'base'; d.t = t + 240 * SPM; const b = this.city.B[d.b]; d.x = b.x; d.z = b.z; d.y = b.h - 1; } continue; }
       if (d.s === 'vol' && bas.length && bas.some(g => { const r = d.y > g.y - 3 ? g.k ? 19 : 14 : 7, x = d.x - g.x, z = d.z - g.z; return d.y < g.y + 9 && d.y > (g.tr > 0 ? 0 : g.y - 6) && Math.hypot(x, z) < r && x * d.vx + z * d.vz < .3; })) { d.vx *= 1 - Math.min(1, 4 * dt); d.vz *= 1 - Math.min(1, 4 * dt); d.vy = 0; d.x += d.vx * dt; d.z += d.vz * dt; if (Math.hypot(d.vx, d.vz) < .05) d.vx = d.vz = 0; continue; } // un gros porteur travaille devant : on attend
       if (d.a > t) { d.vx = d.vz = d.vy = 0; if (d.pose && t > d.a - 1.6) { d.pose = false; this.depose(d); } continue; } // dépose, ou surveillance sur place
       for (let q = Math.ceil(e / .151), h = e / q; q > 0; q--) { // pas court : au pas long, un drone dépassait sa cible et tournait autour sans livrer
@@ -47,6 +50,6 @@ export const DRONES = {
         if (d.s !== 'vol' || d.a > t) break; }
     }
   },
-  abat(x, y, z, r) { let n = 0; for (const d of this.drn) if (d.s === 'vol' && Math.hypot(d.x - x, d.y - y, d.z - z) < r + .9) { this.perdu(d); d.w = null; d.a = 0; const l = Math.hypot(d.x - x, d.z - z) || 1; d.vx += (d.x - x) / l * 5; d.vz += (d.z - z) / l * 5; d.vy = 2; d.s = 'chute'; n++; if (d.k === 2) this.emit('news', { m: 'Un drone de la Garde a été abattu.' }); this.emit('drone', { x: d.x, y: d.y, z: d.z, k: d.k }); } return n; },
-  qui(id) { const d = this.drn[id - DR0], B = this.city.B; if (!d) return null; const b = B[d.b], T = d.d >= 0 ? B[d.d] : null, o = { id, from: b.name }; if (d.s === 'chute' || d.s === 'epave') return { ...o, t: 'Drone hors service', w: 'Tombé en route', d: '' }; if (d.k === 2) return { ...o, t: 'Drone de la Garde', w: 'Ronde de surveillance', d: 'Il tourne de carrefour en carrefour, puis rentre se recharger.' }; return { ...o, t: d.k ? 'Drone de colis' : 'Drone de repas', w: d.ch ? `Livre ${T.name}` : 'Rentre à sa base', d: d.ch ? d.k ? 'Un colis pour l\'immeuble.' : `Un repas pour ${this.name(d.c)}, ${this.age[d.c]} ans.` : T ? `Vient de servir ${T.name}.` : '', c: d.ch && !d.k ? d.c : undefined }; },
+  abat(x, y, z, r) { let n = 0; for (const d of this.el ? [...this.drn, ...this.el.drn] : this.drn) if (d.s === 'vol' && Math.hypot(d.x - x, d.y - y, d.z - z) < r + (d.k > 3 ? 2.4 : .9)) { this.perdu(d); d.w = null; d.a = 0; const l = Math.hypot(d.x - x, d.z - z) || 1; d.vx += (d.x - x) / l * 5; d.vz += (d.z - z) / l * 5; d.vy = 2; d.s = 'chute'; n++; if (d.k === 2) this.emit('news', { m: 'Un drone de la Garde a été abattu.' }); this.emit('drone', d.k > 3 ? { x: d.x, y: d.y, z: d.z } : { x: d.x, y: d.y, z: d.z, k: d.k }); } return n; },
+  qui(id) { if (id >= FD0) return this.quiFerme(id); const d = this.drn[id - DR0], B = this.city.B; if (!d) return null; const b = B[d.b], T = d.d >= 0 ? B[d.d] : null, o = { id, from: b.name }; if (d.s === 'chute' || d.s === 'epave') return { ...o, t: 'Drone hors service', w: 'Tombé en route', d: '' }; if (d.k === 2) return { ...o, t: 'Drone de la Garde', w: 'Ronde de surveillance', d: 'Il tourne de carrefour en carrefour, puis rentre se recharger.' }; return { ...o, t: d.k ? 'Drone de colis' : 'Drone de repas', w: d.ch ? `Livre ${T.name}` : 'Rentre à sa base', d: d.ch ? d.k ? 'Un colis pour l\'immeuble.' : `Un repas pour ${this.name(d.c)}, ${this.age[d.c]} ans.` : T ? `Vient de servir ${T.name}.` : '', c: d.ch && !d.k ? d.c : undefined }; },
 };

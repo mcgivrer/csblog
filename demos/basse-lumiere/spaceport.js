@@ -2,7 +2,8 @@
 // Le plan vient de la SPEC-021 d'Infinity Network City (STT). Repère du port : lx le long du terminal (0 à 200), lz vers le large ; le terminal est côté ville, face au parvis.
 import { SPM, makeDoor } from './sim.js';
 import { EMPRISE, autour, piles } from './voies.js';
-import { N, P, E, SITE, VILLE, PLACE } from './ville.js';
+import { N, P, E, SITE, VILLE, PLACE, CHOIX } from './ville.js';
+import { UNIVERS, lire as lirePlanete } from './planete.js';
 import { CREW } from './navette-stt.js';
 const abs = Math.abs, hyp = Math.hypot, mi = Math.min, ma = Math.max, PI = Math.PI;
 export const H0 = 32, AXE = 88; // lz = 0 à 32 m du bord de la ville ; l'entrée du terminal est à lx = 88
@@ -33,7 +34,7 @@ function convient(R) { // 0 : refusé ; sinon, distance de l'axe à la pile la p
 }
 export function port(seed) { // renvoie le repère du port, son nom et sa porte sur le trottoir extérieur de la rue de ceinture ; null si aucun bord ne convient
   if (!VILLE.port) return null; if (memo.has(seed)) return memo.get(seed); const L = []; for (let cote = 0; cote < 4; cote++) { let m = null; for (let axe = 70; axe <= E - 70; axe++) { const R = repere(cote, axe), d = convient(R); if (d && (!m || d > m.d)) m = { ...R, d }; } if (m) L.push(m); }
-  const R = L.length ? L[h01(seed, 71) * L.length | 0] : null; if (R) { const b = Math.floor(R.axe / P), D = [[b, -1, 1], [b, N, 0], [-1, b, 3], [N, b, 2]][R.cote], place = o => makeDoor(D[0], D[1], D[2], o); R.nom = 'Spaceport ' + NOMS[seed % NOMS.length]; R.porte = place(R.axe); R.gar = place(R.axe + (R.axe % P > 32 ? -20 : 20)); R.ilot = [mi(N - 1, ma(0, D[0])), mi(N - 1, ma(0, D[1]))]; R.porte.suite = [[AXE, 24.4], [AXE, -20]].map(q => R.monde(...q)); } memo.set(seed, R); if (R) { const [a, b] = R.monde(PLAN.clos[0], -24), [c, d] = R.monde(PLAN.clos[1], PLAN.clos[2]); SITE.port = [mi(a, c), mi(b, d), ma(a, c), ma(b, d)]; } return dernier = R;
+  const R = L.length ? L[h01(seed, 71) * L.length | 0] : null; if (R) { const b = Math.floor(R.axe / P), D = [[b, -1, 1], [b, N, 0], [-1, b, 3], [N, b, 2]][R.cote], place = o => makeDoor(D[0], D[1], D[2], o); R.nom = 'Spaceport ' + (CHOIX.seed === UNIVERS ? NOMS[seed % NOMS.length] : lirePlanete(CHOIX).ville); /* dans un univers de STT, le port porte le nom de sa ville, comme sur les cartes du vaisseau */ R.porte = place(R.axe); R.gar = place(R.axe + (R.axe % P > 32 ? -20 : 20)); R.ilot = [mi(N - 1, ma(0, D[0])), mi(N - 1, ma(0, D[1]))]; R.porte.suite = [[AXE, 24.4], [AXE, -20]].map(q => R.monde(...q)); } memo.set(seed, R); if (R) { const [a, b] = R.monde(PLAN.clos[0], -24), [c, d] = R.monde(PLAN.clos[1], PLAN.clos[2]); SITE.port = [mi(a, c), mi(b, d), ma(a, c), ma(b, d)]; } return dernier = R;
 }
 export function batiment(seed, zone) { // l'entrée du port dans la liste des immeubles : un lieu sans volume, comme les parcs
   const R = port(seed); if (!R) return null; const [x, z] = R.monde(100, 100), [bx, bz] = R.ilot, sur = zone.findIndex((q, i) => q === 0 && i !== PLACE[1] * N + PLACE[0]), D = R.porte; const g = R.gar, d = g.seg & 3, hz = g.side < 2, i = (g.seg >> 2) % (N + 1), j = (g.seg >> 2) / (N + 1) | 0;

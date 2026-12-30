@@ -13,7 +13,10 @@ export const OBJ = {
   // Marché de Noël : ne se vendent qu'aux chalets de la place de l'Arbre, en décembre
   boule: o('Boule de verre soufflé', 'noel', .1, 12, { don: 2 }), bougie: o('Bougie en cire', 'noel', .3, 9, { don: 1 }), santon: o('Santon peint', 'noel', .2, 11, { don: 2 }), train: o('Petit train en bois', 'noel', .5, 15, { jouer: 1, don: 3, enfant: 1 }), bonnetlaine: o('Bonnet de laine', 'noel', .1, 18, { pose: 'tete', chaud: 4, don: 2 }),
   cire: o('Ciré jaune', 'vetement', .8, 35, { pose: 'haut', chaud: 2, sec: .5 }), // la tenue de départ ; ajouté en dernier, pour que les rayons des boutiques restent ceux d'avant
+  // Produits des fermes (ferme : la boutique qui les vend) : en rayon seulement quand la ville en a reçu, et toujours en fin de liste
+  lait: o('Lait de ferme, 1 L', 'vivre', 1, 3, { faim: .10, cuit: .16, nrj: .03, vie: .02, ferme: 'epicerie' }), fromage: o('Tomme de ferme', 'vivre', .4, 11, { faim: .32, cuit: .46, don: 1, ferme: 'epicerie' }),
 };
+OBJ.bonnetlaine.ferme = 'mode'; // vendu aux chalets en décembre, et dans les boutiques de vêtements quand la laine des fermes est tissée en ville
 export const VEND = { epicerie: ['Épicerie', ['vivre']], pharmacie: ['Pharmacie', ['soin']], mode: ['Vêtements', ['vetement', 'accessoire']], bagages: ['Sacs et bagages', ['sac', 'accessoire']], librairie: ['Librairie', ['livre']], jeux: ['Jeux et jouets', ['jeu']] };
 export const SLOT = { tete: 'Tête', haut: 'Manteau', mains: 'Gants', pieds: 'Pieds', main: 'En main', yeux: 'Yeux', poignet: 'Poignet', cou: 'Cou', taille: 'Taille' };
 export const BASE = 12, FRIGO = 30, PLACARD = 60; // kg : sacoche de coursier, frigo, placard
@@ -32,7 +35,7 @@ export class Avoir { // tout ce que possède le joueur
   perdu() { this.frigo = []; this.placard = []; } // le logement a disparu avec ce qu'il contenait
   plat() { return { habits: 1, sac: this.sac, frigo: this.frigo, placard: this.placard, porte: this.porte, type: this.type, colis: this.colis }; }
 }
-export const rayon = b => VEND[b.sub] ? Object.keys(OBJ).filter((k, i) => VEND[b.sub][1].includes(OBJ[k].c) && (OBJ[k].c === 'vivre' || OBJ[k].c === 'sac' || (i * 7 + b.id) % 4 > 0)) : [];
+export const rayon = (b, F) => VEND[b.sub] ? [...Object.keys(OBJ).filter((k, i) => !OBJ[k].ferme && VEND[b.sub][1].includes(OBJ[k].c) && (OBJ[k].c === 'vivre' || OBJ[k].c === 'sac' || (i * 7 + b.id) % 4 > 0)), ...Object.keys(OBJ).filter(k => OBJ[k].ferme === b.sub && F?.[k] >= 1)] : []; // F : ce que la boutique a reçu des fermes
 export const prixDe = (k, p) => Math.max(1, Math.round(OBJ[k].cr * (.55 + .45 * (p || 9) / 9)));
 // Poids d'un colis : de 0,5 à 24 kg, surtout des petits ; toujours le même pour un même client et un même trajet
 export const poidsColis = m => { const r = (Math.imul((m.c | 0) + 7, 2654435761) ^ Math.imul(m.from + 3, 40503) ^ Math.imul(m.to + 1, 9973)) >>> 0; const u = r % 1000 / 1000; return Math.round((.5 + 23.5 * u ** 2.6) * 2) / 2; };

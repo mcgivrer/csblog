@@ -64,6 +64,9 @@ const beau = { montagnes: f => f.massif > .62 && f.Q.neige < 1100 && f.Q.bois > 
 export function suivant(seed, cell, sorte, max = 4000) {
   let vu = !cell, k = 0, premierVu = null; for (const c of systemes(seed)) { if (!vu) { vu = c === cell; continue; } if (++k > max) break; if (!sorte) return fiche(seed, c); const f = fiche(seed, c, sorte === 'mer'); if (f?.sorte !== sorte) continue; if (beau[sorte](f)) return f; premierVu ||= f; } return premierVu;
 }
+// Un choix propre à chaque monde, sans toucher aux tirages de STT : L, liste de [valeur, poids]
+export const rues = f => hashStr(`${f.seed}:${f.planete}:${f.ville}`) || 1; // la graine de ses rues
+export function tirer(f, quoi, L) { let v = hashStr(`${f.seed}:bl:${f.systeme}:${quoi}`) % 1e4 / 1e4 * L.reduce((s, q) => s + q[1], 0); for (const [k, p] of L) if ((v -= p) < 0) return k; return L[0][0]; }
 // L'adresse et la sauvegarde d'une planète
 export const cleDe = f => ({ seed: f.seed, systeme: f.systeme === premier(f.seed) ? '' : f.systeme, cote: f.cote ? 1 : 0 }), memeMonde = (a, b) => a.seed === b.seed && a.systeme === b.systeme && !!a.cote === !!b.cote;
 export const mondeDe = q => ({ seed: String(q?.seed ?? '').trim().slice(0, 80) || UNIVERS, systeme: /^-?\d{1,4},-?\d{1,4},-?\d{1,4}$/.test(q?.systeme || '') ? q.systeme : '', cote: +(q?.cote || 0) ? 1 : 0 });

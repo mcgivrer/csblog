@@ -38,7 +38,7 @@ export const VIE = {
   },
   arriveBut(c, b, u) { // vrai si l'arrivée est entièrement traitée ici
     const R = this.R, fin = (a, m) => { this.act[c] = a; this.until[c] = this.t + m * SPM * (.7 + R() * .6); return true; };
-    if (u === BUT.COURSES) { const f = this.foy[c], n = this.fn[f], p = PU * b.price / 9, q = Math.max(0, Math.min(SAC, Math.ceil(9 * n - this.prov[f]), Math.floor((this.money[c] - 3) / p), Math.floor(b.stock))); if (b.sub !== 'epicerie') return false; if (!q) this.fqui[f] = -1; else { this.money[c] -= q * p; b.stock -= q; b.vendu = (b.vendu || 0) + q; this.panier[c] = q; this.vj.courses++; if (this.res.coupe) this.eau[f] += 4 * n; } this.soif[c] = 0; return fin(4, 13); }
+    if (u === BUT.COURSES) { const f = this.foy[c], n = this.fn[f], p = PU * b.price / 9, q = Math.max(0, Math.min(SAC, Math.ceil(9 * n - this.prov[f]), Math.floor((this.money[c] - 3) / p), Math.floor(b.stock))); if (b.sub !== 'epicerie') return false; if (!q) this.fqui[f] = -1; else { this.money[c] -= q * p; b.stock -= q; b.vendu = (b.vendu || 0) + q; this.panier[c] = q; if (b.fe) this.achatFerme(c, b, f); this.vj.courses++; if (this.res.coupe) this.eau[f] += 4 * n; } this.soif[c] = 0; return fin(4, 13); }
     if (u === BUT.ENTRETIEN) { this.vj.cv++; return fin(1, 32); }
     if (u === BUT.BOIRE) { if (b.stock >= 1 && this.money[c] >= 4) { this.money[c] -= 4; b.stock -= .3; this.soif[c] = 0; this.vj.bu++; this.fun[c] = Math.min(1, this.fun[c] + .08); } return fin(4, 28); }
     if (u === BUT.VOYAGE) return this.arriveVoyage(c, b); return false;
@@ -62,6 +62,7 @@ export const VIE = {
   },
   // --- Ce que dit la fiche d'un habitant
   dire(c) {
+    if (this.berger(c)) return this.direBerger(c);
     const u = this.but[c], s = this.st[c], B = this.city.B, w = this.work[c], b = B[Math.max(0, s ? this.dest[c] : this.loc[c])], sac = this.panier[c];
     if (u === BUT.VOYAGE || s === 8) return this.direVoyage(c); if (s === 7) return { now: `En intervention, ${B[w]?.name || 'les secours'}`, say: B[w]?.sub === 'caserne' ? 'Reculez, s\'il vous plaît.' : 'Laissez-nous passer.' };
     if (sac && s) return { now: `Rapporte ses courses à la maison (${sac} repas)`, say: 'Le frigo était vide.' };
@@ -80,5 +81,5 @@ export const VIE = {
     if (k !== r.coupe) { if (k > r.coupe) this.emit('news', { m: `Réservoirs presque vides : l'eau est coupée ${k > 1 ? 'dans ' + k + ' quartiers' : 'au Bas-Port'}` }); else if (!k) this.emit('news', { m: 'L\'eau est rétablie dans toute la ville', good: 1 }); r.coupe = k; }
     for (const b of B) b.lits = 0; for (let c = 0; c < n; c++) if (this.but[c] === BUT.SOIGNE && this.st[c] === IN) B[this.loc[c]].lits++;
   },
-  bilanVie() { let soif = 0, act = 0, cho = 0, vides = 0; for (let c = 0; c < this.pop; c++) { if (this.soif[c] > .75) soif++; if (this.age[c] >= 18 && this.age[c] < 66) { act++; if (this.work[c] < 0) cho++; } } for (let f = 0; f < this.nf; f++) if (this.prov[f] < 1) vides++; const B = this.city.B; return { soif, act, cho, vides, nf: this.nf, prov: this.prov.reduce((a, v) => a + v, 0) / this.pop, offres: this.offres.reduce((a, i) => a + B[i].cap - B[i].jobs, 0), eau: this.res.v / this.res.cap, coupe: this.res.coupe, conso: this.res.conso * 1440, prod: this.res.prod * 1440, j: this.vj, h: this.vh }; },
+  bilanVie() { let soif = 0, act = 0, cho = 0, vides = 0; for (let c = 0; c < this.pop; c++) { if (this.soif[c] > .75) soif++; if (this.age[c] >= 18 && this.age[c] < 66) { act++; if (this.work[c] < 0) cho++; } } for (let f = 0; f < this.nf; f++) if (this.prov[f] < 1) vides++; const B = this.city.B; return { soif, act, cho: cho - (this.el?.G.size || 0), vides, nf: this.nf, prov: this.prov.reduce((a, v) => a + v, 0) / this.pop, offres: this.offres.reduce((a, i) => a + B[i].cap - B[i].jobs, 0), eau: this.res.v / this.res.cap, coupe: this.res.coupe, conso: this.res.conso * 1440, prod: this.res.prod * 1440, j: this.vj, h: this.vh }; },
 };
