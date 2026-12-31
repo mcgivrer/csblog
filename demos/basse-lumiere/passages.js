@@ -118,7 +118,7 @@ export const PASSAGES = {
       const n = a.cy < .02 ? 0 : a.cy > a.y1 - .02 ? 1 : -1, but = a.vers ? a.y1 : 0, d = Math.hypot(a.x - me.x, a.z - me.z), ici = me.asc === a.k; let ob = 0, oh = 0;
       if (abs(a.cy - but) > .001) { if (a.bas < .01 && a.haut < .01) { const r = abs(but - a.cy), v = Math.min(V, .35 + Math.sqrt(3.2 * r), a.t += dt * 1.8); a.cy = r < v * dt ? but : a.cy + Math.sign(but - a.cy) * v * dt; if (a.cy === but) { a.t = 0; a.ouvre = 2.5; a.tp = t; } } }
       else {
-        a.t = 0; if (a.ouvre > 0) a.ouvre -= dt; const F = a.f[n].filter(c => R.get(c).q), S = a.in.filter(c => R.get(c).n !== n && !R.get(c).e), passe = a.ex.length > 0 || a.in.some(c => R.get(c).e), plein = a.in.length >= PLACES || a.in.length && t - a.dep > 8, moi = d < 3.4 && (n ? me.plat === a.st && abs((me.y || 0) - a.y1) < 1 : me.on !== false && (me.y || 0) < 1 && !(me.plat >= 0)); /* sur le quai, « on » est faux : seul le numéro de station compte */
+        a.t = 0; if (a.ouvre > 0) a.ouvre -= dt; const F = a.f[n].filter(c => R.get(c).q), S = a.in.filter(c => R.get(c).n !== n && !R.get(c).e), passe = a.ex.length > 0 || a.in.some(c => R.get(c).e), moi = d < 3.4 && (n ? me.plat === a.st && abs((me.y || 0) - a.y1) < 1 : me.on !== false && (me.y || 0) < 1 && !(me.plat >= 0)); /* sur le quai, « on » est faux : seul le numéro de station compte */ const plein = a.in.length >= (ici || moi ? 5 : PLACES) || a.in.length && t - a.dep > 8; /* le joueur a besoin de sa place */
         if (a.appel !== undefined && a.appel !== n && !passe) { a.vers = a.appel; a.appel = undefined; a.ouvre = 0; }
         else {
           if (a.appel === n) { a.appel = undefined; a.ouvre = 5; } if (S.length || passe || F.length && !plein || ici || moi) a.ouvre = Math.max(a.ouvre, .7);

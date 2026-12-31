@@ -72,5 +72,14 @@ export function makeCamera({ champ, bati, courbes, segs, arbres, cages, places =
   const contient = (k, x, y, z, m) => { const c = O[k + 4], s = O[k + 5], ex = x - O[k], ez = z - O[k + 3]; return Math.abs(ex * c - ez * s) < O[k + 6] + m && Math.abs(ex * s + ez * c) < O[k + 7] + m && y > O[k + 1] - m && y < O[k + 2] + m; }, touche = (x, y, z, m, hote) => { for (let i = 0; i < n; i++) { const k = i * N; if (contient(k, x, y, z, m) && !(hote && O[k + 8] !== 2 && contient(k, ...hote, 0))) return true; } return false; };
   // Le point est-il dans un objet ? Sert aux contrôles
   const dedans = (x, y, z, m = 0) => { autour(x, y, z, 1.5); for (let i = 0; i < n; i++) { const k = i * N; if (O[k + 8] === 2) continue; const c = O[k + 4], s = O[k + 5], ex = x - O[k], ez = z - O[k + 3]; if (Math.abs(ex * c - ez * s) < O[k + 6] + m && Math.abs(ex * s + ez * c) < O[k + 7] + m && y > O[k + 1] - m && y < O[k + 2] + m) return [...O.subarray(k, k + 9)].map(v => +v.toFixed(2)); } return null; };
-  return { autour, boite, libre, place, orbite, touche, dedans, dansSuivi, occupe, etat: E, saison(L) { plus = L; }, recule(d) { E.cd = d; }, get n() { return n; }, total: src.length };
+  // Autour d'un point : distance et normale de chaque obstacle réuni par autour, du numéro a au numéro b ; distance négative dedans, avec la sortie la plus courte (jamais par le dessous d'un volume posé au sol). Pour le vol libre (vol.js)
+  function bords(x, y, z, m, f, a = 0, b = n) {
+    for (let i = a; i < b; i++) {
+      const k = i * N, w = y - (O[k + 1] + O[k + 2]) / 2, dw = Math.abs(w) - (O[k + 2] - O[k + 1]) / 2; if (dw > m) continue; const c = O[k + 4], s = O[k + 5], ex = x - O[k], ez = z - O[k + 3], u = ex * c - ez * s, du = Math.abs(u) - O[k + 6]; if (du > m) continue; const v = ex * s + ez * c, dv = Math.abs(v) - O[k + 7]; if (dv > m) continue;
+      let nu = 0, nv = 0, nw = 0, d; if (du <= 0 && dv <= 0 && dw <= 0) { const h = w < 0 && O[k + 1] < 2.5 ? -1e9 : dw; d = Math.max(du, dv, h); if (d === h) nw = Math.sign(w) || 1; else if (d === du) nu = Math.sign(u) || 1; else nv = Math.sign(v) || 1; }
+      else { nu = Math.max(du, 0) * Math.sign(u); nv = Math.max(dv, 0) * Math.sign(v); nw = Math.max(dw, 0) * Math.sign(w); d = Math.hypot(nu, nv, nw); if (d > m) continue; nu /= d; nv /= d; nw /= d; }
+      f(nu * c + nv * s, nw, nv * c - nu * s, d, O[k + 8], i);
+    }
+  }
+  return { autour, boite, libre, place, orbite, touche, bords, dedans, dansSuivi, occupe, etat: E, saison(L) { plus = L; }, recule(d) { E.cd = d; }, get n() { return n; }, total: src.length };
 }

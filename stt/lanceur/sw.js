@@ -4,17 +4,19 @@
    - la coquille du lanceur (STT_COQUILLE et vignettes) : gardée à l'installation, servie réseau d'abord ;
    - les pages des produits (STT_PRODUITS) : réseau d'abord, cache si le réseau manque ou tarde (4 s) ; chaque page
      ouverte est gardée, sans ses paramètres d'URL, avec au plus une autre page du même produit que sa page d'entrée ;
+   - leurs annexes (la ville commune, montrée dans un cadre) : comme les pages, une seule copie pour tous les produits ;
    - three.js sur jsDelivr et les polices Google : cache d'abord (adresses versionnées ou stables).
    Tout le reste (documents, éditeur, sous-ressources des produits) passe sans intervention. */
 importScripts('apps/lanceur/produits.js');
 
-const VERSION = '1.3.8';
+const VERSION = '1.4.1';
 const COQUILLE = 'stt-lanceur-' + VERSION;
 const { produits: PRODUITS, ressources: RESSOURCES } = self.STT_CACHES;
 const BASE = new URL('./', self.location).href;                                  // racine du dépôt, avec « / » final
 const FICHIERS = self.STT_COQUILLE.concat(self.STT_PRODUITS.map(p => 'apps/lanceur/' + p.image));
 const DANS_COQUILLE = new Set(FICHIERS.concat(['apps/lanceur/index.html']));
 const DELAI_RESEAU = 4000;
+const ANNEXES = new Set(self.STT_PRODUITS.flatMap(p => p.annexes || []));
 const externe = u => (u.hostname === 'cdn.jsdelivr.net' && u.pathname.startsWith('/npm/three@'))
   || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 
@@ -46,6 +48,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (req.mode !== 'navigate') return;
+  if (ANNEXES.has(chemin)) { e.respondWith(reseauDabord(e, PRODUITS, BASE + chemin)); return; }
   const p = self.STT_PRODUITS.find(x => x.prefixe && chemin.startsWith(x.prefixe));      // sans préfixe : page hors du dépôt
   if (p) e.respondWith(reseauDabord(e, PRODUITS, BASE + chemin, cache => ranger(cache, p, BASE + chemin), null, p));
 });

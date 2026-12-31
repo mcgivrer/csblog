@@ -19,6 +19,7 @@ export function makeApercu(ren, gens) {
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z), V4 = (x, y, z, w) => new THREE.Vector4(x, y, z, w);
   const STUDIO = { uIn: 1, uHo: 0, uInA: V3(-9, -9, -9), uInB: V3(9, 9, 9), uLp: [V4(1.9, 2.5, 2.6, 5), V4(-2.3, 1.7, -1.9, 4), V4(-2.2, 1.2, 2.2, 3), V4(1.6, 2.2, -2.2, 3)], uLc: [V3(2.05, 1.66, 1.30), V3(.40, .85, 1.10), V3(.50, .50, .56), V3(1.20, .74, .34)], uDay: 0, uRain: 0, uWet: 0, uFlash: 0, uSnow: 0, uSnowF: 0, uSky: ciel, uSkyB: V3(0, 0, 0), uSunCol: V3(0, 0, 0), uLamp: 0, uShP: 0 };
   const garde = {}, ici = V3(0, 0, 0), but = V3(0, 0, 0); let vu = null; // cadrage courant, qui glisse d'une partie du corps à l'autre
+  ren.compileAsync(plan, oc).catch(() => { }); // le petit programme de la copie, compilé à côté
   return {
     get pret() { return true; }, coupe() { vu = null; },
     // cv : canevas 2D ; T : tenue ; a : angle ; C : cadrage ; w : tissu mouillé, de 0 à 1

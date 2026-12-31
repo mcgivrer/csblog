@@ -24,6 +24,46 @@
  },
  "news": [
   {
+    "id": "2026-12-31-vol-libre",
+    "date": "2026-12-31",
+    "title": "Basse-Lumière: free flight",
+    "url": "stt/inc-demo.html",
+    "text": "take the camera and fly between the towers of the living city, with a keyboard, a mouse, a controller or your thumbs. You choose the time, the weather and the season, the size and style of the city, and the planet it stands on. The same city now also waits at the end of the descent in <a href=\"stt/presentation.html\" target=\"_blank\" rel=\"noopener\">the presentation</a> and in <a href=\"stt/observation-des-etoiles.html\" target=\"_blank\" rel=\"noopener\">Star Observation</a>. It takes about half a minute to get ready on a laptop. In English, French, German or Spanish.",
+    "thumb": {
+      "img": "stt/img/vol-libre.png"
+    },
+    "themes": [
+      "city",
+      "simulation",
+      "3d",
+      "space"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "stt/img/vol-libre-rue.webp"
+  },
+  {
+    "id": "2026-12-31-couleur-des-mondes",
+    "date": "2026-12-31",
+    "title": "Every star paints its own plants",
+    "url": "demos/basse-lumiere/jeu.html",
+    "text": "green under a yellow star, copper or plum under a red dwarf, blue under a hot one: trees, grass and hedges now take their colour from the light they live on, in Basse-Lumière and, seen from orbit, in <a href=\"stt/\" target=\"_blank\" rel=\"noopener\">Space Travel &amp; Transport</a>. The spaceport has come alive too: tugs, marshallers and baggage handlers work around every shuttle, and its engines blow across the wet ground at take-off. Saved games carry over.",
+    "thumb": {
+      "img": "demos/basse-lumiere/icones/jeu-192.png"
+    },
+    "themes": [
+      "game",
+      "city",
+      "simulation",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "articles/basse-lumiere/img/flore.webp"
+  },
+  {
     "id": "2026-12-30-basse-lumiere-escale",
     "date": "2026-12-30",
     "title": "Basse-Lumière: step off the ship",

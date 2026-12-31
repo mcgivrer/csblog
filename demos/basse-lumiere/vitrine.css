@@ -1,7 +1,7 @@
 /* Basse-Lumière : page de présentation. La ville du jeu tourne derrière le texte. */
 html.vit{height:auto;background:#0b1220;scroll-behavior:smooth}
 body.vit{height:auto;overflow:auto;overflow-x:clip;touch-action:auto;user-select:text;-webkit-user-select:text;font-size:17px;line-height:1.55;background:none}
-body.vit>:not(#c):not(#recit):not(#fond):not(#voile):not(#noir):not(#barre):not(#chville):not(#chplan):not(dialog){visibility:hidden!important;pointer-events:none!important}
+body.vit>:not(#c):not(#recit):not(#fond):not(#voile):not(#noir):not(#barre):not(#chville):not(#chplan):not(#gen):not(dialog){visibility:hidden!important;pointer-events:none!important}
 body.vit #c{opacity:0;transition:opacity 1.4s;pointer-events:none}body.vit.direct #c{opacity:1}
 #recit,#fond,#voile,#noir,#barre{display:none}body.vit #recit{display:block}body.vit :is(#fond,#voile,#noir){display:block;position:fixed;inset:0;pointer-events:none}body.vit #barre{display:flex}
 #fond img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s}#fond img.on{opacity:1}
@@ -46,6 +46,17 @@ dialog#loupe{border:0;background:rgba(11,18,32,.95);color:var(--ink);max-width:n
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px) minmax(0,1fr);gap:26px;align-items:center}.duo h3{margin-top:0}.duo p{font-size:16px}.nb.quatre{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:900px){#voile{padding-top:15vh}#voile b{font-size:min(30vw,24vh);line-height:.86;white-space:normal}#voile b br{display:inline}.duo{grid-template-columns:minmax(0,1fr);gap:4px}.duo svg{max-width:340px;margin-inline:auto!important}.nb.quatre{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .suite{display:inline-flex;align-items:center;min-height:44px;color:#ffc27d;font-weight:600;text-underline-offset:4px}
+
+/* fabrication de la ville : une icône et sa jauge, en bas à droite, tant qu'il y a du travail. Les mouvements passent par transform : ils continuent même quand le moteur occupe la page */
+#gen{display:none}body.vit #gen{--p:0;position:fixed;z-index:4;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:12px;align-items:center;width:min(352px,calc(100vw - 32px));padding:11px 14px 14px 12px;border:1px solid transparent;background:var(--coins),var(--filet),var(--voile),rgba(15,26,48,.94);color:var(--ink);pointer-events:none;transition:opacity .5s,transform .5s,visibility .5s;opacity:1}
+body.vit #gen.fait{opacity:0;transform:translateY(10px);visibility:hidden}
+#gen .gi{position:relative;height:38px;display:flex;align-items:flex-end;gap:2px;overflow:hidden;border-bottom:1px solid var(--dim2)}#gen u{flex:1;height:100%;text-decoration:none;transform-origin:bottom;transform:scaleY(clamp(.06,calc((var(--p) - var(--d))*var(--h)*2.2),var(--h)));transition:transform .5s;background:repeating-linear-gradient(180deg,rgba(94,234,212,.85) 0 2px,rgba(37,55,92,.95) 2px 6px)}#gen u:nth-child(1){--d:0;--h:.5}#gen u:nth-child(2){--d:.12;--h:.86}#gen u:nth-child(3){--d:.26;--h:.64}#gen u:nth-child(4){--d:.4;--h:1}#gen u:nth-child(5){--d:.54;--h:.44}
+#gen .gi b{position:absolute;left:0;right:0;top:0;height:2px;background:var(--na);box-shadow:0 0 8px var(--na);animation:gen-trait 2.2s ease-in-out infinite alternate;will-change:transform}@keyframes gen-trait{to{transform:translateY(35px)}}
+#gen .gt{display:grid;min-width:0}#gen strong{font:700 13px/1.35 var(--mono);color:var(--ink)}#gen small{font:500 13px/1.35 var(--txt);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gen em{font:700 15px/1 var(--mono);font-style:normal;color:var(--cy);font-variant-numeric:tabular-nums;min-width:4.6ch;text-align:right}
+#gen .gj{position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden;background:rgba(37,55,92,.9)}#gen s{position:absolute;inset:0;background:var(--cy);transform-origin:left;transform:scaleX(var(--p));transition:transform .4s;text-decoration:none}#gen q{position:absolute;inset:0;width:34%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:gen-reflet 1.7s linear infinite;will-change:transform}#gen q::before,#gen q::after{content:none}@keyframes gen-reflet{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
+#gen.pret :is(.gi b,q){display:none}#gen.panne .gj,#gen.panne em{display:none}
+@media(max-width:900px){body.vit #gen{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));grid-template-columns:30px auto;width:auto;column-gap:7px;padding:5px 8px 7px 7px;--k1:7px}#gen .gt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#gen .gi{height:22px;gap:1px}@keyframes gen-trait{to{transform:translateY(19px)}}#gen em{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#gen .gi b,#gen q{animation:none;display:none}#gen u,#gen s,body.vit #gen{transition:none}}
 
 /* Charte McGivrer */
 #recit .pan{border:1px solid var(--line)}#accueil .pan{border:0}#recit h2{color:var(--na)}#recit h3{letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}#recit .go,#barre button{font-family:var(--mono)}#fiche{border:1px solid var(--line);border-left:2px solid var(--cy)}#fiche strong{color:var(--na)}#recit .go{font-size:16px;font-weight:700}
