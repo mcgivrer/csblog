@@ -3,6 +3,8 @@
    - entree  : page ouverte par le lanceur (une page d'entrée courte qui redirige, comme celle de l'ODE, est suivie :
                sa cible est gardée avec elle) ;
    - prefixe : pages du produit que le service worker garde quand on les ouvre (la page d'entrée et la dernière autre) ;
+   - une page qui vit ailleurs que dans ce dépôt (la visite de Basse-Lumière, sur le blog) a une adresse complète pour
+     « entree » et pas de « prefixe » : le lanceur l'ouvre, sans rien garder d'elle ni proposer « Garder hors ligne » ;
    - image   : vignette, relative à apps/lanceur/ (tools/pwa/images.py) ;
    - infos   : faits courts du panneau de la galerie (version, commandes…) : à tenir à jour aux livraisons, comme le README.
    Ajouter un produit : une entrée ici, sa vignette dans tools/pwa/images.py (VIGNETTES), un raccourci au besoin
@@ -28,6 +30,10 @@ self.STT_PRODUITS = [
     resume: 'Dessinez un véhicule, puis conduisez-le dans la ville, sous la pluie ou la neige.',
     entree: 'demos/cyber-cars/cyber-cars.html', prefixe: 'demos/cyber-cars/', image: 'img/cyber.webp',
     infos: ['Version 1.6.0', 'Mobilier urbain qui s\u2019abîme, piétons et circulation qui s\u2019écartent', 'Photo : F8, vidéo : Maj + F8'] },
+  { id: 'visite', genre: 'demo', nom: 'Visite de Basse-Lumière',
+    resume: 'Une page à faire défiler et, derrière le texte, une ville où douze mille personnes vivent leur journée.',
+    entree: 'https://mcgivrer.github.io/csblog/demos/basse-lumiere/visite.html', image: 'img/visite.webp',
+    infos: ['Version 0.30.0', 'Suivez un passant, choisissez l’heure', 'Au bout, on entre dans le jeu Basse-Lumière'] },
   { id: 'configurateur', genre: 'demo', nom: 'gen-planet, configurateur',
     resume: 'Réglez chaque paramètre d’une planète et visitez-la aussitôt.',
     entree: 'demos/planete-generator-demo/planete-generator-demo.html', prefixe: 'demos/planete-generator-demo/', image: 'img/configurateur.webp',
