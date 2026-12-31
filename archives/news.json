@@ -24,11 +24,71 @@
  },
  "news": [
   {
+    "id": "2026-12-31-zone-de-fret",
+    "date": "2026-12-31",
+    "title": "Basse-Lumière: the port takes on freight",
+    "url": "demos/basse-lumiere/jeu.html",
+    "text": "cargo shuttles now land at the spaceport. Crane operators and self-driving carriers unload them, and trucks take the containers through the traffic to the shop, factory or hospital that was waiting for them. Passengers get a new two-deck shuttle, with a glass upper deck and a ramp for the luggage. Saved games carry over. In English, French, German or Spanish.",
+    "thumb": {
+      "img": "demos/basse-lumiere/icones/jeu-192.png"
+    },
+    "themes": [
+      "game",
+      "city",
+      "simulation",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "articles/basse-lumiere/img/fret.webp"
+  },
+  {
+    "id": "2026-12-31-campagne-et-traces",
+    "date": "2026-12-31",
+    "title": "Basse-Lumière: harvest time, and tracks in the snow",
+    "url": "demos/basse-lumiere/jeu.html",
+    "text": "people live in the villages around the city now. They walk home, drive to town and wait for the shuttle, while large self-driving machines plough, sow and harvest through the year. Down in the streets, wheels and boots leave real marks in the snow and on wet roads, and busy lanes wear down first.",
+    "thumb": {
+      "img": "demos/basse-lumiere/icones/jeu-192.png"
+    },
+    "themes": [
+      "game",
+      "city",
+      "simulation",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "articles/basse-lumiere/img/moisson.webp"
+  },
+  {
+    "id": "2026-12-31-equipage",
+    "date": "2026-12-31",
+    "title": "Space Travel & Transport: meet your crew",
+    "url": "stt/",
+    "text": "the people you hire now have realistic faces, their own hairstyles, and a uniform in the colours of their company. The faces come from <a href=\"http://www.makehumancommunity.org/\" target=\"_blank\" rel=\"noopener\">MakeHuman</a>, a free tool, and its community. This is version 2.45 of the game, still in alpha.",
+    "thumb": {
+      "img": "stt/img/icones/stt-icon-192.png"
+    },
+    "themes": [
+      "game",
+      "space",
+      "simulation",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "stt/img/equipage.webp"
+  },
+  {
     "id": "2026-12-31-vol-libre",
     "date": "2026-12-31",
     "title": "Basse-Lumière: free flight",
     "url": "stt/inc-demo.html",
-    "text": "take the camera and fly between the towers of the living city, with a keyboard, a mouse, a controller or your thumbs. You choose the time, the weather and the season, the size and style of the city, and the planet it stands on. The same city now also waits at the end of the descent in <a href=\"stt/presentation.html\" target=\"_blank\" rel=\"noopener\">the presentation</a> and in <a href=\"stt/observation-des-etoiles.html\" target=\"_blank\" rel=\"noopener\">Star Observation</a>. It takes about half a minute to get ready on a laptop. In English, French, German or Spanish.",
+    "text": "take the camera and fly between the towers of the living city, with a keyboard, a mouse, a controller or your thumbs. You choose the time, the weather and the season, the size and style of the city, and the planet it stands on. The same city now also waits at the end of the descent in <a href=\"stt/presentation.html\" target=\"_blank\" rel=\"noopener\">the presentation</a> and in <a href=\"stt/observation-des-etoiles.html\" target=\"_blank\" rel=\"noopener\">Star Observation</a>. Press N, or the Sound button, and you will hear the city from where you are. It takes about half a minute to get ready on a laptop. In English, French, German or Spanish.",
     "thumb": {
       "img": "stt/img/vol-libre.png"
     },

@@ -99,7 +99,7 @@ export function makeAmbiances(A, base = new URL('./audio/', import.meta.url).hre
     { let i = 0; for (const [id, x, y, z, v] of M.navettes(c, 80)) if (i++ < 2) couche('nav' + id, 'navette-boucle', vite ? 0 : .5 + .5 * cl(v / 20, 0, 1), { x, y, z, genre: 'tram', d: .9 + .2 * cl(v / 25, 0, 1) }); }
     const gz = M.gaz?.()?.moteurs; if (gz) { // au spaceport : grondement des propulseurs au décollage et à la pose ; au sol, moteurs arrêtés, on n'entend que le tracteur
       if (gz.p > .01 && gz.d < 700) couche('moteurs', 'navette-moteurs', vite ? 0 : .12 + .88 * gz.p, { x: gz.x, y: gz.y, z: gz.z, genre: 'porteur', d: .82 + .26 * gz.p });
-      if (gz.tr) couche('tracteur', 'tram-boucle', vite ? 0 : .30, { x: gz.tr[0], y: .8, z: gz.tr[1], genre: 'tram', d: .62 + gz.tr[2] / 24 }); }
+      if (gz.tr) couche('tracteur', 'tram-boucle', vite ? 0 : .30, { x: gz.tr[0], y: .8, z: gz.tr[1], genre: 'tram', d: .62 + gz.tr[2] / 24 }); if (gz.coup && gz.coup.n !== avant.coup) { if (avant.coup !== undefined && !vite) jouer('porte-immeuble', { x: gz.coup.x, y: gz.coup.y, z: gz.coup.z, genre: 'porteur', d: al(.52, .62), g: 1.6 }); avant.coup = gz.coup.n; } }
     { let i = 0; for (const [id, k, x, y, z, v] of M.porteurs(c, 190)) if (!gz?.muettes.has(id) && i++ < 2) couche('pt' + id, 'navette-boucle', vite ? 0 : k === 2 ? .35 : 1.5, { x, y, z, genre: 'porteur', d: k === 2 ? .42 : k ? .50 : .60 }); }
     { let i = 0; for (const [id, x, y, z, v] of M.drones(c, 45)) if (i++ < 2) couche('dr' + id, 'drone-boucle', vite ? 0 : 1, { x, y, z, genre: 'tram', d: .92 + .16 * cl(v / 16, 0, 1) }); }
     // feux : véhicules et immeubles

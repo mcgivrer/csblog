@@ -1,7 +1,7 @@
 // Basse-Lumière — propulseurs d'attitude des navettes, côté image : jets, bouffées de gaz, et faisceaux des projecteurs des aires. Les règles sont dans rcs.js.
 import * as THREE from 'three';
 import { mesh, mat, inst } from './world.js';
-import { BUSES, LONGUEUR, enVol, demandes } from './rcs.js';
+import { buses, LONGUEUR, enVol, demandes } from './rcs.js';
 import { hasard, lisse } from './spaceport.js';
 
 const VAP = '(amb(vec3(0.,1.,0.))*1.5+lamps(vW)*.8+uSunCol*.55)', MELANGE = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
@@ -21,7 +21,7 @@ export function makeRcs() {
     o: [jets, bouf], bruit,
     debut(dt) { pas = Math.min(.1, Math.max(0, dt)); T += pas; nj = 0; bruit.n = 0; bruit.d = 1e9; },
     navette(e, M, C, point) { // e : { id, s, ph, u, x, y, z } ; M : attitude de l'appareil ; point : pose un point lumineux dans le repère de la navette
-      const d = Math.hypot(e.x - C.x, e.y - C.y, e.z - C.z); let q = etats.get(e.id); if (!enVol(e.ph, e.u) || d > 800) { if (q) etats.delete(e.id); return; } if (!q) etats.set(e.id, q = { l: new Float32Array(BUSES.length), b: new Float32Array(BUSES.length), x: e.x, y: e.y, z: e.z, v: [0, 0, 0] }); if (pas > 0) { const k = 1 / pas, f = Math.hypot(e.x - q.x, e.y - q.y, e.z - q.z) * k > 140 ? 0 : k; q.v = [(e.x - q.x) * f, (e.y - q.y) * f, (e.z - q.z) * f]; q.x = e.x; q.y = e.y; q.z = e.z; } demandes(e.s, e.ph, e.u, T, e.id, D);
+      const d = Math.hypot(e.x - C.x, e.y - C.y, e.z - C.z); let q = etats.get(e.id); if (!enVol(e.ph, e.u) || d > 800) { if (q) etats.delete(e.id); return; } if (!q) etats.set(e.id, q = { l: new Float32Array(24), b: new Float32Array(24), x: e.x, y: e.y, z: e.z, v: [0, 0, 0] }); if (pas > 0) { const k = 1 / pas, f = Math.hypot(e.x - q.x, e.y - q.y, e.z - q.z) * k > 140 ? 0 : k; q.v = [(e.x - q.x) * f, (e.y - q.y) * f, (e.z - q.z) * f]; q.x = e.x; q.y = e.y; q.z = e.z; } demandes(e.s, e.ph, e.u, T, e.id, D); const BUSES = buses(e.s);
       for (let i = 0; i < BUSES.length; i++) { const on = D[i], av = q.l[i], l = q.l[i] += (on - av) * (1 - Math.exp(-pas * (on ? 38 : 13))); if (l < .02) continue; const b = BUSES[i]; v.set(...b.p).applyMatrix4(M); w.set(...b.n).transformDirection(M); jet(v.x, v.y, v.z, LONGUEUR * (.55 + .45 * l), w.x, w.y, w.z, l, .30, 0, i + e.id % 50); point(b.p, [.80, .90, 1], 1.5 * l, .9); if (l > .3 && av <= .3) { bruit.n++; if (d < bruit.d) { bruit.d = d; bruit.x = v.x; bruit.y = v.y; bruit.z = v.z; } }
         if (l > .25 && d < 420) { q.b[i] += pas * 20 * l; while (q.b[i] >= 1) { q.b[i]--; const g = P[ip++ % MAXP]; g.t = T; g.v = .75 + .5 * hasard(ip, i, 1); g.k = l; g.g = ip % 97 / 97; g.p = [v.x, v.y, v.z]; g.d = [w.x, w.y, w.z]; g.e = q.v; } } } },
     faisceaux(K, k, monde, cap) { // les huit projecteurs d'une aire, chacun à son tour ; K : l'aire, k : allumage

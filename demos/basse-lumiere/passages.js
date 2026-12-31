@@ -95,7 +95,7 @@ export const PASSAGES = {
     this.trains.forEach((r, n) => { const L = this.city.lines[r.l], [x, z] = linePos(L, r.s); if (!this.enVue(x, z, R)) return; range(-1 - n, 1, r.pax, this.approche(r)); const e = E.get(`r${r.id}`); if (e) for (let i = 0; i < e.length; i += 2) o.push(-1 - n, e[i], e[i + 1]); });
     for (const u of this.buses) { const k = u.car; if (!k || k.x === undefined || !this.enVue(k.x, k.z, R)) continue; range(k.id, 0, u.pax, this.approche(u)); const e = E.get(k.id); if (e) for (let i = 0; i < e.length; i += 2) o.push(k.id, e[i], e[i + 1]); }
     for (const k of this.cars) if (k.eq?.length && k.x !== undefined && this.enVue(k.x, k.z, R)) k.eq.forEach((c, i) => o.push(k.id, c, i)); for (const f of this.aer) if (f.c >= 0 && this.enVue(f.x, f.z, R)) o.push(f.id, f.c, 1);
-    for (const q of this.pq) { const s = this.city.slots[q.s]; if (this.st[q.c] === CAR && this.enVue(s.x, s.z, R)) o.push(5e6 + q.s, q.c, 0); } return o;
+    for (const q of this.pq) { const s = this.city.slots[q.s]; if (this.st[q.c] === CAR && this.enVue(s.x, s.z, R)) o.push(5e6 + q.s, q.c, 0); } if (this.cp) this.aBordCampagne(o); return o;
   },
   // --- Ascenseurs des stations : même ordre que ascenseurs.js, qui ne fait plus que les dessiner
   cages() {

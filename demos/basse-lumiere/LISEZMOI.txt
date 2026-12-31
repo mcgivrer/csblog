@@ -1,7 +1,7 @@
 Basse-Lumière — le jeu et la visite, versions installables
 ==========================================================
 
-Version du jeu : v0.35.2. Documents : 2.4.
+Version du jeu : v0.40.0. Documents : 2.4.
 
 Contenu
   jeu.html              le jeu            (jeu.webmanifest)
@@ -25,7 +25,7 @@ Installer
   Le jeu et la visite s'installent séparément.
 
 Hors ligne
-  Après une première visite, le code, les images et les polices sont gardés (environ 17 Mo).
+  Après une première visite, le code, les images et les polices sont gardés (environ 18 Mo).
   Les sons (14 Mo) le sont à mesure qu'on les entend, ou tous ensemble une fois l'application installée.
   Seul Gemini Nano, facultatif, a besoin d'être téléchargé à part par Chrome.
 

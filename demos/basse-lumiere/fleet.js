@@ -9,12 +9,16 @@ import { PLANCHES } from './autos.js';
 import { MIL, milOf } from './factions.js';
 import { PORTEURS } from './porteurs.js';
 import { sosDe } from './secours-sim.js';
+import { INVITES } from './invites.js';
+import { MACHINES, MODELES_MACHINES, machineDe } from './engins-agricoles.js';
+import { CAMIONS_FRET, MODELES_FRET } from './fret-camions.js';
+import { camionFret, NOMS_FRET } from './fret.js';
 
 // Matières : 0 peinture, 1 vitrage, 2 phare, 3 feu, 4 néon, 5 mat noir, 6 propulseur, 7 métal, 8 couleur propre, 9 girouette, 10 éclairage intérieur, 11 vitres éclairées, 12 écran publicitaire, 13 gyrophare
 const MAT = { peinture: 0, vitrage: 1, visiere: 1, phare: 2, feu: 3, neon: 4, ecran: 4, ligne: 4, pneu: 5, bardage: 5, bache: 15, habitacle: 5, garniture: 5, sellerie: 5, casque_coque: 5, propulseur: 6, chassis: 7, jante: 7, disque: 7, barre: 7, girouette: 9, eclairage_interieur: 10, vitrage_eclaire: 11, pub: 12, gyro: 13, tourelle: 14, led: 17, bras: 18, nacelle: 19, rotor: 16 };
 const _p = new THREE.Vector3(), ROT = new THREE.Matrix4().makeRotationY(Math.PI / 2);
-export function convert(group) { // renvoie { solid, glass } ; avant du véhicule vers +z
-  group.updateMatrixWorld(true); const places = [], occupants = new Set(); group.traverse(o => { if (!o.name.startsWith('equipage_') || occupants.has(o)) return; o.traverse(q => occupants.add(q)); _p.setFromMatrixPosition(o.matrixWorld).applyMatrix4(ROT); const u = o.userData.siege || { lean: .02, mains: places.length ? null : [.48, .28, .22], pieds: -.62, taille: 1 }; places.push({ x: _p.x, y: _p.y, z: _p.z, guidon: !!u.moto, siege: { ...u, bord: 1, ext: Math.max(0, Math.min(1, (Math.abs(u.pieds) - .5) / .3)), cle: [u.lean, ...(u.mains || []), u.taille, u.moto ? 1 : 0].join(',') } }); }); // les places ; les corps eux-mêmes viennent de gens.js
+export function convert(group, garde) { // garde : l'équipage du modèle fait partie de la caisse (il disparaît quand le véhicule est vide) ; renvoie { solid, glass } ; avant du véhicule vers +z
+  group.updateMatrixWorld(true); const places = [], occupants = new Set(); if (!garde) group.traverse(o => { if (!o.name.startsWith('equipage_') || occupants.has(o)) return; o.traverse(q => occupants.add(q)); _p.setFromMatrixPosition(o.matrixWorld).applyMatrix4(ROT); const u = o.userData.siege || { lean: .02, mains: places.length ? null : [.48, .28, .22], pieds: -.62, taille: 1 }; places.push({ x: _p.x, y: _p.y, z: _p.z, guidon: !!u.moto, siege: { ...u, bord: 1, ext: Math.max(0, Math.min(1, (Math.abs(u.pieds) - .5) / .3)), cle: [u.lean, ...(u.mains || []), u.taille, u.moto ? 1 : 0].join(',') } }); }); // les places ; les corps eux-mêmes viennent de gens.js
   const out = { solid: [[], [], [], []], glass: [[], [], [], []] }, lots = [], _n = new THREE.Vector3();
   group.traverse(o => {
     if (!o.isMesh || occupants.has(o)) return; const m = o.material, id = MAT[m.name] ?? 8, tr = id === 1 && m.transparent, [P, K, C, N] = tr ? out.glass : out.solid, g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes.position, nn = o.geometry.userData.lisse ? g.attributes.normal : null, M = ROT.clone().multiply(o.matrixWorld), flip = M.determinant() < 0;
@@ -157,18 +161,26 @@ const kit = (g, hi, police) => { if (police) { const s = shop(hi); s.box(.26, .1
 
 // kind : 0 voiture, 1 camion, 2 van, 3 moto, 4 bus, 5 navette volante ; part : fréquence dans son type ; paint : 1 = livrée imposée
 const P = (kind, n, part, f, paint = 4) => ({ kind, n, part, paint, f: h => own(f, h) });
+Object.assign(OWN, MACHINES, CAMIONS_FRET);
 export const MODELS = [ // le poids du tirage et les essieux sont repris dans AXLES (sim.js), dans le même ordre
   P(0, 'C-SPORT 720', 2, 'sport'), P(0, 'C-SEDAN 440', 4, 'berline'), P(0, 'C-COMPACT 210', 4, 'compacte'), P(0, 'C-HATCH 320', 3, 'hatch'), P(0, 'C-CROSS 280', 3, 'cross'), P(0, 'C-PICKUP 550', 2, 'pickup'), P(0, 'Patrouille', 1, 'patrouille', 3),
   P(1, 'C-TRUCK 980 court', 4, 'ctruckc'), P(1, 'C-TRUCK 980', 4, 'ctruck'), { kind: 1, n: 'Autonome', part: 2, f: h => own('autonome', h) },
   P(2, 'C-VAN 680', 4, 'van'), P(2, 'C-VAN 500 VIP', 2, 'vip'), P(2, 'C-VAN 820 EXP', 2, 'exp'),
   P(3, 'M-CYBER 350', 3, 'm350'), P(3, 'MS-CYBER 900', 2, 'ms900'),
   { kind: 4, n: 'Bus', part: 1, paint: .25, f: h => his('bus', { ligne: 'L2' }, h ? 1 : 2) },
-  P(5, 'Navette', 3, 'aero'), P(5, 'Aérotaxi', 2, 'aerotaxi', 3), P(5, 'CD-HEAVY 1200', 0, 'cargo', 3), P(5, 'VT-UAV 3200', 0, 'titan', 3),
+  P(5, 'Navette', 3, 'aero'), P(5, 'Aérotaxi', 2, 'aerotaxi', 3), ...MODELES_MACHINES(own), ...MODELES_FRET(own), P(5, 'CD-HEAVY 1200', 0, 'cargo', 3), P(5, 'VT-UAV 3200', 0, 'titan', 3),
   { kind: 2, n: 'Ambulance', part: 0, paint: 3, f: h => own('ambulance', h) }, { kind: 1, n: 'Engin de pompiers', part: 0, paint: 3, f: h => own('pompe', h) }, { kind: 1, n: 'Unité de secours', part: 0, paint: 3, f: h => own('secours', h) }, ...['evac', 'feu', 'sar'].map((t, i) => ({ kind: 5, n: ['EVAC-01', 'INCENDIE 04', 'SECOURS 07'][i], part: 0, paint: 3, f: h => own('vtol_' + t, h) })),
   ...['jeep', 'vab', 'apc', 'mbt', 'x9'].map((k, i) => ({ kind: MIL[i].kind, n: MIL[i].n, part: 0, mil: 1, paint: 4, f: h => own(k, h) })),
 ];
 const MILB = MODELS.length - 5;
+// un modèle de plus, demandé par une autre page : ses couleurs et son équipage sont les siens (uPaint au-dessus de 4,5 ; 5,25 pour un bus, dont on voit l'intérieur).
+// Centré : la ville tourne et mesure les véhicules autour de leur milieu (milieu : où il était). Le bus articulé donne deux modèles, coupés au plateau tournant : part 0 devant, 1 derrière
+export const ATTELAGE = 2.1, articule = v => v.type === 'bus' && Object.values(v.opts).some(o => /^Articul/.test(o));
+export const modeleInvite = (v, part) => { const m = { kind: v.kind, n: v.nom, part: 0, garde: true, milieu: 0, paint: v.kind === 4 ? 5.25 : 5, f(hi) {
+  const g = build(v.type, v.couleurs, v.opts, { driver: v.conducteur, passenger: v.passager, livery: v.livree }, hi ? 0 : 2), b = new THREE.Box3(), c = new THREE.Vector3();
+  if (part !== undefined) for (const o of [...g.children]) if ((b.setFromObject(o).getCenter(c).x > ATTELAGE + .02 && !/^(soufflet|plateau)/.test(o.name) ? 1 : 0) !== part) g.remove(o);
+  b.setFromObject(g); const x = (b.min.x + b.max.x) / 2; if (hi) m.milieu = x; g.position.x -= x; return g; } }; return m; };
 export const LENGTH = [5, 8.6, 5.7, 3.7, 12.1]; // encombrement retenu par la simulation
 export const pickPorteur = k => MILB - 8 + k; // 0 fret, 1 blindés
 export const pickVtol = t => MILB - 3 + t; // 0 évacuation, 1 incendie, 2 recherche
-export const pickModel = (kind, id) => { const M = milOf(id); if (M) return MILB + M.m; const S = sosDe(id); if (S) return MILB - 7 + S; let s = 0; for (const m of MODELS) if (m.kind === kind) s += m.part; let r = (id * 7919) % s; for (let i = 0; i < MODELS.length; i++) if (MODELS[i].kind === kind && (r -= MODELS[i].part) < 0) return i; return 0; };
+const MACH = MODELS.findIndex(m => m.n === 'TR-LABOUR 600'), FRE = MODELS.findIndex(m => m.n === NOMS_FRET[0]); export const pickModel = (kind, id) => { const I = INVITES.get(id); if (I) return I.k; const e = machineDe(id); if (e >= 0) return MACH + e; const c = camionFret(id); if (c >= 0) return FRE + c; const M = milOf(id); if (M) return MILB + M.m; const S = sosDe(id); if (S) return MILB - 7 + S; let s = 0; for (const m of MODELS) if (m.kind === kind) s += m.part; let r = (id * 7919) % s; for (let i = 0; i < MODELS.length; i++) if (MODELS[i].kind === kind && (r -= MODELS[i].part) < 0) return i; return 0; };

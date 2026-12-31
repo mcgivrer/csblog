@@ -2,7 +2,7 @@
 import { SPM } from './sim.js';
 import { PARC } from './quartiers.js';
 import { METIERS } from './services.js';
-export const BUT = { BOIRE: 1, COURSES: 2, ENTRETIEN: 3, SOIGNE: 4, MALADE: 5, VOYAGE: 6 }; // pourquoi on est là, quand l'activité ne suffit pas à le dire
+export const BUT = { BOIRE: 1, COURSES: 2, ENTRETIEN: 3, SOIGNE: 4, MALADE: 5, VOYAGE: 6, CAMPAGNE: 7 }; // pourquoi on est là, quand l'activité ne suffit pas à le dire
 const IN = 0, H = 120, PU = 2.4, SAC = 16; // une heure de jeu en secondes simulées, prix d'un repas à cuisiner, repas que l'on peut porter
 export const VIE = {
   initVie() {
@@ -41,13 +41,13 @@ export const VIE = {
     if (u === BUT.COURSES) { const f = this.foy[c], n = this.fn[f], p = PU * b.price / 9, q = Math.max(0, Math.min(SAC, Math.ceil(9 * n - this.prov[f]), Math.floor((this.money[c] - 3) / p), Math.floor(b.stock))); if (b.sub !== 'epicerie') return false; if (!q) this.fqui[f] = -1; else { this.money[c] -= q * p; b.stock -= q; b.vendu = (b.vendu || 0) + q; this.panier[c] = q; if (b.fe) this.achatFerme(c, b, f); this.vj.courses++; if (this.res.coupe) this.eau[f] += 4 * n; } this.soif[c] = 0; return fin(4, 13); }
     if (u === BUT.ENTRETIEN) { this.vj.cv++; return fin(1, 32); }
     if (u === BUT.BOIRE) { if (b.stock >= 1 && this.money[c] >= 4) { this.money[c] -= 4; b.stock -= .3; this.soif[c] = 0; this.vj.bu++; this.fun[c] = Math.min(1, this.fun[c] + .08); } return fin(4, 28); }
-    if (u === BUT.VOYAGE) return this.arriveVoyage(c, b); return false;
+    if (u === BUT.CAMPAGNE) return fin(1, 30); if (u === BUT.VOYAGE) return this.arriveVoyage(c, b); return false;
   },
   // --- Travail
   horaire(b) { const q = this.R(), r = this.R(); if (b.sub === 'hopital' || b.sub === 'caserne') return [6, 14, 22][q * 3 | 0] + r * .4 - .2; return b.type === 1 ? 7.5 + r * 2.5 : b.type === 3 ? (q < .8 ? 15.5 + r * 3 : 8 + r * 2) : q < .5 ? 5.5 + r * 3 : q < .82 ? 13 + r * 2.5 : 21 + r * 2; }, // jour, soir, nuit
   metier(c, b) { const L = METIERS[b.fil] || METIERS[b.sub]; return L ? L[c % L.length] : null; },
   cherche(c, b, h) {
-    if (this.work[c] >= 0 || this.age[c] < 18 || this.age[c] >= 66 || h < 8 || h > 17 || this.t < this.rdv[c] || !this.offres.length) return false; let r = null, bd = 1e9;
+    if (this.work[c] >= 0 || this.age[c] < 18 || this.age[c] >= 66 || this.cp?.G.get(c)?.j || h < 8 || h > 17 || this.t < this.rdv[c] || !this.offres.length) return false; let r = null, bd = 1e9;
     for (let q = 0; q < 5; q++) { const o = this.city.B[this.offres[this.R() * this.offres.length | 0]], d = Math.abs(o.door.x - b.door.x) + Math.abs(o.door.z - b.door.z); if (o.jobs < o.cap && this.ouvert(o) && d < bd) { bd = d; r = o; } } if (!r) return false;
     this.rdv[c] = this.t + (9 + this.R() * 22) * H; this.go(c, r.id, 1, BUT.ENTRETIEN); return true;
   },
@@ -62,7 +62,7 @@ export const VIE = {
   },
   // --- Ce que dit la fiche d'un habitant
   dire(c) {
-    if (this.berger(c)) return this.direBerger(c);
+    if (this.berger(c)) return this.direBerger(c); if (this.cp?.G.has(c)) { const q = this.direCampagne(c); if (q) return q; }
     const u = this.but[c], s = this.st[c], B = this.city.B, w = this.work[c], b = B[Math.max(0, s ? this.dest[c] : this.loc[c])], sac = this.panier[c];
     if (u === BUT.VOYAGE || s === 8) return this.direVoyage(c); if (s === 7) return { now: `En intervention, ${B[w]?.name || 'les secours'}`, say: B[w]?.sub === 'caserne' ? 'Reculez, s\'il vous plaît.' : 'Laissez-nous passer.' };
     if (sac && s) return { now: `Rapporte ses courses à la maison (${sac} repas)`, say: 'Le frigo était vide.' };
@@ -81,5 +81,5 @@ export const VIE = {
     if (k !== r.coupe) { if (k > r.coupe) this.emit('news', { m: `Réservoirs presque vides : l'eau est coupée ${k > 1 ? 'dans ' + k + ' quartiers' : 'au Bas-Port'}` }); else if (!k) this.emit('news', { m: 'L\'eau est rétablie dans toute la ville', good: 1 }); r.coupe = k; }
     for (const b of B) b.lits = 0; for (let c = 0; c < n; c++) if (this.but[c] === BUT.SOIGNE && this.st[c] === IN) B[this.loc[c]].lits++;
   },
-  bilanVie() { let soif = 0, act = 0, cho = 0, vides = 0; for (let c = 0; c < this.pop; c++) { if (this.soif[c] > .75) soif++; if (this.age[c] >= 18 && this.age[c] < 66) { act++; if (this.work[c] < 0) cho++; } } for (let f = 0; f < this.nf; f++) if (this.prov[f] < 1) vides++; const B = this.city.B; return { soif, act, cho: cho - (this.el?.G.size || 0), vides, nf: this.nf, prov: this.prov.reduce((a, v) => a + v, 0) / this.pop, offres: this.offres.reduce((a, i) => a + B[i].cap - B[i].jobs, 0), eau: this.res.v / this.res.cap, coupe: this.res.coupe, conso: this.res.conso * 1440, prod: this.res.prod * 1440, j: this.vj, h: this.vh }; },
+  bilanVie() { let soif = 0, act = 0, cho = 0, vides = 0; for (let c = 0; c < this.pop; c++) { if (this.soif[c] > .75) soif++; if (this.age[c] >= 18 && this.age[c] < 66) { act++; if (this.work[c] < 0) cho++; } } for (let f = 0; f < this.nf; f++) if (this.prov[f] < 1) vides++; const B = this.city.B; return { soif, act, cho: cho - (this.el?.G.size || 0) - (this.cp ? [...this.cp.G].reduce((a, [c, p]) => a + (p.j && this.work[c] < 0), 0) : 0), vides, nf: this.nf, prov: this.prov.reduce((a, v) => a + v, 0) / this.pop, offres: this.offres.reduce((a, i) => a + B[i].cap - B[i].jobs, 0), eau: this.res.v / this.res.cap, coupe: this.res.coupe, conso: this.res.conso * 1440, prod: this.res.prod * 1440, j: this.vj, h: this.vh }; },
 };
