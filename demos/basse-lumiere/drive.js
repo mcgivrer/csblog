@@ -14,7 +14,7 @@ const GABARIT = { 'C-SPORT 720': [.99, 2.35, .92], 'C-COMPACT 210': [.80, 1.5, 1
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 // Chocs : masse en tonnes et blindage, par type puis par modèle militaire. Les dégâts se répartissent sur quatre zones : zf avant, zr arrière, zg gauche, zd droite.
 const MASSE = [1.4, 7, 2.4, .25, 11, 1.6], MMIL = [2, 9, 13, 45, 6], ARM = [1, 1.8, 1.4, .7, 2.2, 1], AMIL = [1.4, 2.2, 5, 11, 2.4];
-export const masse = c => { if (c.s?.tonnes) return c.s.tonnes; const M = milOf(c.id); return M ? MMIL[M.m] : MASSE[c.kind]; }, blindage = c => { const M = milOf(c.id); return M ? AMIL[M.m] : ARM[c.kind]; };
+export const masse = c => { const M = milOf(c.id); return M ? MMIL[M.m] : MASSE[c.kind]; }, blindage = c => { const M = milOf(c.id); return M ? AMIL[M.m] : ARM[c.kind]; };
 // dv : variation de vitesse subie (m/s) ; (dx, dz) : direction d'où vient le coup, vue du véhicule
 export function abime(c, dv, dx, dz) { if (dv < 1.6) return 0; const A = blindage(c), k = (dv - 1.6) * .055 / A, f = dx * Math.sin(c.h) + dz * Math.cos(c.h), g = dx * Math.cos(c.h) - dz * Math.sin(c.h), z = Math.abs(f) > Math.abs(g) * 1.1 ? f > 0 ? 'zf' : 'zr' : g > 0 ? 'zg' : 'zd'; c[z] = Math.min(1, (c[z] || 0) + k * 1.5); const p = Math.max(0, dv - 2.5) * .022 / A; c.hp = Math.max(0, (c.hp ?? 1) - p); return p; }
 // Véhicule sans conducteur poussé par un choc : il glisse, pivote, tape contre les murs et s'arrête

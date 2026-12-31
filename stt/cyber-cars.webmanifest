@@ -1,7 +1,7 @@
 {
   "name": "Véhicules cyber",
   "short_name": "Cyber cars",
-  "description": "Éditeur de véhicules et conduite dans Infinity Network City, en un seul fichier hors ligne.",
+  "description": "Dessinez un véhicule, puis conduisez-le dans les rues de Basse-Lumière.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "cyber-cars.html",
@@ -55,7 +55,7 @@
       "type": "image/webp",
       "sizes": "640x360",
       "form_factor": "wide",
-      "label": "Une berline poursuivie sous la pluie"
+      "label": "Une moto de l'éditeur dans une avenue de Basse-Lumière, sous la pluie"
     }
   ]
 }

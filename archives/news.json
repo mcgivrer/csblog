@@ -24,6 +24,44 @@
  },
  "news": [
   {
+    "id": "2026-12-31-garage-et-equipage",
+    "date": "2026-12-31",
+    "title": "Cyber vehicles: pick a ride, pick a crew",
+    "url": "stt/cyber-cars.html",
+    "text": "the vehicle editor now opens a garage with all thirty vehicles from Basse-Lumière, from a small motorcycle to a tank. Choose the color and who gets in, then drive off into the real city, among its twelve thousand residents. The driver keeps the same face and clothes when they step out. In English, French, German or Spanish.",
+    "thumb": {
+      "img": "stt/img/cyber-cars.png"
+    },
+    "themes": [
+      "game",
+      "city",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "stt/img/cyber-rue.webp"
+  },
+  {
+    "id": "2026-12-31-cinq-navettes",
+    "date": "2026-12-31",
+    "title": "Space Travel & Transport: five shuttles come up from the city",
+    "url": "stt/",
+    "text": "the shuttles designed for Basse-Lumière's spaceport now serve the big ships. The Cigogne carries passengers on two decks, the Toucan and the Héron bring containers, the Pétrel delivers hydrogen, and the small Martinet flies private guests. You can see people behind the windows. The game is still an alpha version.",
+    "thumb": {
+      "img": "stt/img/icones/stt-icon-192.png"
+    },
+    "themes": [
+      "space",
+      "game",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "stt/img/navettes.webp"
+  },
+  {
     "id": "2026-12-31-zone-de-fret",
     "date": "2026-12-31",
     "title": "Basse-Lumière: the port takes on freight",
