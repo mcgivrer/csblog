@@ -1,8 +1,9 @@
 // Basse-Lumière — remorquage des navettes : le tracteur, sa barre d'attelage et la navette, du tarmac au poste et retour. Fonctions pures, sans rendu.
 // On trace le chemin du train arrière, qui roule sans glisser ; la roue de nez, la barre et le tracteur s'en déduisent exactement, en marche avant comme en marche arrière.
 // Un cap a : l'avant est vers (sin a, cos a). Le nez d'une navette de cap c est vers (-sin c, -cos c), donc a = c + π.
+import { CIG } from './cigogne.js';
 const { sin, cos, atan, atan2, hypot, abs, min, max, PI } = Math;
-export const TRAIN = { nez: -5.15, ar: 4.15 }, EMP = TRAIN.ar - TRAIN.nez; // roue de nez et train arrière, dans le repère de la navette ; empattement 9,3 m
+export const TRAIN = { nez: CIG.nez.z, ar: CIG.ar.z }, EMP = TRAIN.ar - TRAIN.nez; // roue de nez et train principal, dans le repère de la navette ; empattement 15,4 m
 export const BARRE = 1.9, TRACTEUR = { l: 3.6, w: 2.2 }, TOT = BARRE + TRACTEUR.l / 2; // de la roue de nez au milieu du tracteur, quand tout est droit
 const PAS = .125, MONTE = .5; // un point tous les 12,5 cm ; part d'un virage où la courbure monte, puis descend
 const lis = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
@@ -40,11 +41,11 @@ export function surChemin(T, s, rev = 0, o = []) { const f = max(0, min(T.n - 1,
 
 // --- Les trajets des quatre postes au contact. H : aire H1 ; X : abscisses des postes ; zc : centre d'une navette garée ; voie : axe de la voie de circulation
 export function trajets(H, X, zc, voie) {
-  const zm = zc + TRAIN.ar, R = 9.6, RP = 11, R2 = 20, E = abs(etendue(0, PI / 2, R)[0]), A0 = H.z + TRAIN.ar; return X.map(x => {
+  const zm = zc + TRAIN.ar, R = 9.6, RP = 11, R2 = 14, E = abs(etendue(0, PI / 2, R)[0]), A0 = H.z + TRAIN.ar; return X.map(x => {
     const pres = abs(x - H.x) < 20; if (pres) { // le poste d'en face : un léger S, que la navette refait en marche arrière au départ
       const an = .30, r = 26, [ex] = etendue(0, an, r), d = (H.x - x - 2 * ex) / sin(an), ez = 2 * etendue(0, an, r)[1] + d * cos(an), l0 = 15, l1 = A0 - zm - ez - l0, S = [[l0], [an, r], [d], [-an, r], [l1]], va = attelage(H.x, A0, PI, S); return { pres, va, rec: attelage(x, zm, 0, [[l1], [an, r], [d], [-an, r], [l0]], true), part: null }; }
     const va = attelage(H.x, A0, PI, [[A0 - voie - E], [PI / 2, R], [H.x - x - 2 * E], [-PI / 2, R], [voie - E - zm]]);
-    const al = 1.05, be = PI / 2 - al, [e1x, e1z] = etendue(0, -al, RP), [f1x, f1z] = etendue(PI - al, -be, R2), lp = voie - f1z - zm - e1z, x1 = x + e1x + f1x; // il repousse la navette la queue vers la ville basse, puis la tire
+    const al = .95, be = PI / 2 - al, [e1x, e1z] = etendue(0, -al, RP), [f1x, f1z] = etendue(PI - al, -be, R2), lp = voie - f1z - zm - e1z, x1 = x + e1x + f1x; // il repousse la navette la queue vers la ville basse, puis la tire
     return { pres, va, rec: attelage(x, zm, 0, [[lp], [-al, RP]], true), part: attelage(x + e1x, voie - f1z, PI - al, [[-be, R2], [H.x - E - x1], [-PI / 2, R], [H.z - TRAIN.ar - voie - E]]) };
   });
 }

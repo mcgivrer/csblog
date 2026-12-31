@@ -2,9 +2,8 @@
 // Deux appels de dessin au plus, aucun quand rien ne tire.
 import * as THREE from 'three';
 import { mesh, mat, inst, U } from './world.js';
-import { CREW } from './navette-stt.js';
-import { SOL } from './spaceport.js';
-import { VENTRE, RV, passage, bouffees, lueur, grondement } from './propulsion.js';
+import { SOL, genre } from './spaceport.js';
+import { passage, bouffees, lueur, grondement } from './propulsion.js';
 const MELANGE = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, MAXF = 24, MAXB = 380;
 export function makePropulsion(PORT_U) {
   const dyn = (n, w = 4) => [w, new Float32Array(n * w), true];
@@ -32,8 +31,9 @@ export function makePropulsion(PORT_U) {
     // e : { id, s, ph, u, x, y, z } ; q : pose dans le repère du port ; M : attitude ; monde, cap : repère du port ; point : pose un point lumineux dans le repère de la navette
     navette(e, q, M, C, R, point) {
       const d = Math.hypot(e.x - C.x, e.y - C.y, e.z - C.z), g = grondement(q); if (g > .01 && g / (40 + d) > bruit.p / (40 + bruit.d)) { bruit.p = g; bruit.d = d; bruit.x = e.x; bruit.y = e.y; bruit.z = e.z; } if (e.ph > 1 && e.ph < 5 && (e.s < 4 || e.ph === 3) && e.u > 2.5) bruit.muettes.add('sp' + e.id); if (d > 1500) return; const ar = q[7], ve = q[8];
-      if (ar > .02) CREW.plumes.forEach((n, i) => { const k = Math.min(1, .25 + ar); flamme(M, [n.p[0], n.p[1], n.p[2] - .35], 0, 0, 1, n.r * .92, n.l * (.10 + .62 * ar), k * Math.min(1, ar * 9), i + e.id % 7, 0); point([n.p[0], n.p[1], n.p[2] - .2], [.62, .80, 1], 1.7 * Math.min(1, ar * 1.5), 1.5); });
-      if (ve > .02) VENTRE.forEach((p, i) => { flamme(M, p, 0, -1, 0, RV * .9, 1 + 4.4 * ve, ve, i + 3 + e.id % 7, 1); point([p[0], p[1] - .12, p[2]], [.66, .82, 1], 1.1 * ve, .9); });
+      const Bq = genre(e.s).bascule; if (Bq) { const a = (1 - q[6]) * Bq.a, f = Math.max(ar, ve), dy = -Math.cos(a), dz = Math.sin(a); if (f > .02) Bq.P.forEach((p, i) => { const b = [p[0], p[1] + dy * Bq.l, p[2] + dz * Bq.l]; flamme(M, b, 0, dy, dz, Bq.r * .95, Bq.f * (.12 + .75 * f), Math.min(1, .25 + f) * Math.min(1, f * 9), i + e.id % 7, ve > .02 ? 1 : 0); point(b, [.62, .80, 1], 1.5 * Math.min(1, f * 1.5), 1.3); }); } /* les moteurs qui basculent : la flamme suit la bouche */
+      if (ar > .02) genre(e.s).tuyeres.forEach((n, i) => { const k = Math.min(1, .25 + ar); flamme(M, [n.p[0], n.p[1], n.p[2] - .35], 0, 0, 1, n.r * .92, n.l * (.10 + .62 * ar), k * Math.min(1, ar * 9), i + e.id % 7, 0); point([n.p[0], n.p[1], n.p[2] - .2], [.62, .80, 1], 1.7 * Math.min(1, ar * 1.5), 1.5); });
+      if (ve > .02 && !Bq) genre(e.s).ventre.forEach((p, i) => { flamme(M, p, 0, -1, 0, genre(e.s).rv * .9, 1 + 4.4 * ve, ve, i + 3 + e.id % 7, 1); point([p[0], p[1] - .12, p[2]], [.66, .82, 1], 1.1 * ve, .9); });
       const f = lueur(q); if (f > .01) L.push([d, q[0], q[1] - SOL + .75, q[2], f]);
       const t = passage(e.s, e.ph, e.u); if (!t || d > 620) return; const V = U.uWind.value, c = R.c, s = R.s, vent = [V.x * c - V.y * s, V.x * s + V.y * c]; // le vent, dans le repère du port
       bouffees(e.s, t[0], t[1], e.id, vent, U.uWet.value, (k, x, y, z, r, a, age, gr) => { if (nb >= MAXB || a < .004) return; const [X, Z] = R.monde(x, z); ab.aA[1].set([X, y, Z, r], nb * 4); ab.aB[1].set([a, gr, k, age], nb * 4); nb++; }, d > 260 ? 2 : 1);

@@ -10,7 +10,7 @@ export function makeSon() {
   const shops = { dN: 0, dX: [], dZ: [], dSt: [] }; snap.chunks.set(0, { layout: shops });
   const out = () => { const c = A.ctx(); if (!c) return null; if (!bang) { bang = c.createGain(); bang.gain.value = .71; bang.connect(A.canal('city')); } return c; }; // par le canal Ville, donc par le limiteur
   return {
-    A, amb, unlock: () => A.unlock(), event(n, d) { A.event(n, d); if (n === 'crash') amb.choc((d.closing || 0) / 15); },
+    A, amb, unlock: () => A.unlock(), event(n, d) { if (d && 'x' in d && !Number.isFinite(d.x + d.z)) return; /* sans lieu connu, pas de son : la Web Audio refuse la valeur et arrêterait l'image */ A.event(n, d); if (n === 'crash') amb.choc((d.closing || 0) / 15); },
     relie: m => amb.relie(m), dit: (c, t, conv) => amb.dit(c, t, conv), note: (t, c) => amb.note(t, c),
     mute() { A.unlock(); A.mute(); return A.cfg.mute; },
     horn() { hornT = .45; },
@@ -25,8 +25,8 @@ export function makeSon() {
       S.cam = w.cam; S.cars = w.cars; S.peds = w.peds; S.night = 1 - w.day; S.density = 70; S.mode = w.mode; S.followId = -1; S.gap = Infinity; S.profile = 'assistee';
       S.weather = c.storm > .35 ? 'orage' : c.snow > .35 && c.wind > 8 ? 'blizzard' : c.snow > .06 ? 'neige' : c.rain > .06 ? 'pluie' : 'sec'; S.wind = c.wind > 10 ? 'tempete' : c.wind > 4.5 ? 'brise' : 'calme';
       S.cockpit = w.inside; S.foot = w.foot; const r = w.ride; if (!r) S.hero = null; else {
-        const h = S.hero ||= { parts: {} }, k = r.kind, s = r.s, v = r.vx * Math.sin(r.h) + r.vz * Math.cos(r.h), fly = !!s.fly; h.kind = fly ? 'moto' : s.track || k === 1 ? 'camion' : k === 4 ? 'bus' : k === 3 ? 'moto' : 'voiture'; h.variant = fly ? 'Speeder' : k === 3 ? HERO[r.name] || 'Speeder' : k === 2 ? 'Pick-up' : HERO[r.name] || 'Berline';
-        h.x = r.x; h.y = r.y + .6; h.z = r.z; h.acc = w.dt > 0 ? (v - (h.v ?? v)) / w.dt : 0; h.v = v; h.vl = fly ? 0 : r.slip || 0; h.thr = Math.min(1, Math.abs(w.inp.th > 0 || v < .5 ? w.inp.th : 0) + (w.inp.up ? .6 : 0)); h.bp = w.inp.th < 0 && v > .5 ? -w.inp.th : 0; h.hand = !!w.inp.hb && !fly; h.steer = r.st; h.yawRate = fly ? 0 : r.yaw || 0; h.vmax = s.vm; h.aLat = 9.81 * s.mu; h.running = true; h.driving = true; h.closed = k !== 3; h.blink = 0; h.fallen = false; h.articulated = false;
+        const h = S.hero ||= { parts: {} }, k = r.kind, s = r.s, v = r.vx * Math.sin(r.h) + r.vz * Math.cos(r.h), fly = !!s.fly; h.kind = fly ? 'moto' : s.track || k === 1 ? 'camion' : k === 4 ? 'bus' : k === 3 ? 'moto' : 'voiture'; h.variant = s.variante || (fly ? 'Speeder' : k === 3 ? HERO[r.name] || 'Speeder' : k === 2 ? 'Pick-up' : HERO[r.name] || 'Berline');
+        h.x = r.x; h.y = r.y + .6; h.z = r.z; h.acc = w.dt > 0 ? (v - (h.v ?? v)) / w.dt : 0; h.v = v; h.vl = fly ? 0 : r.slip || 0; h.thr = Math.min(1, Math.abs(w.inp.th > 0 || v < .5 ? w.inp.th : 0) + (w.inp.up ? .6 : 0)); h.bp = w.inp.th < 0 && v > .5 ? -w.inp.th : 0; h.hand = !!w.inp.hb && !fly; h.steer = r.st; h.yawRate = fly ? 0 : r.yaw || 0; h.vmax = s.vm; h.aLat = 9.81 * s.mu; h.running = true; h.driving = true; h.closed = k !== 3; h.blink = 0; h.fallen = false; h.articulated = !!r.remorque;
       }
       S.clim = w.clim; S.jour = w.day; S.dedans = 0; S.muets = false; amb.update(w.dt, S); A.update(w.dt, S);
     },

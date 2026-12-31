@@ -206,11 +206,11 @@ self.STT_LANGUES = {
   produits: {
     jeu: {
       en: { resume: 'Fly a freighter from port to port in a procedural universe at real scale.',
-            infos: ['Version 2.44.0', 'Missions, fleet, company station, incidents, black holes and technologies', 'Keyboard, mouse, gamepad or touch screen'] },
+            infos: ['Version 2.45.0', 'Missions, fleet, company station, incidents, black holes and technologies', 'Keyboard, mouse, gamepad or touch screen'] },
       es: { resume: 'Pilota un carguero de puerto en puerto, en un universo procedural a escala real.',
-            infos: ['Versión 2.44.0', 'Misiones, flota, estación de la compañía, incidentes, agujeros negros y tecnologías', 'Teclado, ratón, mando o pantalla táctil'] },
+            infos: ['Versión 2.45.0', 'Misiones, flota, estación de la compañía, incidentes, agujeros negros y tecnologías', 'Teclado, ratón, mando o pantalla táctil'] },
       de: { resume: 'Steuere einen Frachter von Hafen zu Hafen, in einem prozeduralen Universum in echtem Maßstab.',
-            infos: ['Version 2.44.0', 'Missionen, Flotte, Firmenstation, Zwischenfälle, Schwarze Löcher und Technologien', 'Tastatur, Maus, Gamepad oder Touchscreen'] },
+            infos: ['Version 2.45.0', 'Missionen, Flotte, Firmenstation, Zwischenfälle, Schwarze Löcher und Technologien', 'Tastatur, Maus, Gamepad oder Touchscreen'] },
     },
     ode: {
       en: { nom: 'Observing the Stars', resume: 'An automatic director films the game’s universe, endlessly and with no input.',
@@ -230,11 +230,11 @@ self.STT_LANGUES = {
     },
     'vol-libre': {
       en: { nom: 'Basse-Lumière, free flight', resume: 'Fly over the city of Basse-Lumière, at any hour and in any weather. You hold the camera.',
-            infos: ['Version 2.0.1', 'Six landscapes, four city sizes, snow, rain and fog', 'Keyboard, mouse, controller or touch screen; photo: F8'] },
+            infos: ['Version 2.1.0', 'Six landscapes, four city sizes, snow, rain and fog', 'Keyboard, mouse, controller or touch screen; photo: F8'] },
       es: { nom: 'Basse-Lumière, vuelo libre', resume: 'Sobrevuela la ciudad de Basse-Lumière, a cualquier hora y con cualquier tiempo. Tú llevas la cámara.',
-            infos: ['Versión 2.0.1', 'Seis paisajes, cuatro tamaños de ciudad, nieve, lluvia y niebla', 'Teclado, ratón, mando o pantalla táctil; foto: F8'] },
+            infos: ['Versión 2.1.0', 'Seis paisajes, cuatro tamaños de ciudad, nieve, lluvia y niebla', 'Teclado, ratón, mando o pantalla táctil; foto: F8'] },
       de: { nom: 'Basse-Lumière, freier Flug', resume: 'Flieg über die Stadt von Basse-Lumière, zu jeder Stunde und bei jedem Wetter. Du führst die Kamera.',
-            infos: ['Version 2.0.1', 'Sechs Landschaften, vier Stadtgrößen, Schnee, Regen und Nebel', 'Tastatur, Maus, Controller oder Touchscreen; Foto: F8'] },
+            infos: ['Version 2.1.0', 'Sechs Landschaften, vier Stadtgrößen, Schnee, Regen und Nebel', 'Tastatur, Maus, Controller oder Touchscreen; Foto: F8'] },
     },
     cyber: {
       en: { nom: 'Cyber vehicles', resume: 'Design a vehicle, then drive it through the city, in the rain or snow.',

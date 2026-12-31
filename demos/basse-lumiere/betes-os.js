@@ -92,6 +92,9 @@ const tend = (a, b, l) => { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a
 // Longueur d'un cycle de pas à cette vitesse, en mètres ; et part de trot, de galop
 export function allure(E, v) { const r = E.r; if (!r.cyc) return [1, 0, 0]; const u = v / (E.t || 1), t = ss(r.vt * .85, r.vt * 1.15, u), g = ss(r.vg * .88, r.vg * 1.12, u), c = r.cyc, L = (c[0] * (.62 + .38 * min(1, u / (r.vt * .8))) * (1 - t) + (c[1] * (1 - g) + c[2] * g) * t) * (E.gl || E.g); return [L, t * (1 - g), g]; }
 
+// Les pattes au milieu de leur appui, pour les traces au sol : place sous le corps, et part du cycle où cela arrive ; r : rayon du pied ; sabot
+export function appuis(E, v) { if (!E.r?.cyc) return null; const [, t, g] = allure(E, v), a = g > .5 ? 2 : t > .5 ? 1 : 0, C = E.app ||= []; if (C[a]) return C[a]; const r = E.r, ORD = r.ph || (a === 2 ? r.rot ? QUATRE.galop2 : QUATRE.galop : a ? QUATRE.trot : QUATRE.pas), be = E.mb.length === 2 ? .62 : r.m ? PORTE[a] : r.beta || .6; return C[a] = { sabot: r.m === SABOT || !r.m, r: min(.075, (E.gl || E.g) * (r.m === PATTE ? .056 : .046)), L: E.mb.map(w => ({ x: w.P[0], z: E.mb.length === 2 || !r.m ? w.P[2] : w.j[0][2] + (w.av ? .10 : -.01) * E.g, p: ORD[w.i] - be / 2 })) }; }
+
 // q : { ph, v, br, co, as, dort, ty, tp, t, pi, ro, dir, vol, bat, s, lu, sol, cap } ; tout vaut 0 si rien n'est dit
 // ph : phase du pas ; br : broute ; co : couché ; as : assis ; dort ; ty, tp : regard (lacet, tangage) ; t : temps propre ; pi : pente ; dir : direction du pas dans le repère de l'animal ; vol : ailes ouvertes ; bat : phase du battement ; s : hasard propre ; joie : la queue bat
 export function pose(E, q, O) {

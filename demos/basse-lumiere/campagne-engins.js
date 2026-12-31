@@ -1,0 +1,99 @@
+// Basse-Lumière — la campagne au travail : champs, engins agricoles, arrosage, camions de collecte. Méthodes ajoutées à Sim, sans rendu.
+// Un champ se parcourt en bandes de six mètres (cultures.js) ; un nombre, les mètres parcourus, dit ce qui est fait et où est l'engin. Les engins sortent du hangar par une porte, vont au champ par leur chemin, et y rentrent.
+import { SPM, LEN } from './sim.js';
+import { daylight } from './climate.js';
+import { PARC } from './quartiers.js';
+import { ligne, surLigne, APP } from './chemins.js';
+import { CULTURES, LISTE, SOL, BANDE_T, annee, pousse, travail, decouvre, empeche, bandes, longueur, pose, enMonde, monde } from './cultures.js';
+const { hypot: hyp, abs, sin, cos, sqrt, PI, atan2, round, floor } = Math, mi = Math.min, ma = Math.max, cl = (v, a, b) => v < a ? a : v > b ? b : v, H = 120, tour = a => a - round(a / (2 * PI)) * 2 * PI;
+export const EN0 = 13e6, CAM0 = 125e5, BALLE = 64, PONT = 18; // numéros des engins et des camions ; une balle tous les BALLE mètres ; ce que porte le porteur
+export const TYPES = ['tracteur', 'moissonneuse', 'porteur', 'marcheur', 'essaim'], OUTILS = ['', 'laboureur', 'semeur', 'moissonneuse', 'porteur', 'marcheur', 'essaim', 'portique'];
+export const typeEngin = id => id >= EN0 && id < EN0 + 1e5 ? floor((id - EN0) / 1e4) : -1;
+const NOMS = ['Tracteur autonome', 'Moissonneuse modulaire', 'Porteur de balles', 'Robots de désherbage', 'Essaim de drones'], VT = { laboureur: 2.5, semeur: 2.3, moissonneuse: 2.0, porteur: 2.7, marcheur: 1.0, essaim: 5.2 }, ENG = [5.6, 8.6, 7.4, 1.4, 1]; // vitesses de travail ; longueurs
+export const balleA = (F, k) => { const L = longueur(F), s = 20 + k * BALLE; return s < L - 4 ? s : -1; }; // où tombe la k-ième balle, en mètres parcourus
+export const nbBalles = (F, s) => ma(0, floor((mi(s, longueur(F) - 4) - 20) / BALLE) + 1); // combien sont tombées
+
+export const ENGINS = {
+  cpAnnee(f) { const W = this.sky; return annee(W.doy, W.lat, 365.25, f.g); },
+  cpEngins() {
+    const X = this.cp, C = X.C, R = this.R; X.F = C.champs.map(f => { const q = this.cpAnnee(f), et = decouvre(f.cu, q, R()); return { id: f.id, cu: f.cu, et, o: '', s: 0, fait: 0, g: f.g, hu: .4 + R() * .5, sb: 0, sp: 0, e: -1, sar: -1e9, tr: -1e9, pa: f.HU - 1.2, pd: 0, on: 0 }; }); X.D = C.domaines.map(() => ({ po: [0, 0, 0], v: -1, grain: 1500 + R() * 4200, foin: R() * 9 | 0, leg: 8 + R() * 40, cam: -1e9, cg: 0 })); X.E = [];
+    C.domaines.forEach((D, d) => { for (let y = 0; y < 5; y++) { const e = { id: EN0 + y * 1e4 + d, y, D: d, ph: 'gare', f: -1, s: 0, o: '', w: null, ws: 0, sens: 1, x: 0, z: 0, h: D.h + PI, v: 0, odo: 0, sa: 0, n: 0, tr: null, t: 0, po: 0 }; if (y < 3) [e.x, e.z] = D.baies[y].dedans; else if (y === 3) { [e.x, e.z] = D.niche; e.h = D.h; } else { [e.x, e.z] = D.toit; e.y0 = D.toit[2]; } X.E.push(e); } });
+    // une partie des travaux est déjà commencée : à l'arrivée, on ne tombe pas sur une campagne endormie
+    for (const f of X.F) { const w = travail(f, this.cpAnnee(f)); if (w && R() < .5) { f.o = w.o; f.vers = w.vers; f.s = floor(R() * .7 * bandes(C.champs[f.id])) * (longueur(C.champs[f.id]) / bandes(C.champs[f.id])); if (w.o === 'moissonneuse') f.sb = f.s; } }
+  },
+  // Le chemin d'un engin : du bas de la porte au début de la bande en cours, en faisant le tour par la bordure du champ
+  cpAcces(D, f, s, dep) { const F = this.cp.C.champs[f.id], q = pose(F, s), c = q.a < 0 ? -1 : 1, A = (a, b) => monde(F, a, b), L = [[...dep, 0], [...D.quai, 3], ...F.chemin.slice(1, -1).map(v => [...v, 5]), [...F.entree, 2.4]]; if (c > 0) L.push([...A(F.hu + 4.4, -F.HV + 2.2), 2.4], [...A(F.hu + 4.4, q.b), 2.4]); else if (abs(q.b - (-F.HV + 2.2)) > 3) L.push([...A(-F.hu - 4.4, q.b), 2.4]); L.push(A(q.a, q.b)); return L; },
+  minuteCampagne() {
+    const X = this.cp, C = X.C, W = this.sky, h = this.hour(), t = this.t, d = daylight(W.lat, W.doy) / 2, L = 12 - d, K = 12 + d, etat = { T: W.T, rain: W.rain, snow: W.snow, wet: W.wet, depth: W.depth, storm: W.storm, wind: W.wind }; X.non = {}; for (const o of OUTILS) if (o) X.non[o] = empeche(o, etat, h, L, K);
+    for (const f of X.F) { const Q = this.cpAnnee(f), u = CULTURES[f.cu]; f.q = Q; const [ht, mu] = pousse(f.cu, Q); f.ht = ht; f.mu = mu; f.hu = cl(f.hu + (W.rain > .05 ? .02 * W.rain : -.0011 * (1 + .06 * ma(0, W.T - 12))), 0, 1); if (f.et === SOL.SEMIS && ht > .03 && ht < .9) f.et = SOL.POUSSE; if (u.p && f.et === SOL.FAUCHE && t - f.tf > 9 * 2880 && !f.o) f.et = SOL.POUSSE; if (u.p && Q < .3) f.fait = 0;
+      if (!f.o) { const w = travail(f, Q); if (w && w.u >= f.g * .6 && !(u.balles && f.sp < f.sb)) { f.o = w.o; f.vers = w.vers; f.s = 0; if (w.o === 'moissonneuse') f.sb = f.sp = 0; } }
+      // l'arrosage : le portique passe quand la terre est sèche et que personne n'est au champ
+      if (u.eau) { const ok = f.et === SOL.POUSSE && ht > .08 && mu < .8 && !X.non.portique; if (f.on ? !ok || f.hu > .97 : ok && f.hu < .38 && f.e < 0 && !f.o) { f.on = f.on ? 0 : 1; f.pd ||= -1; } } }
+    for (const e of X.E) if (e.ph === 'gare' && t > e.t) this.cpEmbauche(e, h); this.cpCollecte(h);
+  },
+  cpEmbauche(e, h) { // y a-t-il du travail pour cet engin ? le champ commencé d'abord
+    const X = this.cp, C = X.C, D = C.domaines[e.D]; let b = null, v = -1; for (const i of D.champs) { const f = X.F[i], F = C.champs[i], u = CULTURES[f.cu]; if (f.e >= 0 || f.on) continue; let o = '', n = 0;
+      if (e.y === 0 && (f.o === 'laboureur' || f.o === 'semeur') || e.y === 1 && f.o === 'moissonneuse') { o = f.o; n = 1 + f.s / 1e4; } else if (e.y === 2 && u.balles && nbBalles(F, f.sb) > nbBalles(F, f.sp) && f.o !== 'moissonneuse') { o = 'porteur'; n = 1; } else if (e.y === 3 && !f.o && !u.p && f.et === SOL.POUSSE && f.ht > .05 && f.ht < .8 && f.mu < .3 && this.t - f.sar > 2.5 * 2880) { o = 'marcheur'; n = 1 + (this.t - f.sar) / 1e9; } else if (e.y === 4 && !f.o && f.et === SOL.POUSSE && f.ht > .2 && f.mu < .5 && this.t - f.tr > 1.5 * 2880) { o = 'essaim'; n = 1 + (this.t - f.tr) / 1e9; }
+      if (o && !X.non[o] && n > v) { v = n; b = [f, o]; } }
+    if (!b) return; const [f, o] = b, K = X.D[e.D]; if (e.y < 3) { if (K.v >= 0) return; K.v = e.id; } e.f = f.id; f.e = e.id; e.o = e.ot = o; e.s = o === 'porteur' ? f.sp : o === 'marcheur' || o === 'essaim' ? 0 : f.s; e.v = 0;
+    if (e.y < 3) { const B = D.baies[e.y]; e.ph = 'sort'; e.w = ligne([B.dedans, B.seuil, B.dehors]); e.ws = 0; e.sens = -1; e.po = 1; } else if (e.y === 3) this.cpVa(e, [e.x, e.z]); else this.cpVole(e, true);
+  },
+  cpVa(e, dep) { const D = this.cp.C.domaines[e.D]; e.w = ligne(this.cpAcces(D, this.cp.F[e.f], e.s, dep)); e.ws = 0; e.sens = 1; e.ph = 'pivot'; e.suite = 'va'; e.but = surLigne(e.w, 1.2)[2]; },
+  cpVole(e, aller) { const X = this.cp, D = X.C.domaines[e.D], F = X.C.champs[e.f], q = enMonde(F, pose(F, e.s)); e.w = ligne(aller ? [D.toit.slice(0, 2), q.slice(0, 2)] : [[e.x, e.z], D.toit.slice(0, 2)]); e.ws = 0; e.ph = aller ? 'va' : 'retour'; e.sens = 1; },
+  cpRentreEngin(e) { // fini, ou le temps ne le permet plus : retour au hangar par le même chemin
+    const X = this.cp, C = X.C, D = C.domaines[e.D], f = X.F[e.f], F = C.champs[e.f]; if (e.y === 4) return this.cpVole(e, false); if (e.y < 3 && X.D[e.D].v >= 0 && X.D[e.D].v !== e.id) { e.ph = 'attend'; e.v = 0; return; } if (e.y < 3) X.D[e.D].v = e.id; const B = e.y < 3 ? D.baies[e.y].dehors : [D.niche[0] + sin(D.h) * 9, D.niche[1] + cos(D.h) * 9], L = this.cpAcces(D, f, e.s, B); L.reverse(); L[0] = [e.x, e.z]; e.w = ligne(L); e.ws = 0; e.sens = 1; e.ph = 'pivot'; e.suite = 'retour'; e.but = surLigne(e.w, 1.2)[2];
+  },
+  cpFini(e) { // une façon terminée : le champ change d'état
+    const X = this.cp, f = X.F[e.f], F = X.C.champs[e.f], u = CULTURES[f.cu]; if (e.o === 'marcheur') f.sar = this.t; else if (e.o === 'essaim') f.tr = this.t; else if (e.o === 'porteur') f.sp = f.sb; else { f.et = f.vers; f.o = ''; f.s = 0; if (e.o === 'moissonneuse') { f.sb = longueur(F); f.sp = 0; f.tf = this.t; f.fait = f.q < .53 ? 1 : 2; if (!u.balles) f.sp = f.sb; } if (this.t - (X.dit[e.o + f.cu] || -1e9) > 20 * 2880) { X.dit[e.o + f.cu] = this.t; const nom = X.C.domaines[e.D].nom; this.emit('news', { m: e.o === 'moissonneuse' ? `Récolte finie au ${nom} : ${u.n}` : e.o === 'semeur' ? `Semis finis au ${nom} : ${u.n}` : `Labours finis au ${nom}`, good: 1 }); } }
+  },
+  stepEngins(dt) {
+    const X = this.cp, C = X.C, t = this.t; if (!X.E) return; C.domaines.forEach((D, d) => { const K = X.D[d]; for (let y = 0; y < 3; y++) { const e = X.E[d * 5 + y], o = e.po ? 1 : 0; K.po[y] = cl(K.po[y] + (o ? .42 : -.3) * dt, 0, 1); } });
+    for (const f of X.F) if (f.on || f.pd && !f.on) { const F = C.champs[f.id], b = F.HU - 1.2; if (f.on) { f.pa += f.pd * .55 * dt; if (abs(f.pa) >= b) { f.pa = cl(f.pa, -b, b); f.pd = -f.pd; f.hu = mi(1, f.hu + .5); } } else { f.pa = mi(b, f.pa + .9 * dt); if (f.pa >= b) f.pd = 0; } } // arrêté : il va se ranger au bout du champ
+    for (const e of X.E) { if (e.ph === 'gare') continue; if (e.ph === 'attend') { this.cpRentreEngin(e); continue; } this.cpEngin(e, dt); }
+  },
+  cpDevant(e) { // quelqu'un devant la machine : elle s'arrête
+    if (e.y === 4) return 99; const sn = sin(e.h) * e.sens, cs = cos(e.h) * e.sens, l = ENG[e.y] / 2, me = this.me; let g = 99; const see = (x, z, m) => { const rx = x - e.x, rz = z - e.z, f = rx * sn + rz * cs; if (f > 0 && f < 16 + l && abs(rx * cs - rz * sn) < 1.9 + m) g = mi(g, f - l - m); }; if (me.on) see(me.x, me.z, .5); for (const o of this.obs) see(o[0], o[1], 1.6); for (const p of this.cp.W) if (this.x[p.c] - e.x < 20 && e.x - this.x[p.c] < 20) see(this.x[p.c], this.z[p.c], .4);
+    for (const o of this.cp.E) if (o !== e && o.D === e.D && o.y < 4 && o.ph !== 'gare' && (o.v > .1 || o.ph === 'champ') && o.y < e.y) see(o.x, o.z, ENG[o.y] / 2 + .8); return g;
+  },
+  cpEngin(e, dt) {
+    const X = this.cp, C = X.C, D = C.domaines[e.D], K = X.D[e.D], f = X.F[e.f], F = C.champs[e.f], g = this.cpDevant(e), fr = v => { e.v = ma(0, mi(e.v + 1.3 * dt, v, (g - 1) * .8)); return e.v * dt; };
+    if (e.ph === 'pivot') { const a = tour(e.but - e.h), m = (e.y === 3 ? 1.4 : .62) * dt; e.v = 0; if (g < .8) return; e.h += cl(a, -m, m); if (abs(a) <= m) { e.h = e.but; e.ph = e.suite; } return; } // sur place : chenilles à l'opposé, ou roues en crabe
+    if (e.ph === 'champ') { const L = longueur(F), q0 = pose(F, e.s), v = VT[e.o] * (q0.tourne ? .62 : 1); let d = fr(v); const s1 = mi(L, e.s + d); d = s1 - e.s; e.s = s1; e.odo += d; const q = pose(F, e.s), [x, z, h] = enMonde(F, q); e.sa += ((q.tourne ? (q.n % 2 ? .5 : -.5) : 0) - e.sa) * mi(1, dt * 3); e.x = x; e.z = z; e.h = h;
+      if (e.o === 'moissonneuse') { if (!q.tourne) { const kg = d * BANDE_T * CULTURES[f.cu].r; if (CULTURES[f.cu].p) K.fo = (K.fo || 0) + kg; else { K.grain = mi(9e4, K.grain + kg); X.j.grain += kg; } } f.s = e.s; f.sb = e.s; } else if (e.o === 'porteur') { const a = nbBalles(F, f.sp), b = mi(nbBalles(F, f.sb), nbBalles(F, e.s + 2.6)); if (b > a) { e.n += b - a; X.j.foin += b - a; } f.sp = ma(f.sp, mi(e.s + 2.6, f.sb)); } else if (e.o === 'laboureur' || e.o === 'semeur') f.s = e.s;
+      const fin = e.s >= L - .01 || e.o === 'porteur' && nbBalles(F, f.sp) >= nbBalles(F, f.sb) || e.o === 'porteur' && e.n >= PONT; if (fin) { if (!(e.o === 'porteur' && e.n >= PONT)) this.cpFini(e); e.fin = 1; this.cpRentreEngin(e); } else if (q.n !== q0.n || q0.tourne && !q.tourne) { if (X.non?.[e.o]) { if (e.o !== 'porteur' && e.y < 3) f.s = e.s; this.cpRentreEngin(e); } } return; }
+    const w = e.w, r = w.L - e.ws; let vm = e.y === 4 ? 9 : e.y === 3 ? 1.7 : e.ph === 'sort' || e.ph === 'rentre' ? 1.3 : 3.3; if (e.y < 3 && (e.ph === 'sort' && e.ws < 9 || e.ph === 'rentre') && K.po[e.y] < .97) vm = 0; vm = mi(vm, sqrt(2.4 * ma(0, r)) + .2); const d = mi(fr(vm), r); e.ws += d; e.odo += d * e.sens; const [x, z, h] = surLigne(w, e.ws), a = tour(h + (e.sens < 0 ? PI : 0) - e.h); e.h += a * mi(1, d * 1.4); e.sa += (cl(-a * 1.4, -.5, .5) - e.sa) * mi(1, dt * 3); e.x = x; e.z = z;
+    if (r - d > .03) return; e.v = 0; if (e.ph === 'sort') { e.po = 0; return this.cpVa(e, [e.x, e.z]); }
+    if (e.ph === 'va') { e.ph = 'champ'; if (e.y < 3) K.v = -1; const q = enMonde(F, pose(F, e.s)); e.h = q[2]; return; }
+    if (e.ph === 'retour') { if (e.y === 4) { e.ph = 'gare'; e.t = this.t + 60; f.e = -1; e.f = -1; e.o = ''; return; } if (e.y === 3) { e.w = ligne([[e.x, e.z], D.niche]); e.ws = 0; e.ph = 'pivot'; e.suite = 'rentre'; e.but = D.h + PI; e.sens = 1; return; } const B = D.baies[e.y]; e.w = ligne([[e.x, e.z], B.seuil, B.dedans]); e.ws = 0; e.po = 1; e.ph = 'pivot'; e.suite = 'rentre'; e.but = atan2(B.dedans[0] - e.x, B.dedans[1] - e.z); return; }
+    if (e.ph === 'rentre') { e.ph = 'gare'; e.po = 0; e.t = this.t + (e.fin ? 20 : 45); e.fin = 0; if (e.y < 3) K.v = -1; if (e.n) { K.foin += e.n; e.n = 0; } f.e = -1; e.f = -1; e.o = ''; e.sa = 0; }
+  },
+  // --- La collecte : un camion d'usine prend le grain et les balles, un van d'épicerie les légumes des serres. Ils s'arrêtent sur le bas-côté, devant le hangar
+  cpLegumes(s) { const K = this.cp.D[s.dom]; if (K) { K.leg = mi(600, K.leg + 1.4); this.cp.j.legumes += 1.4; } },
+  cpCollecte(h) {
+    const X = this.cp, C = X.C, t = this.t; if (h < 6.5 || h > 18.5) return; for (const D of C.domaines) { const K = X.D[D.id], T = C.routes[D.r]; if (D.charge === null || !T.fin || K.cam > t || X.K.some(q => q.D === D.id)) continue; const lourd = K.grain > 2500 || K.foin >= 8, leg = K.leg > 60; if (!lourd && !leg) continue; const b = lourd && !(leg && this.R() < .5) ? this.cpUsine(D.r) : this.cpBoutique(D.r, q => q.sub === 'epicerie' && q.gar?.seg !== undefined); if (!b) { K.cam = t + 4 * H; continue; }
+      X.K.push({ D: D.id, b: b.id, kind: b.type === 4 ? 1 : 2, id: CAM0 + X.id++ % 1e4, t, k: 0 }); if (X.K.length > 3) break; }
+  },
+  cpUsine(r) { const T = this.cp.C.routes[r]; let b = null, m = 1e9; for (const q of this.city.B) { if (q.type !== 4 || !this.ouvert(q) || q.gar?.seg === undefined || /^Entrep/.test(q.name)) continue; const d = hyp(q.x - T.o[0], q.z - T.o[1]) + (q.fil === 'alim' ? 0 : 500) + mi(4000, q.raw) * .1; if (d < m) { m = d; b = q; } } return b; },
+  stepCamions() { const X = this.cp; for (const q of X.K) if (!q.k) { const D = X.C.domaines[q.D], b = this.city.B[q.b], c = this.out(b, -1, this.cpVers(D.r, { t: 'charge', s: D.charge, g: D.g, D: D.id }), q.kind, q.id); if (c) { q.k = 1; c.base = b; c.job = { k: 'cp', g: b, D: D.id, lot: { q: 0 } }; X.j.camions++; } else if (this.t - q.t > 6 * H) q.k = -1; } X.K = X.K.filter(q => q.k !== -1); },
+  cpCharge(k, T) { // arrêté devant le hangar : il charge
+    const X = this.cp, K = X.D[k.but.D], j = k.job; k.fin = this.t + 26; if (j) { if (k.kind === 1) { const g = mi(9000, K.grain), n = mi(24, K.foin); K.grain -= g; K.foin -= n; j.lot.q = g * .5 + n * 60; j.g_ = round(g); j.n = n; } else { const q = floor(mi(220, K.leg)); K.leg -= q; j.lot.q = q; } j.plein = 1; K.cam = this.t + (k.kind === 1 ? 20 : 7) * H; K.cg = this.t; } k.but = k.dir > 0 ? { t: 'boucle' } : { t: 'ville', b: k.base?.id ?? X.gare[T.id] }; k.to = null;
+  },
+  cpDepot(k) { const X = this.cp, j = k.job; if (!X || j?.k !== 'cp') return; X.K = X.K.filter(q => q.id !== k.id); const b = j.g; if (b.type === 2 && j.lot.q) { b.stock += j.lot.q * .35; if (!X.dit.leg) { X.dit.leg = 1; this.emit('news', { m: `Légumes des serres : les premiers sont chez ${b.name}`, good: 1 }); } } }, // le grain est compté par garStep, comme les autres matières
+  perdCamion(k) { const X = this.cp; X.K = X.K.filter(q => q.id !== k.id); if (X.D[k.job.D]) X.D[k.job.D].cam = this.t + 20 * H; },
+  // --- Le joueur prend un engin à l'arrêt ou au travail : le domaine en rachète un, loin des regards
+  prendEngin(id) { const X = this.cp, e = X.E?.find(e => e.id === id || e.id + 5e3 === id); if (!e || e.y > 2 || e.pris) return null; const r = { id, kind: 1, x: e.x, z: e.z, h: e.h, y: 0, pi: 0, n: 0, sor: [], who: null }, K = X.D[e.D]; if (K.v === e.id) K.v = -1; if (e.f >= 0) X.F[e.f].e = -1; e.pris = 1; e.ph = 'gare'; e.t = 1e12; e.po = 0; e.tp = this.t; e.f = -1; e.o = ''; e.n = 0; e.x = e.z = -1e5; return r; },
+  rachatEngins() { const X = this.cp; for (const e of X.E) if (e.pris && this.t - e.tp > 2880) { const D = X.C.domaines[e.D]; if (hyp(this.me.x - D.x, this.me.z - D.z) < 500) continue; e.pris = 0; e.t = this.t; e.ph = 'gare'; [e.x, e.z] = D.baies[e.y].dedans; e.h = D.h + PI; } },
+  // --- Ce que la page reçoit
+  vuEngins(k, fx, fz, loin) { const X = this.cp; for (const e of X.E || []) if (e.y < 3 && !e.pris && !loin(e.x, e.z, 1150)) k.push(e.id + (e.ot === 'semeur' ? 5e3 : 0), e.x, e.z, e.h, 1, e.v < .1 ? 1 : 0, e.ph === 'gare' ? 13 : 14, e.odo, e.sa, 0, 0); },
+  instantCampagne() { // à chaque instantané : engins [id, type, domaine, champ, avancement, x, z, cap, vitesse, charge, outil, phase], portes, portiques
+    const X = this.cp, E = [], Q = []; for (const e of X.E || []) if (e.ph !== 'gare' || e.y > 2) E.push(e.id, e.y, e.D, e.f, e.s, e.x, e.z, e.h, e.v, e.n, OUTILS.indexOf(e.o), e.ph === 'gare' ? 0 : e.ph === 'champ' ? 2 : 1); for (const f of X.F) if (CULTURES[f.cu].eau) Q.push(f.id, f.pa, f.on); return { sig: X.sig, e: new Float32Array(E), p: Float32Array.from(X.D.flatMap(K => K.po)), q: new Float32Array(Q) };
+  },
+  etatChamps() { const X = this.cp, r = v => round(v * 100) / 100; return { f: X.F.map(f => [f.et, LISTE.indexOf(f.cu), r(f.s), r(f.ht || 0), r(f.mu || 0), r(f.hu), r(f.sb), r(f.sp), OUTILS.indexOf(f.o), f.vers ?? 0]), d: X.D.map(K => [round(K.grain), K.foin, round(K.leg), this.t - K.cg < 26 ? 1 : 0]), non: X.non || {}, act: X.E.filter(e => e.ph !== 'gare').length, ne: X.E.length }; },
+  // --- Fiches
+  cpMot(p) { const X = this.cp, D = X.C.domaines[p.d], e = X.E.find(e => e.D === p.d && e.ph !== 'gare'), n = X.non || {}; if (e) return { laboureur: 'Le tracteur laboure tout seul. Je regarde s\'il laboure droit.', semeur: 'On sème aujourd\'hui, il faut que ça lève avant le froid.', moissonneuse: 'La moisson n\'attend pas. Pourvu qu\'il ne pleuve pas.', porteur: 'Les balles d\'abord, le café ensuite.', marcheur: 'Les petits robots arrachent l\'herbe un brin à la fois.', essaim: 'Restez sur le chemin, l\'essaim travaille.' }[e.o] || 'Une machine de sortie, les autres au chaud.'; return n.laboureur === 'gel' ? 'La terre est gelée. On répare, en attendant.' : n.moissonneuse === 'pluie' ? 'Avec cette pluie, les machines restent au hangar.' : ['Rien ne presse, aujourd\'hui. C\'est rare.', 'Je graisse, je vérifie, je recommence.'][p.c % 2]; },
+  quiEngin(id) {
+    const X = this.cp, e = X?.E?.find(e => e.id === id || e.id + 5e3 === id); if (!e) return null; const D = X.C.domaines[e.D].nom, f = X.F[e.f], F = f && X.C.champs[e.f], u = f && CULTURES[f.cu].n, L = F ? longueur(F) : 1, o = { id, t: NOMS[e.y], from: D, d: '' }; if (e.ph === 'gare') return { ...o, w: `Au hangar, ${D}`, d: 'Il sort quand un champ l\'attend.' };
+    if (e.ph === 'retour' || e.ph === 'rentre' || e.suite === 'retour' && e.ph === 'pivot' || e.ph === 'attend') return { ...o, w: `Rentre au ${D}`, d: e.n ? `${e.n} balles à bord` : '' }; const w = { laboureur: 'Prépare la terre', semeur: `Sème : ${u}`, moissonneuse: `Récolte : ${u}`, porteur: 'Ramasse les balles', marcheur: `Désherbe : ${u}`, essaim: `Pulvérise : ${u}` }[e.o] || 'En route'; return { ...o, w: e.ph === 'champ' ? w : 'Va au champ', d: e.ph === 'champ' ? `${round(e.s / L * 100)} % du champ` : w };
+  },
+  quiCamion(k) { const X = this.cp, D = X.C.domaines[k.job.D], j = k.job, b = j.g; return { id: k.id, t: k.kind === 1 ? 'Camion de collecte' : 'Van de l\'épicerie', w: j.plein ? `Porte ${k.kind === 1 ? 'la récolte' : 'les légumes des serres'} chez ${b.name}` : `Va charger au ${D.nom}`, d: j.plein ? k.kind === 1 ? `${j.g_ || 0} kg de grain, ${j.n || 0} balles` : `${j.lot.q} kg de légumes` : '', from: b.name }; },
+};

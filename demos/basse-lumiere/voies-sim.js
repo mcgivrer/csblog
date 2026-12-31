@@ -18,9 +18,9 @@ export const VOIES = {
       while (f.length) { const nx = []; for (const s of f) amont(s, (p, d) => { if (p !== t && ds[s] + 1 < ds[p] - .01) { ds[p] = ds[s] + 1; R[t * S + p] = d; nx.push(p); } }); f = nx; }
     }
   },
-  itin(k) { return k.bus || k.mil !== undefined ? this.routeS : this.route; },
+  itin(k) { return k.bus || k.mil !== undefined || k.to.camp ? this.routeS : this.route; },
   // Bretelle à prendre depuis le carrefour a pour la destination de k
-  bretelle(k, a) { let b = this.vbt[a * NSEG + k.to.seg]; if (b < 0) b = (a + 1) % NA; return [ENTREE[a][b][0], b]; },
+  bretelle(k, a) { if (k.to.camp) return [a * 4 + 2, a]; /* vers la campagne : l'entrée du dehors, puis tout droit */ let b = this.vbt[a * NSEG + k.to.seg]; if (b < 0) b = (a + 1) % NA; return [ENTREE[a][b][0], b]; },
   // Sortie à viser depuis une chaussée, quand la destination change en route
   vise(k) { let m = 1e9, w = k.vb; for (let b = 0; b < NA; b++) { const d = prochaine(k.vc, k.p, b); if (!d) continue; const c = (Math.max(0, avance(k.vc, k.p, d.de.s)) / 20 + TPS[d.k][b]) / PAS + this.bat[b * NSEG + k.to.seg]; if (c < m) { m = c; w = b; } } k.vb = w; k.vto = k.to; k.vx = -1; },
   // Ronde : taxis libres, camions et vans autonomes qui restent plusieurs heures sur la rocade et la traversée, puis rentrent ; d'autres prennent la relève
@@ -37,7 +37,7 @@ export const VOIES = {
   vrStep(k, dt) {
     const len = LEN[k.kind], grip = this.sky.grip, S = NSEG, lim = LIMITE[k.kind] * (.92 + (k.id * 37 % 17) / 100) * (.55 + .45 * grip); let gap = 200, vm = lim, gene = false;
     if (this.obh?.length && k.x !== undefined && !(k.ign > this.t)) { const sn = Math.sin(k.h), cs = Math.cos(k.h); let blk = false; for (const o of this.obh) { if (Math.abs(o[5] - (k.y || 0)) > 2.6) continue; const rx = o[0] - k.x, rz = o[1] - k.z; if (rx * rx + rz * rz > 6000) continue; const f = rx * sn + rz * cs, s = Math.abs(rx * cs - rz * sn), c = Math.abs(Math.cos(o[2] - k.h)), q = Math.abs(Math.sin(o[2] - k.h)), fe = c * o[3] + q * o[4], se = c * o[4] + q * o[3]; if (f > 0 && f < 75 && s < se + 1.15) { gap = Math.min(gap, f - len / 2 - fe - 1); blk = true; if (f < 60) gene = true; } } k.bl = blk && k.v < .4 ? (k.bl || 0) + dt : 0; if (k.bl > 14) { k.ign = this.t + 7; k.bl = 0; } }
-    if (k.vc < 0) { const R = BR[k.vr], T = R.T, L = this.vl[k.vr], rem = T.len - k.p; vm = Math.min(vm, k.p < 0 ? 6.5 : rapide(T, k.p) * (.6 + .4 * grip));
+    if (k.vc < 0 && this.cp) { if (k.to.camp && k.p >= 20 && this.cpPrend(k)) return; gap = Math.min(gap, this.cpAutour(k)); } if (k.vc < 0) { const R = BR[k.vr], T = R.T, L = this.vl[k.vr], rem = T.len - k.p; vm = Math.min(vm, k.p < 0 ? 6.5 : rapide(T, k.p) * (.6 + .4 * grip));
       for (const q of L) if (q !== k && (q.p > k.p || q.p === k.p && q.id < k.id)) gap = Math.min(gap, q.p - k.p - (LEN[q.kind] + len) / 2);
       if (R.vers.c !== undefined) { if (rem < 60) for (const q of this.vc[R.vers.c]) { if (Math.abs(q.lat - LATV[R.vers.file]) > 1.9 && q.lane !== R.vers.file) continue; const d = ecart(R.vers.c, R.vers.s, q.p) + rem; if (d > 0 && d < 90) gap = Math.min(gap, d - (LEN[q.kind] + len) / 2); } // fermeture éclair : on suit celui qui est devant, ici ou sur la chaussée
       } else { const a = ARMES[R.vers.arme], din = (a.d + 2) % 4, end = T.len - len / 2 + .5 - k.p, X = CROIX[a.b];

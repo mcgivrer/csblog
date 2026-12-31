@@ -2,8 +2,10 @@
 // 1. la découpe : la porte est la tôle même du modèle, coupée sur ses joints ; on lui ajoute son épaisseur, sa garniture, et l'encadrement qu'elle laisse dans la caisse.
 // 2. les gestes : marcher jusqu'à la porte, ouvrir, s'asseoir, refermer, et l'inverse. 3. ce que la simulation en sait : d'où l'on part, où l'on arrive.
 // Un véhicule fermé garde sa géométrie d'origine : la version découpée ne sert que pendant le mouvement.
+import { camionFret, NOMS_FRET } from './fret.js';
 import { MIL, milOf } from './factions.js';
 import { sosDe } from './secours-sim.js';
+import { INVITES } from './invites.js';
 import { LEN } from './sim.js';
 const lin = (T, x) => { if (typeof T === 'number') return T; if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) { const [a, u] = T[i - 1], [b, v] = T[i]; return b === a ? v : u + (v - u) * (x - a) / (b - a); } return T[T.length - 1][1]; };
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ss = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); }, abs = Math.abs;
@@ -14,7 +16,7 @@ const berline = [{ x: [-1.0, .21] }], cabine = x0 => [{ x: [x0 + .72, x0 + 1.32]
 export const PORTES = {
   'C-SPORT 720': [{ x: [-.86, .54], k: [.9, 3.98], m: 'elytre', a: 58, led: '#ff3524' }], 'C-SEDAN 440': berline, Patrouille: berline, 'C-COMPACT 210': [{ x: [-.80, .50], led: '#ff9a2a' }], 'C-HATCH 320': [{ x: [-.80, .32], led: '#ff3524' }], 'C-CROSS 280': [{ x: [-.84, .24] }], 'C-PICKUP 550': [{ x: [-1.22, -.12], led: '#ff9a2a' }],
   'C-VAN 680': [{ x: [-1.62, -.38], a: 60 }], 'C-VAN 500 VIP': [{ x: [-.13, 1.0], m: 'coulisse', dx: -1.06 }], 'C-VAN 820 EXP': [{ x: [-1.56, -.46], a: 60, led: '#ff9a2a', reste: [[-1.60, -1.10, 1.5, 3]] }],
-  'C-TRUCK 980': cabine(-4.42), 'C-TRUCK 980 court': cabine(-3.52),
+  'C-TRUCK 980': cabine(-4.42), 'C-TRUCK 980 court': cabine(-3.52), 'PC-BOX 980': cabine(-4.42),
   Ambulance: [{ x: [-1.66, -.46], bas: [[-1.66, 1.20], [-1.46, 1.18], [-1.16, .82], [-.46, .82]], haut: [[-1.66, 1.50], [-1.06, 2.07], [-.46, 2.19]], ceinture: 1.47, z: (x, y) => 1.03 * (1 - .15 * Math.max(0, y - 1.42)), sol: .80 }, { m: 'arriere', x: [0, .90], bas: .80, haut: 2.20, ceinture: 1.50, z: () => 2.76, a: 112, sol: .76 }],
   'Engin de pompiers': [{ x: [-4.10, -3.08], bas: 1.34, haut: [[-4.10, 1.60], [-3.86, 2.58], [-3.08, 2.58]], ceinture: 1.69, z: x => 1.18 * (1 - .04 * Math.max(0, -x - 3.6)), sol: 1.16 }, { x: [-3.02, -2.32], bas: 1.34, haut: 2.58, ceinture: 1.86, z: () => 1.18, pl: [2, 3], sol: 1.16 }],
   'Unité de secours': [{ x: [-1.86, -.74], bas: [[-1.86, 1.28], [-1.54, .90], [-.74, .90]], haut: [[-1.86, 1.70], [-1.50, 2.20], [-.74, 2.22]], ceinture: 1.62, z: (x, y) => 1.15 * (1 - .10 * Math.max(0, y - 1.45)), sol: .88 }, { x: [-.74, .20], bas: .90, haut: 2.22, ceinture: 1.62, z: (x, y) => 1.15 * (1 - .10 * Math.max(0, y - 1.45)), pl: [2, 3], sol: .88 }],
@@ -132,8 +134,8 @@ function calotte(p, C, hi, G, poser, boite) {
 
 // --- 2. Seuils : d'où l'on monte, dans le repère du véhicule (z vers l'avant, écart au milieu). Mêmes tirages que MODELS (fleet.js), que la simulation ne charge pas
 const PARC = { 0: [['C-SPORT 720', 2], ['C-SEDAN 440', 4], ['C-COMPACT 210', 4], ['C-HATCH 320', 3], ['C-CROSS 280', 3], ['C-PICKUP 550', 2], ['Patrouille', 1]], 1: [['C-TRUCK 980 court', 4], ['C-TRUCK 980', 4], ['Autonome', 2]], 2: [['C-VAN 680', 4], ['C-VAN 500 VIP', 2], ['C-VAN 820 EXP', 2]], 4: [['Bus', 1]], 5: [['Navette', 3], ['Aérotaxi', 2]] };
-export const modeleDe = (kind, id) => { const M = milOf(id); if (M) return MIL[M.m].n; const S = sosDe(id); if (S) return ['', 'Ambulance', 'Engin de pompiers', 'Unité de secours'][S]; const L = PARC[kind]; if (!L) return ''; let s = 0; for (const m of L) s += m[1]; let r = (id * 7919) % s; for (const m of L) if ((r -= m[1]) < 0) return m[0]; return L[0][0]; };
-const SEUILS = { 'C-SPORT 720': [-.26, 1.48], 'C-SEDAN 440': [.10, 1.46], Patrouille: [.10, 1.46], 'C-COMPACT 210': [-.12, 1.32], 'C-HATCH 320': [.02, 1.42], 'C-CROSS 280': [.08, 1.46], 'C-PICKUP 550': [.42, 1.52], 'C-VAN 680': [.94, 1.60], 'C-VAN 500 VIP': [-.62, 1.55], 'C-VAN 820 EXP': [.96, 1.66], 'C-TRUCK 980': [3.36, 1.78], 'C-TRUCK 980 court': [2.46, 1.78], Ambulance: [.94, 1.66], 'Engin de pompiers': [3.46, 1.82, 2.66], 'Unité de secours': [1.18, 1.80, .26], 'LTV-JEEP 220': [.14, 1.52], 'VAB-C 6×6': [1.56, 1.92], 'APC-T 880': [1.90, 1.98], 'Char MBT-104': [.10, 2.20], 'Drone X-9': [1.62, 1.36], Navette: [-.02, 1.42], 'Aérotaxi': [-.36, 1.50] };
+export const modeleDe = (kind, id) => { const I = INVITES.get(id); if (I) return I.n; const M = milOf(id); if (M) return MIL[M.m].n; const S = sosDe(id); if (S) return ['', 'Ambulance', 'Engin de pompiers', 'Unité de secours'][S]; const c = camionFret(id); if (c >= 0) return NOMS_FRET[c]; const L = PARC[kind]; if (!L) return ''; let s = 0; for (const m of L) s += m[1]; let r = (id * 7919) % s; for (const m of L) if ((r -= m[1]) < 0) return m[0]; return L[0][0]; };
+const SEUILS = { 'C-SPORT 720': [-.26, 1.48], 'C-SEDAN 440': [.10, 1.46], Patrouille: [.10, 1.46], 'C-COMPACT 210': [-.12, 1.32], 'C-HATCH 320': [.02, 1.42], 'C-CROSS 280': [.08, 1.46], 'C-PICKUP 550': [.42, 1.52], 'C-VAN 680': [.94, 1.60], 'C-VAN 500 VIP': [-.62, 1.55], 'C-VAN 820 EXP': [.96, 1.66], 'C-TRUCK 980': [3.36, 1.78], 'C-TRUCK 980 court': [2.46, 1.78], 'PC-BOX 980': [3.36, 1.78], Ambulance: [.94, 1.66], 'Engin de pompiers': [3.46, 1.82, 2.66], 'Unité de secours': [1.18, 1.80, .26], 'LTV-JEEP 220': [.14, 1.52], 'VAB-C 6×6': [1.56, 1.92], 'APC-T 880': [1.90, 1.98], 'Char MBT-104': [.10, 2.20], 'Drone X-9': [1.62, 1.36], Navette: [-.02, 1.42], 'Aérotaxi': [-.36, 1.50] };
 export const seuil = (n, p) => { const S = SEUILS[n]; return S && [S[p > 1 ? 2 : 0] ?? S[0], S[1]]; };
 export const VUE = 70, SORTIE = 1.3, RECUL = [-1.05, .35]; // à moins de 70 m du regard, on passe par la portière ; secondes entre l'arrêt et le premier pas dehors
 // Méthodes ajoutées à la simulation. L'habitant arrive au seuil, ou en part ; la page montre le reste. Loin du regard, rien ne change

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mat, mesh, ROT } from './world.js';
 import { makeLot, vue } from './champ.js';
 import { lire, tente, octets } from './gens.js';
-import { makeEspece, pose, NBOS } from './betes-os.js';
+import { makeEspece, pose, appuis, NBOS } from './betes-os.js';
 
 export const POIDS_BETES = 2.41e6; const TETE = 3, TW = TETE + NBOS * 3, MAXB = 360, COQ = 14, RAS = .012; // texels avant les os ; animaux dessinés ; coques du pelage ; en dessous, le poil est peint
 // ce que la couleur de base devient d'un individu à l'autre : [r, v, b, robe] ; robe : 0 unie, 1 pie, 2 tachetée
@@ -74,7 +74,7 @@ export function makeBetes({ H, at, I }, rafale = true) { // rafale : faux sans W
     montre(k, a) {
       const E = ESP[k]; if (!E || nb >= MAXB) return false; const T = a.taille || 1, dx = a.x - vue.x, dy = a.y - vue.y, dz = a.z - vue.z, d = Math.hypot(dx, dy, dz), u = d / (Math.sqrt(E.h * T) * vue.k), L = u < 11 ? 0 : u < 42 ? 1 : 2, c = TEINTES[k][(a.robe || 0) % TEINTES[k].length];
       if (!a.M || a.nM !== E.n) { a.M = new Float32Array(E.n * 12); a.nM = E.n; a.im = -9; } const pas = d < 45 ? 1 : d < 140 ? 2 : 4; if (im - a.im >= pas) { a.im = im; pose(E, a, REST); if (a.incl) incline(REST, E.n, a.incl); a.M.set(REST.subarray(0, E.n * 12)); }
-      const r = nb++; let q = r * TW * 4; D[q] = E.ech / 32000; D[q + 1] = E.h; D[q + 2] = E.vol; D[q + 3] = E.droop; D[q + 4] = E.h; D[q + 5] = E.h < .7 ? 420 : E.h < 1 ? 300 : E.h < 2 ? 220 : E.h < 3 ? 110 : 60; D[q + 6] = a.lu ?? 1; D[q + 7] = 0; const g = REGARD[k] || [1, .05, .3, 0]; D[q + 8] = g[0]; D[q + 9] = g[1]; D[q + 10] = g[2]; D[q + 11] = g[3]; q += TETE * 4;
+      if (d < 45 && api.pas) { const A = appuis(E, a.v || 0); if (A && A.r * T > .013) api.pas(a, A.L, a.x, a.z, a.h, a.ph || 0, a.v || 0, T, A.r * T, A.sabot); } const r = nb++; let q = r * TW * 4; D[q] = E.ech / 32000; D[q + 1] = E.h; D[q + 2] = E.vol; D[q + 3] = E.droop; D[q + 4] = E.h; D[q + 5] = E.h < .7 ? 420 : E.h < 1 ? 300 : E.h < 2 ? 220 : E.h < 3 ? 110 : 60; D[q + 6] = a.lu ?? 1; D[q + 7] = 0; const g = REGARD[k] || [1, .05, .3, 0]; D[q + 8] = g[0]; D[q + 9] = g[1]; D[q + 10] = g[2]; D[q + 11] = g[3]; q += TETE * 4;
       for (let i = 0; i < E.n; i++) { const m = i * 12, N = a.M; D[q] = N[m]; D[q + 1] = N[m + 1]; D[q + 2] = N[m + 2]; D[q + 3] = N[m + 9]; D[q + 4] = N[m + 3]; D[q + 5] = N[m + 4]; D[q + 6] = N[m + 5]; D[q + 7] = N[m + 10]; D[q + 8] = N[m + 6]; D[q + 9] = N[m + 7]; D[q + 10] = N[m + 8]; D[q + 11] = N[m + 11]; q += 12; }
       const la = a.laine ?? 1, ro = c[3] + Math.min(.999, a.s || 0); instance(E.lod[L], a.x, a.y, a.z, a.h, r, T, la, 0, c, ro); if (a.eq && E.eq && d < 130 * Math.max(1, E.h) * T) instance(E.eq, a.x, a.y, a.z, a.h, r, T, la, 0, c, ro); if (E.vo) instance(E.vo, a.x, a.y, a.z, a.h, r, T, la, 0, c, ro);
       if (E.co && api.pelage && u < 11.5 && poils < 6 && E.poil * la > RAS) { poils++; const n = Math.round(COQ * (u < 6 ? 1 : .65)); for (let i = 1; i <= n; i++) instance(E.co, a.x, a.y, a.z, a.h, r, T, la, i / n, c, ro); } return true;

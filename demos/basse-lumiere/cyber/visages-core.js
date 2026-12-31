@@ -79,7 +79,7 @@
     if(P.hairI >= 7 && (job === 'capitaine' || job === 'securite')) P.hairI = 1;   // teintures vives : pas pour ces postes
     const g = clamp((P.age - 32) / 33, 0, 1); P.grey = clamp(g * g * (.5 + 1.2 * c[2]), 0, 1);
     P.part = c[3] < .5 ? -1 : 1; P.bald = P.gender === 'm' && P.age > 38 && c[4] < (P.age - 38) / 45;
-    P.beard = BEARD[wpick(c[5], BEARD_W[P.gender])]; if(job === 'steward' && P.beard === 'barbe') P.beard = 'trois-jours';
+    P.beard = 'aucune';   // pas de barbe dans l'équipage pour le moment ; le tirage c[5] reste réservé, les autres traits ne bougent pas
     P.vol = c[6];
     // 5. uniforme
     P.collarAlt = U.uniforme[0] < .5; P.livery = /^#[0-9a-f]{6}$/i.test(inp.livery || '') ? inp.livery.toLowerCase() : '#2d6cdf';

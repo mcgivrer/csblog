@@ -206,8 +206,7 @@ function materials(P, L) {
     levres: std('levres', L.lip, { roughness: 0.45 }),
     cheveux: std('cheveux', L.hair, { roughness: 0.5, metalness: 0.04 }),
     sourcils: std('sourcils', L.brow, { roughness: 0.7 }),
-    barbe: std('barbe', L.beard, { roughness: 0.75 }),
-    chaume: std('chaume', hexMix(L.skin, L.beard, 0.3), { roughness: 0.7 }),
+    chaume: std('chaume', hexMix(L.skin, L.beard, 0.3), { roughness: 0.7 }), // crâne rasé, côtés de la crête
     oeil: std('blanc_oeil', '#eef0f2', { roughness: 0.18 }),
     iris: std('iris', L.iris, { roughness: 0.2 }),
     pupille: std('pupille', '#07080a', { roughness: 0.1 }),
@@ -253,7 +252,7 @@ function headShape(P, s) {
   };
 }
 
-/** Calotte (cheveux, barbe) : points de la sphère unité dont l'angle polaire va de θmin(φ) à θmax(φ). */
+/** Calotte (cheveux) : points de la sphère unité dont l'angle polaire va de θmin(φ) à θmax(φ). */
 function cap(shape, thMin, thMax, off, seg = 44, rows = 12, bump = null, phiRange = null, taper = false) {
   if (QD) { seg = Math.max(12, Math.round(seg * 0.4)); rows = Math.max(3, Math.round(rows * 0.4)); }
   const pos = [], idx = [];
@@ -311,7 +310,6 @@ function buildHead(P, L, M, s) {
       e.rotation.y = -Math.PI / 2;
       g.add(e);
     }
-    if (P.beard === 'barbe') g.add(mesh(cap(shape, () => Math.PI * 0.66, () => Math.PI * 0.9, (0.006 + 0.006 * P.vol) * s, 30, 8, null, [-Math.PI * 0.58, Math.PI * 0.58]), M.barbe, 'barbe'));
     buildHair(P, M, s, shape, g);
     return g;
   }
@@ -389,16 +387,6 @@ function buildHead(P, L, M, s) {
   const lipR = (0.0023 + 0.002 * P.lips) * s;
   g.add(tube(lipPts(0.0022 * s, 0.0008 * s), lipR * 0.8, M.levres, 'levre_sup', 14, 6));
   g.add(tube(lipPts(-0.0034 * s, 0.0006 * s), lipR, M.levres, 'levre_inf', 14, 6));
-
-  // pilosité du visage
-  const lowFace = (thA, thB, off, mat, name, phiW = 0.62) => mesh(cap(shape, thA, () => thB, off, 30, 8, null, [-Math.PI * phiW, Math.PI * phiW]), mat, name);
-  const jawLine = (front, sideA) => (phi) => lerp(Math.PI * front, Math.PI * sideA, clamp(Math.abs(phi) / (Math.PI * 0.32), 0, 1) ** 1.5);
-  if (P.beard !== 'aucune') g.add(lowFace(jawLine(0.74, 0.64), Math.PI * 0.86, 0.0012 * s, M.chaume, 'chaume'));
-  if (P.beard === 'barbe') g.add(lowFace(jawLine(0.76, 0.6), Math.PI * 0.9, (0.006 + 0.006 * P.vol) * s, M.barbe, 'barbe', 0.58));
-  if (P.beard === 'bouc') g.add(ellipsoid(0.012 * s, 0.017 * s, 0.014 * s, M.barbe, 'bouc', [front(mouthY - 0.03 * s, 0) + 0.004 * s, mouthY - 0.028 * s, 0], 12, 10));
-  if (P.beard === 'moustache' || P.beard === 'bouc' || P.beard === 'barbe')
-    g.add(tube(lipPts(0.0075 * s, -0.0008 * s).map((p, k, a) => { const t = k / (a.length - 1); p.y -= Math.pow(Math.abs(t - 0.5) * 2, 3) * 0.006 * s; return p; }),
-      0.0034 * s, M.barbe, 'moustache', 12, 6));
 
   // chevelure
   buildHair(P, M, s, shape, g);
