@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Space Travel &amp; Transport — les démos</title>
-<meta id="desc" name="description" content="Les démos de Space Travel &amp; Transport : Observation des étoiles, la présentation, Véhicules cyber, Infinity Network City en vol libre et Univers Editor.">
+<meta id="desc" name="description" content="Les démos de Space Travel &amp; Transport : Observation des étoiles, la présentation, Véhicules cyber, Infinity Network City en vol libre, la visite de Basse-Lumière et Univers Editor.">
 <meta name="theme-color" content="#0b1220">
 <meta name="color-scheme" content="dark light">
 <!-- Page des démos Space Travel & Transport : le design du lanceur du jeu (mcgivrer/stt, apps/lanceur) sans le jeu lui-même :
@@ -117,19 +117,22 @@
     .galerie { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   /* la dernière vignette d'une rangée incomplète s'étire jusqu'au bout de la rangée (règles selon le nombre de tuiles,
-     jamais selon un compte fixe) : deux colonnes, puis trois, puis cinq sur grand écran */
+     jamais selon un compte fixe) : deux colonnes, puis trois, puis quatre sur grand écran */
   @media (min-width: 42.01rem) and (max-width: 64rem) {
     .tuile:last-child:nth-child(odd) { grid-column: 1 / -1; aspect-ratio: auto; }
   }
   @media (min-width: 64.01rem) {
     .galerie { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
-  @media (min-width: 64.01rem) and (max-width: 90rem) {
+  @media (min-width: 64.01rem) and (max-width: 84rem) {
     .tuile:last-child:nth-child(3n+1) { grid-column: 1 / -1; aspect-ratio: auto; }
     .tuile:last-child:nth-child(3n+2) { grid-column: span 2; aspect-ratio: auto; }
   }
-  @media (min-width: 90.01rem) {
-    .galerie { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  @media (min-width: 84.01rem) {
+    .galerie { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tuile:last-child:nth-child(4n+1) { grid-column: 1 / -1; aspect-ratio: auto; }
+    .tuile:last-child:nth-child(4n+2) { grid-column: span 3; aspect-ratio: auto; }
+    .tuile:last-child:nth-child(4n+3) { grid-column: span 2; aspect-ratio: auto; }
   }
   /* le bandeau : genre à gauche, état à droite */
   .tuile-barre { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .62rem .85rem .5rem;
@@ -285,7 +288,7 @@
 </header>
 
 <main>
-  <p class="intro" id="intro">Cinq démos de Space Travel &amp; Transport, dans le navigateur, chacune installable comme une application. Survolez une image pour en savoir plus.</p>
+  <p class="intro" id="intro">Six démos de Space Travel &amp; Transport, dans le navigateur, chacune installable comme une application. Survolez une image pour en savoir plus.</p>
   <ul class="galerie" id="galerie" aria-label="Les démos"></ul>
   <section class="installer" aria-labelledby="installer-titre">
     <h2 id="installer-titre" data-i18n="instT">Installer une démo</h2>
@@ -300,7 +303,7 @@
 </main>
 
 <footer class="pied">
-  <p class="liens"><span data-i18n="foot">Pages lourdes (1 à 13 Mo) : un navigateur récent avec WebGL 2 est nécessaire.</span></p>
+  <p class="liens"><span data-i18n="foot">Pages lourdes (1 à 17 Mo) : un navigateur récent avec WebGL 2 est nécessaire.</span></p>
   <p class="liens"><a href="../" data-i18n="back">retour au blog</a></p>
   <p class="credit">© 2026 Frédéric Delorme – McG Games Interactive</p>
 </footer>
@@ -533,9 +536,9 @@
 const T = {
  "fr": {
   "title": "Space Travel & Transport — les démos",
-  "desc": "Les démos de Space Travel & Transport : Observation des étoiles, la présentation, Véhicules cyber, Infinity Network City en vol libre et Univers Editor.",
-  "intro": "Cinq démos de Space Travel & Transport, dans le navigateur, chacune installable comme une application. Survolez une image pour en savoir plus.",
-  "introT": "Cinq démos de Space Travel & Transport, dans le navigateur, chacune installable comme une application. Touchez une image pour en savoir plus.",
+  "desc": "Les démos de Space Travel & Transport : Observation des étoiles, la présentation, Véhicules cyber, Infinity Network City en vol libre, la visite de Basse-Lumière et Univers Editor.",
+  "intro": "Six démos de Space Travel & Transport, dans le navigateur, chacune installable comme une application. Survolez une image pour en savoir plus.",
+  "introT": "Six démos de Space Travel & Transport, dans le navigateur, chacune installable comme une application. Touchez une image pour en savoir plus.",
   "lang": "Langue",
   "theme": "Thème",
   "clair": "Clair",
@@ -548,7 +551,7 @@ const T = {
   "pres": "Présentation",
   "open": "Ouvrir",
   "size": "Taille : {s}",
-  "foot": "Pages lourdes (1 à 13 Mo) : un navigateur récent avec WebGL 2 est nécessaire.",
+  "foot": "Pages lourdes (1 à 17 Mo) : un navigateur récent avec WebGL 2 est nécessaire.",
   "back": "retour au blog",
   "openName": "Ouvrir {n}",
   "instB": "installable",
@@ -565,6 +568,7 @@ const T = {
    "pres": "12,2 Mo",
    "cyber": "4 Mo",
    "inc": "2,6 Mo",
+   "visite": "17 Mo",
    "ue": "2,9 Mo"
   },
   "p": {
@@ -614,6 +618,15 @@ const T = {
      "Manette de jeu et commandes tactiles"
     ]
    },
+   "visite": {
+    "nom": "Visite de Basse-Lumière",
+    "resume": "Une page à faire défiler et, derrière le texte, une ville où douze mille personnes vivent leur journée.",
+    "infos": [
+     "Version 0.30.0",
+     "Suivez un passant, choisissez l’heure",
+     "Au bout, on entre dans le jeu Basse-Lumière"
+    ]
+   },
    "ue": {
     "nom": "Univers Editor",
     "resume": "Composez une scène spatiale en reliant des nodes, et voyez-la aussitôt en 3D, montée comme un film.",
@@ -627,9 +640,9 @@ const T = {
  },
  "en": {
   "title": "Space Travel & Transport — the demos",
-  "desc": "The Space Travel & Transport demos: Star Observation, the presentation, Cyber Vehicles, Infinity Network City free flight and Univers Editor.",
-  "intro": "Five Space Travel & Transport demos, in your browser, each installable as an app. Hover an image to learn more.",
-  "introT": "Five Space Travel & Transport demos, in your browser, each installable as an app. Tap an image to learn more.",
+  "desc": "The Space Travel & Transport demos: Star Observation, the presentation, Cyber Vehicles, Infinity Network City free flight, a tour of Basse-Lumière and Univers Editor.",
+  "intro": "Six Space Travel & Transport demos, in your browser, each installable as an app. Hover an image to learn more.",
+  "introT": "Six Space Travel & Transport demos, in your browser, each installable as an app. Tap an image to learn more.",
   "lang": "Language",
   "theme": "Theme",
   "clair": "Light",
@@ -642,7 +655,7 @@ const T = {
   "pres": "Presentation",
   "open": "Open",
   "size": "Size: {s}",
-  "foot": "Heavy pages (1 to 13 MB): a recent browser with WebGL 2 is required.",
+  "foot": "Heavy pages (1 to 17 MB): a recent browser with WebGL 2 is required.",
   "back": "back to the blog",
   "openName": "Open {n}",
   "instB": "installable",
@@ -659,6 +672,7 @@ const T = {
    "pres": "12.2 MB",
    "cyber": "4 MB",
    "inc": "2.6 MB",
+   "visite": "17 MB",
    "ue": "2.9 MB"
   },
   "p": {
@@ -708,6 +722,15 @@ const T = {
      "Gamepad and touch controls"
     ]
    },
+   "visite": {
+    "nom": "A tour of Basse-Lumière",
+    "resume": "A page to scroll through, and behind the text a city where twelve thousand people go about their day.",
+    "infos": [
+     "Version 0.30.0",
+     "Follow a passer-by, pick the time of day",
+     "At the end, step into the game Basse-Lumière"
+    ]
+   },
    "ue": {
     "nom": "Univers Editor",
     "resume": "Compose a space scene by wiring nodes, and see it in 3D right away, cut like a film.",
@@ -721,9 +744,9 @@ const T = {
  },
  "es": {
   "title": "Space Travel & Transport — las demos",
-  "desc": "Las demos de Space Travel & Transport: Observación de estrellas, la presentación, Vehículos cyber, Infinity Network City en vuelo libre y Univers Editor.",
-  "intro": "Cinco demos de Space Travel & Transport, en el navegador, cada una instalable como una aplicación. Pasa el ratón por una imagen para saber más.",
-  "introT": "Cinco demos de Space Travel & Transport, en el navegador, cada una instalable como una aplicación. Toca una imagen para saber más.",
+  "desc": "Las demos de Space Travel & Transport: Observación de estrellas, la presentación, Vehículos cyber, Infinity Network City en vuelo libre, la visita a Basse-Lumière y Univers Editor.",
+  "intro": "Seis demos de Space Travel & Transport, en el navegador, cada una instalable como una aplicación. Pasa el ratón por una imagen para saber más.",
+  "introT": "Seis demos de Space Travel & Transport, en el navegador, cada una instalable como una aplicación. Toca una imagen para saber más.",
   "lang": "Idioma",
   "theme": "Tema",
   "clair": "Claro",
@@ -736,7 +759,7 @@ const T = {
   "pres": "Presentación",
   "open": "Abrir",
   "size": "Tamaño: {s}",
-  "foot": "Páginas pesadas (1 a 13 MB): hace falta un navegador reciente con WebGL 2.",
+  "foot": "Páginas pesadas (1 a 17 MB): hace falta un navegador reciente con WebGL 2.",
   "back": "volver al blog",
   "openName": "Abrir {n}",
   "instB": "instalable",
@@ -753,6 +776,7 @@ const T = {
    "pres": "12,2 MB",
    "cyber": "4 MB",
    "inc": "2,6 MB",
+   "visite": "17 MB",
    "ue": "2,9 MB"
   },
   "p": {
@@ -802,6 +826,15 @@ const T = {
      "Mando y controles táctiles"
     ]
    },
+   "visite": {
+    "nom": "Visita a Basse-Lumière",
+    "resume": "Una página para recorrer y, detrás del texto, una ciudad donde doce mil personas viven su día.",
+    "infos": [
+     "Versión 0.30.0",
+     "Sigue a un transeúnte, elige la hora",
+     "Al final se entra en el juego Basse-Lumière"
+    ]
+   },
    "ue": {
     "nom": "Univers Editor",
     "resume": "Compón una escena espacial enlazando nodos y mírala enseguida en 3D, montada como una película.",
@@ -815,9 +848,9 @@ const T = {
  },
  "de": {
   "title": "Space Travel & Transport — die Demos",
-  "desc": "Die Demos von Space Travel & Transport: Sternenbeobachtung, die Präsentation, Cyber-Fahrzeuge, Infinity Network City im Freiflug und Univers Editor.",
-  "intro": "Fünf Demos von Space Travel & Transport, im Browser, jede als App installierbar. Fahre über ein Bild, um mehr zu erfahren.",
-  "introT": "Fünf Demos von Space Travel & Transport, im Browser, jede als App installierbar. Tippe auf ein Bild, um mehr zu erfahren.",
+  "desc": "Die Demos von Space Travel & Transport: Sternenbeobachtung, die Präsentation, Cyber-Fahrzeuge, Infinity Network City im Freiflug, der Rundgang durch Basse-Lumière und Univers Editor.",
+  "intro": "Sechs Demos von Space Travel & Transport, im Browser, jede als App installierbar. Fahre über ein Bild, um mehr zu erfahren.",
+  "introT": "Sechs Demos von Space Travel & Transport, im Browser, jede als App installierbar. Tippe auf ein Bild, um mehr zu erfahren.",
   "lang": "Sprache",
   "theme": "Design",
   "clair": "Hell",
@@ -830,7 +863,7 @@ const T = {
   "pres": "Präsentation",
   "open": "Öffnen",
   "size": "Größe: {s}",
-  "foot": "Große Seiten (1 bis 13 MB): ein aktueller Browser mit WebGL 2 ist nötig.",
+  "foot": "Große Seiten (1 bis 17 MB): ein aktueller Browser mit WebGL 2 ist nötig.",
   "back": "zurück zum Blog",
   "openName": "{n} öffnen",
   "instB": "installierbar",
@@ -847,6 +880,7 @@ const T = {
    "pres": "12,2 MB",
    "cyber": "4 MB",
    "inc": "2,6 MB",
+   "visite": "17 MB",
    "ue": "2,9 MB"
   },
   "p": {
@@ -896,6 +930,15 @@ const T = {
      "Gamepad und Touch-Steuerung"
     ]
    },
+   "visite": {
+    "nom": "Rundgang durch Basse-Lumière",
+    "resume": "Eine Seite zum Scrollen: Hinter dem Text leben zwölftausend Menschen ihren Tag.",
+    "infos": [
+     "Version 0.30.0",
+     "Folge einem Passanten, wähle die Uhrzeit",
+     "Am Ende: das Spiel Basse-Lumière"
+    ]
+   },
    "ue": {
     "nom": "Univers Editor",
     "resume": "Stelle eine Weltraumszene durch Verbinden von Nodes zusammen und sieh sie sofort in 3D, geschnitten wie ein Film.",
@@ -908,7 +951,7 @@ const T = {
   }
  }
 };
-const P = [{"id": "jeu", "genre": "jeu", "href": "game/", "img": "img/preview-jeu.webp", "alpha": true}, {"id": "ode", "genre": "demo", "href": "observation-des-etoiles.html", "img": "img/preview-ode.webp"}, {"id": "pres", "genre": "pres", "href": "presentation.html", "img": "img/preview-presentation.webp"}, {"id": "cyber", "genre": "demo", "href": "cyber-cars.html", "img": "img/preview-cyber.webp"}, {"id": "inc", "genre": "demo", "href": "inc-demo.html", "img": "img/preview-vol-libre.webp"}, {"id": "ue", "genre": "demo", "href": "univers-editor.html", "img": "img/preview-univers-editor.webp"}];
+const P = [{"id": "jeu", "genre": "jeu", "href": "game/", "img": "img/preview-jeu.webp", "alpha": true}, {"id": "ode", "genre": "demo", "href": "observation-des-etoiles.html", "img": "img/preview-ode.webp"}, {"id": "pres", "genre": "pres", "href": "presentation.html", "img": "img/preview-presentation.webp"}, {"id": "cyber", "genre": "demo", "href": "cyber-cars.html", "img": "img/preview-cyber.webp"}, {"id": "inc", "genre": "demo", "href": "inc-demo.html", "img": "img/preview-vol-libre.webp"}, {"id": "visite", "genre": "demo", "href": "../demos/basse-lumiere/visite.html", "img": "img/preview-visite.webp"}, {"id": "ue", "genre": "demo", "href": "univers-editor.html", "img": "img/preview-univers-editor.webp"}];
 const ORDER = ['fr', 'en', 'es', 'de'], KL = 'csblog.stt.langue', KT = 'csblog.stt.theme';
 const R = document.documentElement, $ = (id) => document.getElementById(id);
 let lang = 'fr';

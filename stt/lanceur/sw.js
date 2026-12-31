@@ -8,7 +8,7 @@
    Tout le reste (documents, éditeur, sous-ressources des produits) passe sans intervention. */
 importScripts('apps/lanceur/produits.js');
 
-const VERSION = '1.3.7';
+const VERSION = '1.3.8';
 const COQUILLE = 'stt-lanceur-' + VERSION;
 const { produits: PRODUITS, ressources: RESSOURCES } = self.STT_CACHES;
 const BASE = new URL('./', self.location).href;                                  // racine du dépôt, avec « / » final
@@ -46,7 +46,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (req.mode !== 'navigate') return;
-  const p = self.STT_PRODUITS.find(x => chemin.startsWith(x.prefixe));
+  const p = self.STT_PRODUITS.find(x => x.prefixe && chemin.startsWith(x.prefixe));      // sans préfixe : page hors du dépôt
   if (p) e.respondWith(reseauDabord(e, PRODUITS, BASE + chemin, cache => ranger(cache, p, BASE + chemin), null, p));
 });
 

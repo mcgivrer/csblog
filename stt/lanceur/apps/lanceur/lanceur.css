@@ -98,22 +98,30 @@ a { color: inherit; }
 .tuile-vedette { grid-column: 1 / -1; aspect-ratio: 4 / 5; min-height: 0; }   /* une colonne : la vedette est haute */
 /* deux colonnes : la vedette prend toute la largeur, avec sa propre proportion (sans elle, ses deux rangées n'ont rien
    à contenir et elle s'écrase sous les vignettes) ; trois et quatre colonnes : elle tient deux colonnes sur deux rangées,
-   à côté des deux premières vignettes */
+   à côté des premières vignettes. Réglé pour dix produits, sans case vide : une à trois des dernières vignettes prennent
+   deux colonnes (à revoir quand on ajoute ou retire un produit ; le test compte les cases vides) */
 @media (min-width: 42.01rem) {
   .galerie { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tuile-vedette { aspect-ratio: 16 / 8; }
 }
+@media (min-width: 42.01rem) and (max-width: 63.99rem) { .tuile:nth-child(10) { grid-column: span 2; aspect-ratio: auto; } }
 @media (min-width: 64rem) {
   .galerie { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tuile-vedette { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+  .tuile:nth-child(8), .tuile:nth-child(9) { grid-column: span 2; aspect-ratio: auto; }
 }
-@media (min-width: 84rem) { .galerie { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-/* grand écran (1980 × 1024) : six colonnes et deux rangées de la hauteur de la fenêtre moins l'en-tête, pour que la vedette (deux colonnes
-   sur deux rangées) et les huit autres vignettes (six colonnes × deux rangées = neuf tuiles, sans case vide) tiennent toutes sans défiler */
-@media (min-width: 100rem) and (min-height: 38rem) {
-  .galerie { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, calc((100vh - 8.6rem - clamp(.6rem, 1.2vw, 1rem)) / 2)); }
-  .tuile { aspect-ratio: auto; min-height: 0; }
-  .tuile-vedette { aspect-ratio: auto; }
+@media (min-width: 84rem) {
+  .galerie { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tuile:nth-child(9), .tuile:nth-child(10) { grid-column: span 2; aspect-ratio: 2 / 1.04; }      /* une rangée à elles deux */
+}
+/* grand écran (1980 × 1024) : cinq colonnes et trois rangées, à la hauteur de la fenêtre moins l'en-tête, pour que la vedette (trois
+   colonnes sur deux rangées) et les neuf autres vignettes, toutes de même taille, tiennent sans défiler ; jamais moins de 18rem par
+   rangée, la place du panneau de détail : sur un écran moins haut, la page défile un peu */
+@media (min-width: 112rem) {
+  .galerie { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, max(18rem, calc((100vh - 8.6rem - 2 * clamp(.6rem, 1.2vw, 1rem)) / 3))); }
+  .tuile-vedette { grid-column: span 3; }
+  .tuile:nth-child(n) { aspect-ratio: auto; min-height: 0; }
+  .tuile:nth-child(n+2) { grid-column: auto; }
 }
 
 /* le bandeau : genre à gauche, état à droite */
@@ -163,6 +171,11 @@ a { color: inherit; }
 .panneau .bouton { min-height: 2.4rem; padding-top: .55rem; padding-bottom: .55rem; }
 .tuile-vedette .panneau-resume { font-size: .9375rem; }
 .tuile-vedette .panneau-infos { font-size: .8125rem; }
+@media (min-width: 112rem) {      /* cinq colonnes : vignettes moins hautes, panneau un peu plus serré */
+  .tuile:not(.tuile-vedette) .panneau { inset: .35rem; padding: .6rem .9rem .55rem; }
+  .tuile:not(.tuile-vedette) :is(.panneau-resume, .panneau-infos) { margin-bottom: .35rem; }
+  .tuile:not(.tuile-vedette) .actions { margin-top: .25rem; }
+}
 
 /* survol, focus clavier, toucher : le cadre passe à l'ambre, l'image s'avance, la fenêtre de détail monte */
 .tuile:hover, .tuile:focus-within, .tuile.ouverte { border-color: var(--ambre); box-shadow: 0 0 0 1px rgba(255, 180, 84, .25), 0 14px 34px rgba(0, 0, 0, .45); }

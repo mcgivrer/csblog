@@ -30,6 +30,7 @@
     return s;
   };
   const texteProduit = p => { const tr = ((LG.produits || {})[p.id] || {})[langue] || {}; return { nom: tr.nom || p.nom, resume: tr.resume || p.resume, infos: tr.infos || p.infos || [] }; };
+  const externe = p => !p.prefixe;   // page hors du dépôt (adresse complète) : ouverte telle quelle, rien n'est gardé ici
   const genre = g => t({ jeu: 'genreJeu', demo: 'genreDemo', appli: 'genreAppli' }[g]);
   let nombre = new Intl.NumberFormat(LG.locales[langue], { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   const mo = octets => nombre.format(octets / 1048576) + ' ' + t('unite');
@@ -68,9 +69,9 @@
       });
       const ouvrir = document.createElement('a');
       ouvrir.className = 'bouton ' + (vedette ? 'bouton-principal' : 'bouton-clair');
-      ouvrir.href = BASE + p.entree;
+      ouvrir.href = new URL(p.entree, BASE).href;
       const bouton = document.createElement('button');
-      bouton.type = 'button'; bouton.className = 'bouton bouton-discret'; bouton.hidden = !avecCache;
+      bouton.type = 'button'; bouton.className = 'bouton bouton-discret'; bouton.hidden = !avecCache || externe(p);
       bouton.addEventListener('click', () => basculer(p.id));
       li.querySelector('.actions').append(ouvrir, bouton);
       galerie.append(li);
@@ -102,7 +103,7 @@
   /* ── état de chaque produit : gardé (et sa taille) ou poids à télécharger ── */
   const sousPrefixe = (url, p) => url.split('?')[0].startsWith(BASE + p.prefixe);
   async function entreesGardees(p) {
-    if (!avecCache) return [];
+    if (!avecCache || externe(p)) return [];
     const cache = await caches.open(CACHES.produits);
     return (await cache.keys()).filter(r => sousPrefixe(r.url, p));
   }
@@ -116,6 +117,7 @@
   let reseauMuet = false;
   const enLigne = () => navigator.onLine && !reseauMuet;
   function afficher(l) {
+    if (externe(l.p)) { l.etat.textContent = t('seGardeSeule'); return; }      // son propre service worker la garde : « Ouvrir » reste actif sans réseau
     const reseau = enLigne();
     l.etat.classList.toggle('garde', !!l.garde);
     l.tuile.classList.toggle('gardee', !!l.garde);
@@ -155,6 +157,7 @@
     return m ? new URL(m[1], url).href : null;
   }
   async function poids(l) {
+    if (externe(l.p)) return;
     try {
       let url = BASE + l.p.entree;
       if (url.endsWith('/')) { const r = await fetch(url, { cache: 'no-cache' }); url = cibleRedirection(await r.text(), url) || url; }
