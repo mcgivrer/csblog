@@ -208,6 +208,13 @@
   .graphe .lu i{ display:inline-block; width:9px; height:9px; margin:0 5px 0 12px; }
   .graphe details{ margin-top:8px; font-size:13px; } .graphe summary{ cursor:pointer; color:var(--cyan); font-family:'JetBrains Mono',monospace; font-size:12px; }
   .cote{ display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media(max-width:620px){ .cote{ grid-template-columns:1fr; } }
+  /* deux vues du même endroit, de jour et de nuit : le choix se fait au bouton, sans script */
+  .jn{ margin:0 0 24px; } .jn > input{ position:absolute; opacity:0; pointer-events:none; } .jn > label{ display:inline-block; font-family:'JetBrains Mono',monospace; font-size:12.5px; padding:9px 16px; border:1px solid var(--line); color:#8ea0c4; background:var(--panel); cursor:pointer; margin:0 -1px 12px 0; }
+  .jn > .j:checked + label, .jn > .n:checked + label{ color:#0b1220; background:var(--amber); border-color:var(--amber); font-weight:700; } .jn > input:focus-visible + label{ outline:2px solid var(--cyan); outline-offset:2px; }
+  .jn .vues{ display:grid; grid-template-columns:1fr 1fr; gap:16px 14px; } @media(max-width:620px){ .jn .vues{ grid-template-columns:1fr; } } .post-body .jn figure{ margin:0; } .jn .deux{ position:relative; aspect-ratio:16/9; overflow:hidden; background:var(--panel); } .post-body .jn .deux img{ position:absolute; inset:0; width:100%; height:100%; margin:0; object-fit:cover; transition:opacity .5s; }
+  .jn .deux .vn{ opacity:0; } .jn > .n:checked ~ .vues .vn{ opacity:1; } .jn figcaption b{ color:var(--ink); font-weight:700; } @media(prefers-reduced-motion:reduce){ .post-body .jn .deux img{ transition:none; } }
+  .vues.simple{ display:grid; grid-template-columns:1fr 1fr; gap:16px 14px; margin:0 0 24px; } @media(max-width:620px){ .vues.simple{ grid-template-columns:1fr; } } .post-body .vues.simple figure{ margin:0; } .vues.simple figcaption b{ color:var(--ink); }
+  @media(min-width:1140px){ .jn, .vues.simple{ position:relative; left:50%; width:1060px; margin-left:-530px; } } /* sur un grand écran, les vues débordent de la colonne de lecture */
   .fiche{ border:1px solid var(--line); background:var(--panel); padding:6px 20px 14px; margin:0 0 24px; } .post-body .fiche h2{ border:0; padding:0; margin:18px 0 10px; font-size:18px; color:var(--amber); }
 </style>
 </head>

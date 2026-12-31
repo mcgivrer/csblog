@@ -60,6 +60,7 @@
       }
       const img = li.querySelector('.tuile-image');
       img.src = p.image;
+      if (p.cadre) img.style.objectPosition = p.cadre;
       if (vedette) { img.loading = 'eager'; img.width = 1280; img.height = 720; }
       const panneau = li.querySelector('.panneau'), toucher = li.querySelector('.tuile-toucher');
       panneau.id = 'panneau-' + p.id;
