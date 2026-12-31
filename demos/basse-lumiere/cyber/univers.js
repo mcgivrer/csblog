@@ -1,5 +1,5 @@
 // GÉNÉRÉ par outils/stt.mjs : ne pas modifier ici. L'univers et le relief des planètes de STT, repris tels quels.
-// Sources : shared/cosmos.js, shared/relief-planete.js, shared/planets.js, sources/src/JS/game/20s-descente-navette.js, demos/observation-des-etoiles/src/plongee.js.
+// Sources : shared/cosmos.js, shared/relief-planete.js, shared/planets.js, shared/atmosphere.js, demos/observation-des-etoiles/src/plongee.js.
 /* eslint-disable */
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -309,7 +309,7 @@ function generateSystemData(leg){
       const p = { kind, name: kind.name, properName: generateName(rng) + ' ' + toRoman(i + 1), radius, position: worldPos, oceanFrac,
         spinSpeed: (0.05 + rng()*0.10)*(rng() < 0.5 ? 1 : -1), spinAngle: rng()*Math.PI*2, tilt: (rng() - 0.5)*0.6,
         moonCount: kind.gas ? Math.floor(rng()*3) : (rng() < 0.4 ? 1 : 0), seedNoise: rng()*1000, hueShift: rng(),
-        hasAtmosphere: !!kind.atmo, hasRings: kind.gas && rng() < 0.5, ringSeed: rng()*1000, isHabitable: isHab };
+        hasAtmosphere: !!kind.atmo, hasRings: kind.gas && rng() < 0.5, ringSeed: rng()*1000, isHabitable: isHab, starTemp: leg.star.temp };
       if(isHab){
         p.cityName = generateName(rng); p.portName = portPrefix + p.cityName;
         const lat = (rng() - 0.5)*Math.PI*0.65, lon = rng()*Math.PI*2;
@@ -583,7 +583,22 @@ export const ATMO = {
   gas:         { ray:[.92,.82,.66], sunset:[1.0,.5,.3],   k:.8 }
 };
 
-// ───────── sources/src/JS/game/20s-descente-navette.js : la graine de la ville est hashStr(SEED + ':' + properName + ':' + cityName)
+// ───────── shared/planets.js : la teinte de la flore, d'après l'étoile
+export const FLORE = function(temp, hueShift){
+  const cl = x => Math.min(1, Math.max(0, x)), ss = (a, b, x) => { x = cl((x - a)/(b - a)); return x*x*(3 - 2*x); }, mel = (a, b, t) => a.map((v, i) => v + (b[i] - v)*t);
+  const teinte = (c, k) => [.3, .6, .1].flatMap(w => c.map(v => v*w*k));      /* une couleur, à la luminance du vert d'origine */
+  const VERTE = [1, 0, 0, 0, 1, 0, 0, 0, 1], h = Number.isFinite(hueShift) ? hueShift : 0, T = temp > 0 ? temp : 5500, u = h/.94;
+  if(h > .94) return { m: [0, 0, 1.1, 1.15, 0, 0, 0, 1, 0], nom: 'pourpre' };
+  if(T < 5000){
+    const c = mel(mel([.80, .92, .34], [1.55, .78, .30], ss(.2, .45, u)), [1.10, .40, .62], ss(.6, .82, u)), k = .25 + .75*ss(2300, 3300, T), v = ss(3700, 5000, T);
+    return { m: mel(teinte(c, k), VERTE, v), nom: v > .6 ? 'verte' : v > .12 ? 'olive' : k < .5 ? 'noire' : u < .32 ? 'bronze' : u < .71 ? 'cuivre' : 'prune' };
+  }
+  const v = ss(6000, 6900, T); if(v <= 0) return { m: VERTE, nom: 'verte' };
+  const b = ss(7300, 8800, T);
+  return { m: mel(VERTE, teinte(mel([1.75, 1.42, .34], mel([.42, 1.10, 1.15], [.50, .78, 1.60], ss(.35, .65, u)), b), 1), v), nom: v < .5 ? 'verte' : b < .5 ? 'doree' : u < .5 ? 'turquoise' : 'bleue' };
+};
+
+// ───────── shared/atmosphere.js : la graine de la ville est hashStr(SEED + ':' + properName + ':' + cityName)
 export function hashStr(s){ let h = 2166136261; for(let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
 
 // ───────── demos/observation-des-etoiles/src/plongee.js : température de surface, d'après l'étoile et la distance

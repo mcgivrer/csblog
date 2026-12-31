@@ -107,10 +107,11 @@
     const cache = await caches.open(CACHES.produits);
     return (await cache.keys()).filter(r => sousPrefixe(r.url, p));
   }
+  const annexes = p => (p.annexes || []).map(f => BASE + f);          // fichiers communs à plusieurs produits : une seule copie
   async function tailleGardee(p) {
     const cache = await caches.open(CACHES.produits);
     let t = 0;
-    for (const r of await entreesGardees(p)) { const rep = await cache.match(r); if (rep) t += (await rep.blob()).size; }
+    for (const r of [...await entreesGardees(p), ...annexes(p)]) { const rep = await cache.match(r); if (rep) t += (await rep.blob()).size; }
     return t;
   }
   /* navigator.onLine peut se tromper (réseau qui ne répond pas, émulation) : un échec de requête vaut « hors ligne ». */
@@ -163,6 +164,7 @@
       if (url.endsWith('/')) { const r = await fetch(url, { cache: 'no-cache' }); url = cibleRedirection(await r.text(), url) || url; }
       const r = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
       l.poids = +r.headers.get('content-length') || 0;
+      for (const a of annexes(l.p)) l.poids += +(await fetch(a, { method: 'HEAD', cache: 'no-cache' })).headers.get('content-length') || 0;
       if (reseauMuet) { reseauMuet = false; majReseau(); }
     } catch (e) { l.poids = 0; if (!reseauMuet) { reseauMuet = true; majReseau(); } }
     afficher(l);
@@ -233,12 +235,17 @@
     let r = await telecharger(url, l, 0), taille = r.taille;
     const cible = url.endsWith('/') ? cibleRedirection(r.texte, url) : null;
     if (cible) { r = await telecharger(cible, l, taille); taille += r.taille; }
+    const cache = await caches.open(CACHES.produits);
+    for (const a of annexes(l.p)) if (!await cache.match(a)) taille += (await telecharger(a, l, taille)).taille;
     l.etat.textContent = t('telechargementPolices');
     await ressources(r.texte, cible || url);
   }
   async function retirer(l) {
     const cache = await caches.open(CACHES.produits);
     for (const r of await entreesGardees(l.p)) await cache.delete(r);
+    const encore = new Set();                                          // une annexe reste tant qu'un autre produit gardé s'en sert
+    for (const o of lignes.values()) if (o !== l && annexes(o.p).length && (await entreesGardees(o.p)).length) annexes(o.p).forEach(a => encore.add(a));
+    for (const a of annexes(l.p)) if (!encore.has(a)) await cache.delete(a);
   }
   async function basculer(id) {
     const l = lignes.get(id);

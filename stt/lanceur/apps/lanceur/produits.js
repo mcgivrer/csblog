@@ -5,27 +5,30 @@
    - prefixe : pages du produit que le service worker garde quand on les ouvre (la page d'entrée et la dernière autre) ;
    - une page qui vit ailleurs que dans ce dépôt (la visite de Basse-Lumière, sur le blog) a une adresse complète pour
      « entree » et pas de « prefixe » : le lanceur l'ouvre, sans rien garder d'elle ni proposer « Garder hors ligne » ;
+   - annexes : fichiers que la page va chercher en plus d'elle-même (la ville commune, shared/ville/ville.html, montrée dans
+               un cadre) : gardés hors ligne avec le produit, publiés avec lui ;
    - image   : vignette, relative à apps/lanceur/ (tools/pwa/images.py) ;
    - infos   : faits courts du panneau de la galerie (version, commandes…) : à tenir à jour aux livraisons, comme le README.
    Ajouter un produit : une entrée ici, sa vignette dans tools/pwa/images.py (VIGNETTES), un raccourci au besoin
    dans manifest.webmanifest. Le premier produit est le jeu, mis en avant en tête du lanceur. */
+const VILLE_COMMUNE = ['shared/ville/ville.html'];
 self.STT_PRODUITS = [
   { id: 'jeu', genre: 'jeu', nom: 'Space Travel & Transport',
     resume: 'Pilotez un cargo de port en port, dans un univers procédural à l’échelle réelle.',
     entree: 'sources/target/space-travel.min.html', prefixe: 'sources/target/', image: 'img/jeu.webp',
-    infos: ['Version 2.41.0', 'Missions, flotte, station de la compagnie, incidents, trous noirs et technologies', 'Clavier, souris, manette ou écran tactile'] },
+    infos: ['Version 2.44.0', 'Missions, flotte, station de la compagnie, incidents, trous noirs et technologies', 'Clavier, souris, manette ou écran tactile'] },
   { id: 'ode', genre: 'demo', nom: 'Observation des étoiles',
     resume: 'Un réalisateur automatique filme l’univers du jeu, sans fin et sans intervention.',
-    entree: 'demos/observation-des-etoiles/', prefixe: 'demos/observation-des-etoiles/', image: 'img/ode.webp',
-    infos: ['Version 8.11.0','Trous noirs, comètes, plongées vers les villes', 'Choix des plans : touche P'] },
+    entree: 'demos/observation-des-etoiles/', prefixe: 'demos/observation-des-etoiles/', annexes: VILLE_COMMUNE, image: 'img/ode.webp',
+    infos: ['Version 8.12.0','Trous noirs, comètes, plongées vers les villes', 'Choix des plans : touche P'] },
   { id: 'presentation', genre: 'demo', nom: 'Voyage spatial, la présentation',
     resume: '30 diapositives sur un fond cinématique calculé en temps réel.',
-    entree: 'demos/presentation/', prefixe: 'demos/presentation/', image: 'img/presentation.webp',
-    infos: ['Version 1.4.1, présente le jeu v2.39','Descente vers une ville, vaisseaux en orbite', 'Diapositive suivante : flèche droite'] },
-  { id: 'vol-libre', genre: 'demo', nom: 'Infinity Network City, vol libre',
-    resume: 'Prenez la caméra au clavier, à la souris ou à la manette : la ville se construit autour de vous.',
-    entree: 'demos/inc-demo/demo-net-city.autonome.html', prefixe: 'demos/inc-demo/', image: 'img/vol-libre.webp',
-    infos: ['Version 1.8.0', 'Marche sans réseau : tout est dans le fichier', 'Manette de jeu et commandes tactiles'] },
+    entree: 'demos/presentation/', prefixe: 'demos/presentation/', annexes: VILLE_COMMUNE, image: 'img/presentation.webp',
+    infos: ['Version 1.5.0, présente le jeu v2.44','Descente vers une ville, vaisseaux en orbite', 'Diapositive suivante : flèche droite'] },
+  { id: 'vol-libre', genre: 'demo', nom: 'Basse-Lumière, vol libre',
+    resume: 'Survolez la ville de Basse-Lumière, à toute heure et par tous les temps. Vous tenez la caméra.',
+    entree: 'demos/inc-demo/demo-net-city.html', prefixe: 'demos/inc-demo/', annexes: VILLE_COMMUNE, image: 'img/vol-libre.webp',
+    infos: ['Version 2.0.1', 'Six paysages, quatre tailles de ville, neige, pluie et brouillard', 'Clavier, souris, manette ou écran tactile ; photo : F8'] },
   { id: 'cyber', genre: 'demo', nom: 'Véhicules cyber',
     resume: 'Dessinez un véhicule, puis conduisez-le dans la ville, sous la pluie ou la neige.',
     entree: 'demos/cyber-cars/cyber-cars.html', prefixe: 'demos/cyber-cars/', image: 'img/cyber.webp',
@@ -36,7 +39,7 @@ self.STT_PRODUITS = [
     infos: ['Version 0.30.0', 'Suivez un passant, choisissez l’heure', 'Au bout, on entre dans le jeu Basse-Lumière'] },
   { id: 'configurateur', genre: 'demo', nom: 'gen-planet, configurateur',
     resume: 'Réglez chaque paramètre d’une planète et visitez-la aussitôt.',
-    entree: 'demos/planete-generator-demo/planete-generator-demo.html', prefixe: 'demos/planete-generator-demo/', image: 'img/configurateur.webp',
+    entree: 'demos/planete-generator-demo/planete-generator-demo.html', prefixe: 'demos/planete-generator-demo/', annexes: VILLE_COMMUNE, image: 'img/configurateur.webp',
     infos: ['16 réglages, en français ou en anglais', 'Lien à partager pour retrouver la même planète'] },
   { id: 'univers-editor', genre: 'demo', nom: 'Univers Editor',
     resume: 'Composez une scène spatiale en reliant des nodes, et voyez-la aussitôt en 3D.',
@@ -48,8 +51,8 @@ self.STT_PRODUITS = [
     infos: ['Version 1.5.0', 'Astroports, long-courriers du jeu et météo changeante', 'Réglages par fichier JSON'] },
   { id: 'gen-planet', genre: 'appli', nom: 'gen-planet',
     resume: 'Une planète vue d’orbite, la descente, puis sa surface : six types de mondes.',
-    entree: 'apps/gen-planet/dist/index.html', prefixe: 'apps/gen-planet/dist/', image: 'img/gen-planet.webp',
-    infos: ['Version 1.2.0 · océan, continent, désert, glace, volcan, géante gazeuse', 'Désert complet (nuages, mirage, poussière) ; mers et lacs animés par le vent'] },
+    entree: 'apps/gen-planet/dist/index.html', prefixe: 'apps/gen-planet/dist/', annexes: VILLE_COMMUNE, image: 'img/gen-planet.webp',
+    infos: ['Version 1.3.0 · océan, continent, désert, glace, volcan, géante gazeuse', 'Désert complet (nuages, mirage, poussière) ; mers et lacs animés par le vent'] },
 ];
 
 /* Fichiers du lanceur gardés dès l'installation du service worker (en plus des vignettes ci-dessus). */

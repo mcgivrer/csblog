@@ -4545,6 +4545,16 @@ R.frameTarget = function(renderer){
   return frameRT;
 };
 
+/* OPT1 : une image composée de plusieurs renderer.render() dans la même cible lissée (couches, tranches de profondeur) était résolue du MSAA
+   après chacun d'eux ; seule la dernière résolution sert. retiens(renderer, true) saute les copies jusqu'à retiens(renderer, false), à
+   appeler AVANT le dernier rendu (ou dans un finally). Rien d'autre ne change : mêmes tracés, même image. */
+let copie = null, retenue = false;
+R.retiens = function(renderer, oui){
+  const gl = renderer.getContext();
+  if(!copie || copie.gl !== gl){ const f = gl.blitFramebuffer; if(!f) return; copie = { gl }; gl.blitFramebuffer = function(){ if(!retenue) f.apply(gl, arguments); }; }
+  retenue = !!oui;
+};
+
 /* ---------- précompilation : les programmes d'un objet (ou d'une scène) construits avant qu'il ne paraisse ---------- */
 /* Compilés pour la cible de l'image (paramètres « linéaires », ceux du rendu réel) et en tâche de fond
    (renderer.compileAsync : KHR_parallel_shader_compile quand il existe) ; lumières prises dans `lightsScene`.
@@ -5034,12 +5044,12 @@ ST.create = function(leg, PIX, host){
   corona.scale.setScalar(Rs); corona.renderOrder = 3; root.add(corona);
   // protubérances (repère non tournant)
   const promGroup = new THREE.Group(); root.add(promGroup);
-  const geo = stripGeometry(96, 6), proms = [];
+  const geo = stripGeometry(96, 6), proms = []; geo.computeBoundingSphere(); geo.boundingSphere.radius = Rs*7;   /* arches placées par le shader : sphère donnée à la main (OPT1), éruption comprise */
   const hot = new V3(1.0, .72, .55);
   const makeProm = (a, b, h, w, alpha) => {
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uA:{value:a}, uB:{value:b}, uH:{value:h}, uW:{value:w}, uErupt:{value:0}, uRs:{value:Rs}, uTwist:{value:1 + r()*2}, uTime:{value:0},
       uAlpha:{value:alpha}, uSeed:{value:r()*30}, uHot:{value:hot} }, vertexShader: PR_VERT, fragmentShader: PR_FRAG, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide }));
-    m.frustumCulled = false; m.userData.bsR = Rs*4; m.renderOrder = 7; promGroup.add(m); return m;
+    m.renderOrder = 7; promGroup.add(m); return m;
   };
   for(let i=0;i<A.prom;i++){
     const c = randDir(r, .75), t = new V3().crossVectors(c, new V3(r()-.5, r()-.5, r()-.5)).normalize(), sep = .05 + .12*r();
@@ -5256,6 +5266,36 @@ vec3 cyclone(vec3 n, vec4 c, float strength){
   float a = c.w * strength * exp(-d*d*28.0) / (d + 0.06);
   return rotAxis(n, c.xyz, a);
 }
+/* fbmA et ridgedA comparés à un seuil (OPT1) : on arrête d'ajouter des octaves dès que celles qui restent ne peuvent plus changer la
+   densité, déjà nulle (sous lo) ou déjà pleine (au-dessus de hi). L'image est la même ; un ciel dégagé coûte 2 à 4 octaves au lieu de 9.
+   Borne : |snoise| ≤ 1,028 (mesuré), 1,04 ici ; la somme des amplitudes qui restent après une octave d'amplitude a vaut moins que a. */
+float fbmSeuil(vec3 p, float oct, float lo, float hi){
+  float v = 0.0, a = 0.5;
+  for(int i = 0; i < 12; i++){
+    float w = clamp(oct - float(i), 0.0, 1.0);
+    if(w <= 0.0) break;
+    v += a*w*snoise(p);
+    if(v + 1.04*a < lo || v - 1.04*a > hi) break;
+    p = p*2.03 + vec3(1.7, 9.2, 3.1);
+    a *= 0.5;
+  }
+  return v;
+}
+float ridgedSeuil(vec3 p, float oct, float lo, float hi){
+  float v = 0.0, a = 0.5, prev = 1.0;
+  for(int i = 0; i < 10; i++){
+    float w = clamp(oct - float(i), 0.0, 1.0);
+    if(w <= 0.0) break;
+    float r = 1.0 - abs(snoise(p));
+    r *= r;
+    v += a*w*r*prev;
+    prev = r;
+    a *= 0.5;
+    if(v + a*(prev + 1.0) < lo || v > hi) break;
+    p = p*2.07 + vec3(4.3, 1.1, 7.7);
+  }
+  return v;
+}
 float cloudDensity(vec3 n, float layer, float oct, float t){
   vec3 so = vec3(uCSeed*0.173, uCSeed*0.091, uCSeed*0.137) + vec3(layer*17.3);
   float lat = n.y;
@@ -5264,9 +5304,9 @@ float cloudDensity(vec3 n, float layer, float oct, float t){
     vec3 p = cyclone(cyclone(n, uCyc1, 0.09), uCyc2, 0.07);
     p = rotY(p, t*0.0021);
     vec3 w = vec3(snoise(p*2.1 + so), snoise(p*2.1 + so + 11.0), snoise(p*2.1 + so + 23.0));
-    float v = 0.5 + 0.55*fbmA(p*5.5 + w*0.5 + so, oct);
     float belt = 0.72 + 0.42*(exp(-lat*lat*36.0) + exp(-(abs(lat) - 0.62)*(abs(lat) - 0.62)*22.0));
     float th = 1.0 - uCover*belt;
+    float v = 0.5 + 0.55*fbmSeuil(p*5.5 + w*0.5 + so, oct, (th - 0.501)/0.55, (th - 0.359)/0.55);
     return smoothstep(th, th + 0.14, v);
   } else if(layer < 1.5){
     /* couche moyenne : voiles et fronts étirés en longitude, enroulés par les cyclones */
@@ -5274,16 +5314,17 @@ float cloudDensity(vec3 n, float layer, float oct, float t){
     p = rotY(p, t*0.0012);
     vec3 q = vec3(p.x*2.0, p.y*5.5, p.z*2.0);
     vec3 w = vec3(snoise(q*0.8 + so), snoise(q*0.8 + so + 7.0), snoise(q*0.8 + so + 19.0));
-    float v = 0.5 + 0.6*fbmA(q + w*0.9 + so, oct);
     float th = 1.18 - uCover*0.85;
+    float v = 0.5 + 0.6*fbmSeuil(q + w*0.9 + so, oct, (th - 0.501)/0.6, (th - 0.339)/0.6);
     return smoothstep(th, th + 0.16, v)*0.75;
   }
   /* couche haute : cirrus filamenteux */
   vec3 p = rotY(cyclone(n, uCyc1, 0.1), t*0.0006);
+  float mask = smoothstep(0.1, 0.5, 0.5 + 0.5*snoise(p*1.7 + so + 31.0));
+  if(mask <= 0.0) return 0.0;
   vec3 q = vec3(p.x*1.4, p.y*16.0, p.z*1.4);
   vec3 w = vec3(snoise(p*3.0 + so), snoise(p*3.0 + so + 5.0), snoise(p*3.0 + so + 9.0));
-  float r = ridgedA(q + w*1.6 + so, oct);
-  float mask = smoothstep(0.1, 0.5, 0.5 + 0.5*snoise(p*1.7 + so + 31.0));
+  float r = ridgedSeuil(q + w*1.6 + so, oct, 0.419, 0.781);
   return smoothstep(0.42, 0.78, r)*mask*0.55*min(uCover*2.2, 1.0);
 }
 `;
@@ -5301,7 +5342,7 @@ const SURF_HEAD = `
 precision highp float;
 varying vec3 vObjNormal; varying vec3 vWorldNormal; varying vec3 vWorldPos; varying float vWS;
 uniform vec3 uLightDir; uniform vec3 uLightColor; uniform vec3 uLightObj; uniform vec3 uAtmoCol;
-uniform float uOceanFrac; uniform float uSeed; uniform float uHue; uniform float uTime; uniform float uKind;
+uniform float uOceanFrac; uniform float uSeed; uniform float uHue; uniform mat3 uFlore; uniform float uTime; uniform float uKind;
 uniform float uRadius; uniform float uPixAng; uniform float uCities; uniform float uShadowRot; uniform float uHasAtmo;
 uniform float uGas; uniform float uIcy; uniform float uVolcanic; uniform float uLumK;
 ${NOISE}
@@ -5392,6 +5433,17 @@ vec3 gasGiant(vec3 n, float oct){
   return col;
 }`;
 const SURF_MAIN = `
+/* terrain() de la surface (OPT1), mêmes hauteurs : les crêtes ne sont calculées que là où elles comptent (à terre). Loin sous le niveau de
+   la mer, ou quand on ne veut que la hauteur (reliefSeul), leur poids est nul. */
+float terrainVu(vec3 n, float oct, float sea, bool reliefSeul, out float mtn){
+  vec3 p = n*1.7 + SO;
+  vec3 w = vec3(snoise(p*0.9), snoise(p*0.9 + 31.7), snoise(p*0.9 + 57.1));
+  float c = fbmA(n*2.1 + w*0.5 + SO, min(oct, 6.0));
+  mtn = 0.0;
+  if(oct > 2.2 && (c > -0.02 || !(reliefSeul || c + 0.07 < sea))) mtn = ridgedA(n*7.5 + w*0.35 + SO*1.31, oct - 2.2);
+  float inland = smoothstep(-0.02, 0.3, c);
+  return c + 0.3*mtn*inland + (oct > 6.0 ? 0.06*fbmA(n*140.0 + SO, oct - 6.0) : 0.0);
+}
 void main(){
   SO = vec3(uSeed*0.137, uSeed*0.071, uSeed*0.113);
   vec3 n = normalize(vObjNormal);
@@ -5410,13 +5462,13 @@ void main(){
     albedo = gasGiant(n, octFor(10.0, fp));
   } else {
     float mtn;
-    h = terrain(n, oct, mtn);
     float sea = mix(-0.5, 0.42, uOceanFrac);
+    h = terrainVu(n, oct, sea, false, mtn);
     e = h - sea;
     float lat = abs(n.y);
     temp = 1.0 - pow(lat, 1.7)*1.08 - max(e - 0.1, 0.0)*1.3 + 0.1*snoise(n*4.0 + SO);
     float micro = clamp(oct - 5.0, 0.0, 1.0);
-    float grain = 0.5 + 0.5*snoise(n*90.0 + SO);
+    float grain = micro > 0.0 ? 0.5 + 0.5*snoise(n*90.0 + SO) : 0.5;
     if(uKind < 1.5){
       /* monde océanique / continental : biomes selon latitude, altitude et humidité */
       if(e < 0.0){
@@ -5430,12 +5482,13 @@ void main(){
         vec3 desert = vec3(0.76,0.58,0.36), savanna = vec3(0.55,0.52,0.28), grass = vec3(0.26,0.40,0.15);
         vec3 forest = vec3(0.09,0.24,0.08), jungle = vec3(0.04,0.19,0.06), tundra = vec3(0.44,0.43,0.35);
         vec3 rock = vec3(0.33,0.29,0.26), snow = vec3(0.95,0.96,0.98), sand = vec3(0.80,0.72,0.52);
-        if(uHue > 0.82){ forest = forest.gbr*vec3(1.2,0.9,1.4); jungle = jungle.brg*vec3(1.3,1.0,1.2); grass = grass.gbr; }
+        forest = uFlore*forest; jungle = uFlore*jungle; grass = uFlore*grass; savanna = mix(savanna, uFlore*savanna, 0.45);   // PL.flore : la teinte des plantes suit l'étoile
         vec3 veg = mix(forest, jungle, smoothstep(0.62, 0.9, temp));
         vec3 dry = mix(desert, savanna, smoothstep(0.32, 0.5, moist));
         albedo = mix(dry, mix(grass, veg, smoothstep(0.55, 0.8, moist)), smoothstep(0.38, 0.62, moist));
         albedo = mix(albedo, tundra, smoothstep(0.38, 0.16, temp));
-        albedo = mix(albedo, rock, clamp(smoothstep(0.22, 0.48, mtn*smoothstep(0.02, 0.2, e)) + smoothstep(0.28, 0.5, e)*0.7, 0.0, 1.0));
+        float boise = smoothstep(0.42, 0.66, moist)*smoothstep(0.2, 0.42, temp)*(1.0 - smoothstep(0.26, 0.5, e));   /* pentes humides et tempérées : les forêts montent, la roche n'affleure qu'en partie */
+        albedo = mix(albedo, rock, clamp(smoothstep(0.22, 0.48, mtn*smoothstep(0.02, 0.2, e)) + smoothstep(0.28, 0.5, e)*0.7, 0.0, 1.0)*(1.0 - 0.72*boise));
         albedo = mix(albedo, sand, (1.0 - smoothstep(0.001, 0.009, e))*mix(0.25, 0.85, micro));
         albedo = mix(albedo, snow, smoothstep(0.13, 0.04, temp));
         albedo *= mix(1.0, 0.82 + 0.36*grain, micro);
@@ -5479,10 +5532,10 @@ void main(){
     }
     /* relief : dérivée directionnelle de la hauteur dans la direction de l'étoile (ombrage des montagnes) */
     vec3 lt = uLightObj - n*dot(uLightObj, n); float ltl = length(lt);
-    if(relief > 0.0 && ltl > 1e-3 && ndl > -0.2){
+    if(relief > 0.0 && e >= 0.0 && ltl > 1e-3 && ndl > -0.2){
       float eps = max(fp*2.5, 0.00035);
-      float m2; float h2 = terrain(normalize(n + lt/ltl*eps), min(oct, 8.0), m2);
-      float s = (h2 - h)/eps * 0.018 * relief * step(0.0, e);
+      float m2; float h2 = terrainVu(normalize(n + lt/ltl*eps), min(oct, 8.0), sea, true, m2);
+      float s = (h2 - h)/eps * 0.018 * relief;
       slopeLit = (ndl - s*ltl)/sqrt(1.0 + s*s);
     }
   }
@@ -5490,7 +5543,7 @@ void main(){
   float day = max(slopeLit, 0.0);
   /* ombre des nuages de la couche basse, projetée dans la direction de l'étoile */
   float cshadow = 0.0;
-  if(uCover > 0.01 && ndl > -0.1){
+  if(uCover > 0.01 && ndl > -0.1 && (day > 0.0 || ndl > 0.0 || uCities > 0.5)){
     vec3 sp = normalize(n + uLightObj*(uShadowOff/max(dot(n, uLightObj), 0.2)));
     cshadow = cloudDensity(rotY(sp, uShadowRot), 0.0, min(octFor(5.5, fp), 5.0), uCTime)*0.62;
   }
@@ -5549,8 +5602,11 @@ void main(){
   if(d < 0.004) discard;
   float ndl = dot(N, L);
   /* épaisseur : la densité vers l'étoile assombrit la face opposée (volume apparent) */
-  float d2 = cloudDensity(normalize(n + uLightObj*0.018), uLayer, min(oct, 5.0), uCTime);
-  float shade = clamp(1.05 - (d2 - d)*0.9 - d*0.18, 0.45, 1.1);
+  float shade = 1.0;                                                /* face nuit : aucun terme éclairé, la densité vers l'étoile ne sert pas */
+  if(ndl > -0.2){
+    float d2 = cloudDensity(normalize(n + uLightObj*0.018), uLayer, min(oct, 5.0), uCTime);
+    shade = clamp(1.05 - (d2 - d)*0.9 - d*0.18, 0.45, 1.1);
+  }
   float day = smoothstep(-0.14, 0.3, ndl);
   vec3 sunC = uLightColor*mix(vec3(1.0, 0.52, 0.3), vec3(1.0), smoothstep(0.0, 0.32, ndl));
   vec3 col = sunC*day*shade*(uLayer > 1.5 ? 1.05 : 0.98) + vec3(0.02, 0.025, 0.04) + vec3(0.32, 0.44, 0.66)*(0.26*uLumK)*smoothstep(-0.2, 0.5, ndl)*shade;
@@ -5654,6 +5710,25 @@ const ATMO = {
   gas:         { ray:[.92,.82,.66], sunset:[1.0,.5,.3],   k:.8 }
 };
 PL.KIND_ID = KIND_ID; PL.COVER = COVER; PL.ATMO = ATMO;
+/* ---------- la flore d'un monde habitable : sa teinte suit l'étoile ----------
+   Pure (ni THREE ni DOM), sans tirage : la température de l'étoile (K) et le hueShift de la planète, déjà tiré. Reprise telle quelle par
+   Basse-Lumière (outils/stt.mjs) : le sol y a la couleur vue de l'orbite. Étoile jaune : vert. Naine rouge : bronze vert, cuivre ou prune, de plus
+   en plus sombre quand l'étoile est froide (des feuilles qui captent le peu de lumière utile). Étoile blanche : doré, puis turquoise ou bleu.
+   Pourpre, rare, sous n'importe quelle étoile. Rend { m : matrice 3 × 3 par colonnes, à appliquer au vert de chaque plante, nom : code de la teinte }. */
+const FLORE = function(temp, hueShift){
+  const cl = x => Math.min(1, Math.max(0, x)), ss = (a, b, x) => { x = cl((x - a)/(b - a)); return x*x*(3 - 2*x); }, mel = (a, b, t) => a.map((v, i) => v + (b[i] - v)*t);
+  const teinte = (c, k) => [.3, .6, .1].flatMap(w => c.map(v => v*w*k));      /* une couleur, à la luminance du vert d'origine */
+  const VERTE = [1, 0, 0, 0, 1, 0, 0, 0, 1], h = Number.isFinite(hueShift) ? hueShift : 0, T = temp > 0 ? temp : 5500, u = h/.94;
+  if(h > .94) return { m: [0, 0, 1.1, 1.15, 0, 0, 0, 1, 0], nom: 'pourpre' };
+  if(T < 5000){
+    const c = mel(mel([.80, .92, .34], [1.55, .78, .30], ss(.2, .45, u)), [1.10, .40, .62], ss(.6, .82, u)), k = .25 + .75*ss(2300, 3300, T), v = ss(3700, 5000, T);
+    return { m: mel(teinte(c, k), VERTE, v), nom: v > .6 ? 'verte' : v > .12 ? 'olive' : k < .5 ? 'noire' : u < .32 ? 'bronze' : u < .71 ? 'cuivre' : 'prune' };
+  }
+  const v = ss(6000, 6900, T); if(v <= 0) return { m: VERTE, nom: 'verte' };
+  const b = ss(7300, 8800, T);
+  return { m: mel(VERTE, teinte(mel([1.75, 1.42, .34], mel([.42, 1.10, 1.15], [.50, .78, 1.60], ss(.35, .65, u)), b), 1), v), nom: v < .5 ? 'verte' : b < .5 ? 'doree' : u < .5 ? 'turquoise' : 'bleue' };
+};
+PL.flore = FLORE;
 function prng(seed){ let a = (seed*2654435761)>>>0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
 function randDir(r){ const z = r()*2 - 1, a = r()*Math.PI*2, s = Math.sqrt(1 - z*z); return new THREE.Vector3(Math.cos(a)*s, z*.75, Math.sin(a)*s).normalize(); }
 
@@ -5677,7 +5752,7 @@ PL.enhance = function(p, opts){
   p.mesh.material = new THREE.ShaderMaterial({
     uniforms: Object.assign({
       uLightDir:{value:new THREE.Vector3(1,0,0)}, uLightColor:{value:new THREE.Color(1,1,1)}, uLightObj:{value:new THREE.Vector3(1,0,0)}, uAtmoCol:{value:atmoCol},
-      uOceanFrac:{value:p.oceanFrac}, uSeed:{value:(p.seedNoise % 97) + 3}, uHue:{value:p.hueShift}, uTime:{value:0}, uKind:{value:KIND_ID[key]},
+      uOceanFrac:{value:p.oceanFrac}, uSeed:{value:(p.seedNoise % 97) + 3}, uHue:{value:p.hueShift}, uFlore:{value:FLORE(p.starTemp, p.hueShift).m}, uTime:{value:0}, uKind:{value:KIND_ID[key]},
       uRadius:{value:R}, uPixAng:PIX, uCities:{value:(p.isHabitable || r() < .3) ? 1 : 0}, uShadowRot:{value:0}, uHasAtmo:{value:p.hasAtmosphere ? 1 : 0},
       uGas:{value:p.kind.gas?1:0}, uIcy:{value:p.kind.icy?1:0}, uVolcanic:{value:p.kind.volcanic?1:0}, uGasLow:GASLOW, uLumK:LUMK
     }, shared),
@@ -5710,7 +5785,7 @@ PL.enhance = function(p, opts){
   const auChance = key === 'gas' ? .35 : (p.isHabitable ? .65 : (key === 'ice' ? .6 : .4));
   p.fx.aurora = [];
   if(p.hasAtmosphere && (AURORA_ALL || r() < auChance || !!o.aurora)){
-    if(!AUR_GEO) AUR_GEO = auroraGeometry(900, 18);
+    if(!AUR_GEO){ AUR_GEO = auroraGeometry(900, 18); AUR_GEO.computeBoundingSphere(); }
     const hue = r(), low = hue < .7 ? [.2, 1.0, .5] : (hue < .85 ? [.3, .75, 1.0] : [.95, .35, .75]), high = hue < .7 ? [.95, .22, .5] : [.6, .3, 1.0];
     const tilt = new THREE.Euler((r() - .5)*.28, 0, (r() - .5)*.28);
     [1, -1].forEach(pole => [0, 1].forEach(k => {
@@ -5719,7 +5794,7 @@ PL.enhance = function(p, opts){
           uH0:{value:key === 'gas' ? H.aurGas[0] : H.aur[0]}, uH1:{value:key === 'gas' ? H.aurGas[1] : H.aur[1] - k*.008}, uLightDir:{value:new THREE.Vector3(1,0,0)},
           uIntensity:{value:(k ? .55 : 1)*(.9 + .5*r())}, uLow:{value:new THREE.Vector3(...low)}, uHigh:{value:new THREE.Vector3(...high)} },
         vertexShader: AUR_VERT, fragmentShader: AUR_FRAG, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide }));
-      m.rotation.copy(tilt); m.frustumCulled = false; m.userData.bsR = R*1.1; m.renderOrder = 5; m.userData.astShared = false; m.userData.auroraGeoShared = true;
+      m.rotation.copy(tilt); m.boundingSphere = AUR_GEO.boundingSphere.clone(); m.boundingSphere.radius = R*1.06; /* sommets placés par le shader : sphère donnée à la main (OPT1), hors champ et hors tranche ne sont plus tracés */ m.renderOrder = 5; m.userData.astShared = false; m.userData.auroraGeoShared = true;
       grp.add(m); p.fx.aurora.push({ mesh:m, pole, colat:m.material.uniforms.uColat.value });
     }));
   }
@@ -6647,7 +6722,7 @@ CO.create = function(opts){
       const p = { kind, name: kind.name, properName: generateName(rng) + ' ' + toRoman(i + 1), radius, position: worldPos, oceanFrac,
         spinSpeed: (0.05 + rng()*0.10)*(rng() < 0.5 ? 1 : -1), spinAngle: rng()*Math.PI*2, tilt: (rng() - 0.5)*0.6,
         moonCount: kind.gas ? Math.floor(rng()*3) : (rng() < 0.4 ? 1 : 0), seedNoise: rng()*1000, hueShift: rng(),
-        hasAtmosphere: !!kind.atmo, hasRings: kind.gas && rng() < 0.5, ringSeed: rng()*1000, isHabitable: isHab };
+        hasAtmosphere: !!kind.atmo, hasRings: kind.gas && rng() < 0.5, ringSeed: rng()*1000, isHabitable: isHab, starTemp: leg.star.temp };
       if(isHab){
         p.cityName = generateName(rng); p.portName = portPrefix + p.cityName;
         const lat = (rng() - 0.5)*Math.PI*0.65, lon = rng()*Math.PI*2;
@@ -6710,7 +6785,7 @@ CO.create = function(opts){
     e = { cell, name: leg.name, designation: leg.designation, color: [st.color.r, st.color.g, st.color.b], lum: leg.lum, Rs: leg.Rs, temp: st.temp, mass: st.mass, lumLabel: st.lumLabel, bh: st.bh || null,
       gal: leg.gal.toArray(), basis: { s: B.s.toArray(), l: B.l.toArray() }, hz: [aHZ*.8, aHZ*1.4], belt: leg.beltInfo ? [leg.beltInfo.inner, leg.beltInfo.outer] : null,
       planets: leg.planets.map((p, i) => ({ i, name: p.properName, kind: p.kind.key, gas: !!p.kind.gas, R: p.radius, a: p.orbitA, ang: Math.atan2(p.position.dot(B.l), p.position.dot(B.s)),
-        moons: p.moonCount || 0, rings: !!p.hasRings, hab: !!p.isHabitable, atmo: !!p.hasAtmosphere, day: p.dayLen })) };
+        moons: p.moonCount || 0, rings: !!p.hasRings, hab: !!p.isHabitable, atmo: !!p.hasAtmosphere, day: p.dayLen, flore: p.isHabitable && window.__PLANETS && window.__PLANETS.flore ? window.__PLANETS.flore(p.starTemp, p.hueShift).nom : null })) };
     SYS_INFO.set(cell, e); if(SYS_INFO.size > 120) SYS_INFO.delete(SYS_INFO.keys().next().value);
     return e;
   };
@@ -7032,7 +7107,9 @@ AT.updateSite = function(ctx, p, sunDir){
 /* ---------- transition : voile, plasma, brume ---------- */
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const COMMON = `
-float hsh(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
+/* tirage en entiers : deux cases voisines lisent exactement la même valeur au même coin. En flottants, un compilateur qui réarrange le calcul
+   (Direct3D) donnait deux valeurs différentes, et le voile se découpait en carrés */
+float hsh(vec2 p){ uvec2 q = uvec2(ivec2(p) + 32768)*uvec2(1597334673u, 3812015801u); return float((q.x ^ q.y)*1597334673u)*(1.0/4294967295.0); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
   return mix(mix(hsh(i), hsh(i + vec2(1.0, 0.0)), f.x), mix(hsh(i + vec2(0.0, 1.0)), hsh(i + vec2(1.0, 1.0)), f.x), f.y); }
 float fbm(vec2 p){ float a = .5, s = 0.0; for(int i = 0; i < 5; i++){ s += a*vn(p); p = p*2.03 + 17.1; a *= .5; } return s; }`;
@@ -7698,7 +7775,7 @@ PHO.create = function(renderer, opts){
 /* ==== shared/inc-core.js ==== */
 /* Infinity Network City — le cœur de la ville (src/city.mjs), le territoire (src/territoire.mjs) et les eaux (src/eau.mjs) en script classique.
    FICHIER GÉNÉRÉ par apps/infinity-network-city/tools/build-core.mjs (npm run core) : ne pas le modifier, modifier les sources.
-   Empreinte des sources : 780f50cf66fa452f. SPEC-023, lot L0 : window.__INC_CORE = { createCity(host), createCitySync(host), territoire, eau, hash }.
+   Empreinte des sources : 5f23cd5673828f69. SPEC-023, lot L0 : window.__INC_CORE = { createCity(host), createCitySync(host), territoire, eau, hash }.
    Demande un THREE global (r186) avec THREE.FullScreenQuad et THREE.mergeGeometries. */
 window.__INC_CORE = (function () {
 'use strict';
@@ -22973,7 +23050,49 @@ function hostFrame(dt, o = {}) {
 }
 // précompilation des programmes de la scène (et de la tranche lointaine) : rien ne se compile plus une fois l'image montrée
 let warmP = null, warmDone = false;
-function prepare(renderer, target) {
+// PRECP1 (facultatif, o.draw) : un tracé de scene et farScene dans chaque cible de o.targets (défaut : target), après compileAsync.
+// Le pilote (ANGLE/D3D12) ne finit un programme qu'à son premier tracé : tout est rendu visible et jamais rejeté (culling), les
+// instances, plages et géométries vides à 1, les grands ports rattachés ; un seul pixel (ciseau) ; tout est rétabli ensuite.
+// Puis les empreintes des deux cartes des traces, chacune dans sa cible.
+function warmDraw(renderer, targets) {
+  const undo = [], set = (o, k, v) => { const was = o[k]; o[k] = v; undo.push(() => { o[k] = was; }); };
+  const loose = PORTG.groups.filter(g => !g.parent); for (const g of loose) scene.add(g);
+  for (const sc of [scene, farScene]) sc.traverse(o => {
+    if (!o.visible) set(o, 'visible', true);
+    if (o.frustumCulled) set(o, 'frustumCulled', false);
+    if (o.isInstancedMesh && o.count === 0) set(o, 'count', 1);
+    const g = o.geometry; if (!g) return;
+    if (g.isInstancedBufferGeometry && g.instanceCount === 0) set(g, 'instanceCount', 1);
+    if (g.drawRange.count === 0) { g.drawRange.count = 3; undo.push(() => { g.drawRange.count = 0; }); }
+  });
+  const lay = camera.layers.mask, prev = renderer.getRenderTarget(), ac = renderer.autoClear;
+  camera.layers.enableAll(); camera.updateMatrixWorld();
+  farCam.copy(camera, false); farCam.near = FAR_CAM_NEAR; farCam.far = FAR_FAR; farCam.updateProjectionMatrix(); farCam.updateMatrixWorld(); farCam.layers.enableAll();
+  try {
+    for (const t of targets) {
+      const sc = t ? [t.scissor.clone(), t.scissorTest] : null;
+      if (t) { t.scissor.set(0, 0, 1, 1); t.scissorTest = true; }
+      renderer.setRenderTarget(t || null);
+      if (!t) { renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); }
+      renderer.autoClear = true;
+      try { renderer.render(farScene, farCam); renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera); }
+      finally { if (t) { t.scissor.copy(sc[0]); t.scissorTest = sc[1]; } else renderer.setScissorTest(false); }
+    }
+    // cartes des traces : leurs empreintes ne se tracent qu'avec une roue ou un pas dans la fenêtre (pluie, neige), parfois
+    // longtemps après l'écran ; une instance, un texel (ciseau), dans la cible de la carte
+    for (const L of [TL_COARSE, TL_FINE]) {
+      const n = L.geo.instanceCount, rt = L.rt[L.cur], sc = rt.scissor.clone(), st = rt.scissorTest;
+      L.geo.instanceCount = 1; rt.scissor.set(0, 0, 1, 1); rt.scissorTest = true;
+      try { tracePass(() => { renderer.setRenderTarget(rt); renderer.render(L.scene, traceCam); }); }
+      finally { L.geo.instanceCount = n; rt.scissor.copy(sc); rt.scissorTest = st; }
+    }
+  } finally {
+    renderer.autoClear = ac; camera.layers.mask = lay; renderer.setRenderTarget(prev);
+    for (let i = undo.length - 1; i >= 0; i--) undo[i]();
+    for (const g of loose) scene.remove(g);
+  }
+}
+function prepare(renderer, target, o) {
   if (!warmP) {
     // tout, y compris ce qui est caché pour l'instant (drones, précipitations, navettes) et ce qui se construit à la demande
     // (les grands ports du territoire) ; dans la cible de l'image de l'hôte
@@ -22984,7 +23103,12 @@ function prepare(renderer, target) {
     const prev = renderer.getRenderTarget(); if (target) renderer.setRenderTarget(target);
     const lay = camera.layers.mask; camera.layers.enableAll(); farCam.copy(camera, false); farCam.layers.enableAll();
     const go = (sc, cam) => renderer.compileAsync ? renderer.compileAsync(sc, cam) : Promise.resolve(renderer.compile(sc, cam));
-    warmP = Promise.all([go(scene, camera), go(farScene, farCam)]).then(() => { warmDone = true; }, () => { warmDone = true; });
+    const done = () => {
+      try { if (o?.draw) warmDraw(renderer, o.targets || [target || null]); }
+      catch (e) { console.warn('tracé d\'amorçage de la ville :', e); }
+      warmDone = true;
+    };
+    warmP = Promise.all([go(scene, camera), go(farScene, farCam)]).then(done, done);
     camera.layers.mask = lay; renderer.setRenderTarget(prev);
     for (const o of hidden) o.visible = false;
     for (const g of loose) scene.remove(g);
@@ -23057,50 +23181,44 @@ return {
   /*@CITY_DEBUG@*/
 };
 }
-return { createCity, createCitySync, territoire: { TERR, sizeConfig, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade, VEG, vegCrownR, vegCover, vegExpect, terPackW, terUnpackW, VEG_GLSL }, eau: { EAU_K, waveSpeed, rippleTexels, riverSpeed, fetchAt, fetchAmp, swirlAt, runup, sprayHeight, classifyCoast, createShoreBaker, LAYOUT, createPhases, toUniforms, uvAt, flowAt, GLSL }, hash: '780f50cf66fa452f' };
+return { createCity, createCitySync, territoire: { TERR, sizeConfig, createTerritory, RELIEF, CLS, TERRAIN_PROFILES, openTerritory, PORT_TYPES, PORTS, LYING, portLayout, portSites, CROWN, crownPack, crownUnpack, crownState, crownCells, crownFill, FOREST_GLSL, COAST, createRelief, treeFade, VEG, vegCrownR, vegCover, vegExpect, terPackW, terUnpackW, VEG_GLSL }, eau: { EAU_K, waveSpeed, rippleTexels, riverSpeed, fetchAt, fetchAmp, swirlAt, runup, sprayHeight, classifyCoast, createShoreBaker, LAYOUT, createPhases, toUniforms, uvAt, flowAt, GLSL }, hash: '5f23cd5673828f69' };
 })();
-/* ==== shared/ville-inc.js ==== */
+/* ==== shared/ville-bl.js ==== */
 /* =========================================================================
-   VILLE INC — la ville d'Infinity Network City pour les autres produits (SPEC-023, lot L1)
-   Couche mince sur le cœur partagé shared/inc-core.js (window.__INC_CORE, généré depuis apps/infinity-network-city/src/
-   par « npm run core ») : la même ville et le même territoire que l'application et la démo inc-demo (spaceport, métro,
-   bus, trafic au sol, passants, ville bornée, relief, forêts, eaux, grands ports, long-courriers, jour et saisons).
-   Elle remplace la copie adaptée du lot P12 (17/10/2026), qui n'est plus reportée à la main.
-   Interface inchangée (présentation, ODE, gen-planet ; __SURFACE_VILLE sans astroport) :
-     window.__VILLE_INC = { CLOUD_Y, palette(ctx), create(ctx, o) → V }
-     V = { scene, cam, city, palette, PLANS, plan(type, rng), uniforms, astroport: false, CLOUD_Y, count,
-           setPose(p), update(tc, dt, fov, viewH), render(renderer, aspect, { under }), setWeather(nom, net), chunks(),
-           setRelief(r), prepare(renderer, cible), ready(), dispose() }
-   o.renderer (obligatoire : la ville en a besoin dès sa création) ; o.seed (sinon ctx.seed) ; o.night : toujours la nuit
-   (22 h 30) ; o.relief (SPEC-023 L4.5) : le relief d'une planète sous la ville ({ macro, sea, profile }, comme V.setRelief) ; o.water ({ quality,
-   spray, seaFar }) et o.wind ({ x, z }, m/s, vers où il souffle) : l'eau (lot EAU1) ; o.config : configuration de la ville (même JSON que l'application, prioritaire) ; o.linearOut : sortie par
-   <stt_linear_out> (par défaut : quand shared/render-out.js est chargé).
-   L'heure suit le site (décision Q1 de SPEC-023) : ctx.ndl, cosinus entre l'étoile et la verticale du site, donne la hauteur
-   du soleil (sans ndl : ctx.twilight) ; la ville est à l'équateur un jour d'équinoxe (6 h + hauteur / 15°), l'étoile du côté −z.
-   La brume prend la teinte de l'atmosphère (palette). Les plans suivent le trajet de la ville : arrivée depuis le plafond nuageux, survol, plongée, au ras des toits,
-   contre-plongée (un dirigeable passe devant).
+   VILLE BL — la ville de Basse-Lumière comme décor des démos (31/12/2026)
+   Elle remplace shared/ville-inc.js (l'ancienne ville, sur shared/inc-core.js) avec la même interface, sous le même nom : une démo
+   change une ligne de son ordre d'assemblage, rien d'autre.
+   Le jeu Basse-Lumière tourne tel quel dans un cadre (shared/ville/ville.html : un seul fichier, sans interface ni son, fabriqué dans
+   le dépôt basse-lumiere par « node outils/autonome.mjs --decor »). Le cadre est posé juste au-dessus du canevas de l'hôte, sous
+   ses textes, et la ville s'y dessine elle-même, à sa propre vitesse. Deux façons de la montrer :
+   - en direct : le cadre se voit ; V.montre(k) règle son opacité (0 : caché et en pause ; 1 : l'hôte n'a plus rien à dessiner). Le
+     voile de nuages de l'hôte se lève donc sur la ville par un fondu. Les ambiances d'image sont les mêmes des deux côtés (photo.js) ;
+   - peinte (V.peint(true)) : pour une photo ou une vidéo de l'hôte, qui ne lit que son propre canevas. L'hôte demande chaque
+     image, la reçoit avec la pose de la caméra et la peint dans sa cible.
+     window.__VILLE_INC = { CLOUD_Y, PLANS, palette(ctx), hourFor(ctx, night), create(ctx, o) → V, charge(o), monde({ seed, systeme }), etat() }
+     V = { scene, cam, PLANS, plan(type, rng), uniforms, astroport: false, CLOUD_Y, count,
+           setPose(p), update(tc, dt, fov, viewH), render(renderer, aspect), montre(k), cache(), plein(), peint(oui), look(nom, bandes),
+           setWeather(nom, net), chunks(), prepare(), ready(), dispose() }
+   Une seule ville par page : son chargement (une quinzaine de secondes sur une carte graphique) ne se paie qu'une fois. charge() le
+   lance d'avance ; ready() ne dit vrai qu'une fois la ville prête et ses programmes compilés. D'une planète à l'autre, le ciel, l'étoile,
+   le paysage, l'heure et le temps changent ; les rues restent.
+   Adresse de la ville : window.__VILLE_URL (posée par la fabrication de chaque page), sinon <html data-ville>, sinon « ville.html ».
+   Messages et mode d'emploi : docs/moteur.md du dépôt basse-lumiere.
    ========================================================================= */
 (function(){
 'use strict';
 const VI = window.__VILLE_INC = {};
-const V3 = THREE.Vector3;
-const VP0 = new THREE.Vector4(), SC0 = new THREE.Vector4();   // cadrage de l'hôte, sauvé autour de hostFrame (V.update)
+const V3 = THREE.Vector3, DEG = Math.PI/180, Y = new V3(0, 1, 0);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const lerp = (a, b, x) => a + (b - a)*x;
-const smooth = x => { x = clamp(x, 0, 1); return x*x*(3 - 2*x); };
-const smoother = x => { x = clamp(x, 0, 1); return x*x*x*(x*(6*x - 15) + 10); };
-const DEG = Math.PI/180;
 const luma = c => .2126*c.r + .7152*c.g + .0722*c.b;
 const lin = (hex, k = 1) => { const c = new THREE.Color(hex); if(!THREE.ColorManagement.enabled) c.convertSRGBToLinear(); return c.multiplyScalar(k); };
-const CLOUD_Y = 1300;                                             /* base du plafond nuageux (descente, remontée) */
-VI.CLOUD_Y = CLOUD_Y;
-const WX_IN = { 'tempete-de-neige': 'blizzard' };
-const PLANS = { arrivee: 'Sortie des nuages', survol: 'Survol de la ville', plongee: 'Plongée sur les toits', 'rase-toits': 'Au ras des toits',
+const CLOUD_Y = VI.CLOUD_Y = 1300;                                /* base du plafond nuageux : la même dans les deux jeux */
+const PLANS = VI.PLANS = { arrivee: 'Sortie des nuages', survol: 'Survol de la ville', plongee: 'Plongée sur les toits', 'rase-toits': 'Au ras des toits',
   'contre-plongee': 'Contre-plongée' };
-VI.PLANS = PLANS;
+const DUREE = { arrivee: 9.5, survol: 14, plongee: 9.5, 'rase-toits': 10, 'contre-plongee': 9 };   /* durées de trajets.js (Basse-Lumière), confirmées par le message « plan » */
+const METEO = { 'tempete-de-neige': 'blizzard' };
 
-/* ---------- couleurs tirées du contexte planétaire ---------- */
-/* teinte : la couleur de l'atmosphère à la luminance de la couleur d'origine de la ville */
+/* ---------- couleurs et heure tirées du contexte planétaire (reprises de ville-inc.js) ---------- */
 VI.palette = function(ctx){
   ctx = ctx || {};
   const atmo = ctx.atmo || new THREE.Color(.35, .5, .9), hue = atmo.clone().multiplyScalar(1/Math.max(luma(atmo), 1e-3));
@@ -23108,150 +23226,179 @@ VI.palette = function(ctx){
   const dusk = ctx.sunset ? ctx.sunset.clone().multiply(ctx.star || new THREE.Color(1, 1, 1)) : new THREE.Color(1, .4, .14);
   return { tint, fog: tint(lin('#0a1428'), .8), zen: tint(lin('#03060c'), .8), dusk, twilight: ctx.twilight || 0 };
 };
-/* l'heure du site (heures, 0 à 24) : la hauteur du soleil tirée de ctx.ndl, à l'équateur à l'équinoxe ; la nuit sans contexte */
+/* l'heure du site : la hauteur du soleil (ctx.ndl), comme à l'équateur un jour d'équinoxe ; sans contexte, la nuit */
 VI.hourFor = function(ctx, night){
-  if(night || !ctx) return 22.5;
-  /* sans ndl : la lueur du crépuscule (twilight, 0 → 1) donne un soleil de −24° à −4° sous l'horizon */
+  if(night || !ctx) return 21.5;
   const el = ctx.ndl !== undefined ? Math.asin(clamp(ctx.ndl, -1, 1))/DEG : ctx.twilight !== undefined ? -24 + 20*clamp(ctx.twilight, 0, 1) : -40;
-  return (6 + el/15 + 24) % 24;
+  return (18 - el/15 + 24) % 24;                                  /* le soir plutôt que le matin : la ville s'allume et ses rues sont pleines */
 };
-const hhmm = h => { const m = Math.round(h*60) % 1440; return String(Math.floor(m/60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+
+/* ---------- le cadre : une seule ville par page ---------- */
+const F = { el: null, aFaire: 0, pret: false, compile: false, erreur: null, avance: 0, texte: '', id: 0, attend: 0, attendT: 0, image: null, vue: null, etat: null, duree: null, hote: null, taille: 'ville', marche: true, opacite: 0, vuT: 0, toileN: 0 };
+VI.etat = () => ({ charge: !!F.el, pret: F.pret, compile: F.compile, erreur: F.erreur, avance: F.avance, texte: F.texte, images: F.id, attente: !!F.attend });
+/* prépare la ville (paysage, programmes, premières images) sans rien montrer ; elle n'est prête qu'une fois la dernière demande satisfaite */
+const prepare = n => { F.aFaire++; F.compile = false; dis({ ville: 'prepare', images: n }); };
+const dis = o => { if(F.el && F.el.contentWindow) F.el.contentWindow.postMessage(o, '*'); };
+function adresse(o){
+  const u = (o && o.url) || window.__VILLE_URL || document.documentElement.dataset.ville || 'ville.html';
+  /* graine : le plan des rues, le même pour toute la page ; seed et systeme : la planète, donc le ciel, l'étoile et le paysage */
+  const q = Object.assign({ taille: (o && o.taille) || F.taille, ambiance: (o && o.ambiance) || 'melangee', plan: 'survol', graine: (o && o.graine) || 2077 }, monde(o && o.monde));
+  F.monde = q.systeme ? q.seed + '/' + q.systeme : '';
+  return u + (u.indexOf('?') < 0 ? '?' : '&') + new URLSearchParams(q);
+}
+/* une planète du générateur de STT, telle que la lit Basse-Lumière (planete.js : même code que le jeu) */
+function monde(m){ if(!m || !m.systeme) return {}; const c = String(m.systeme).split(/[:,]/).map(Number); return c.length === 3 && c.every(Number.isInteger) ? { seed: String(m.seed || ''), systeme: c.join(',') } : {}; }
+/* à l'entrée dans un système : la ville prend le ciel et le pays de sa planète, en pause et sans rien montrer, avant qu'on y descende */
+VI.monde = function(m){
+  const q = monde(m), cle = q.systeme ? q.seed + '/' + q.systeme : ''; if(!cle || cle === F.monde) return false;
+  F.monde = cle; F.mondeQ = q; if(F.pret) dis(Object.assign({ ville: 'planete' }, q)), prepare(4);
+  return true;
+};
+VI.charge = function(o){
+  if(F.el) return F.el;
+  const el = F.el = document.createElement('iframe');
+  el.id = 'villeCadre'; el.title = 'Basse-Lumière'; el.tabIndex = -1; el.setAttribute('aria-hidden', 'true');
+  /* à la taille de l'écran : le jeu y règle sa résolution ; jamais display:none (la page n'aurait plus de taille). Il ne change plus de
+     place ensuite : déplacer un cadre dans la page le recharge */
+  el.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;border:0;margin:0;padding:0;opacity:0;pointer-events:none';
+  /* cadre isolé : sur ordinateur, le navigateur lui donne son propre processus. La ville se charge donc sans faire saccader l'hôte, et elle ne
+     lit ni n'écrit rien de ce que garde la page (parties, réglages). Hors ligne, il reste ordinaire : le service worker de la page ne sert
+     pas un cadre isolé */
+  if(!(/^http/.test(location.protocol) && navigator.onLine === false)) el.setAttribute('sandbox', 'allow-scripts');
+  el.src = adresse(o);
+  el.addEventListener('error', () => { F.erreur = 'adresse'; });
+  window.addEventListener('message', recoit);
+  const c = o && o.canevas;
+  if(c && c.parentNode) c.parentNode.insertBefore(el, c.nextSibling); else (document.body || document.documentElement).appendChild(el);
+  setInterval(veille, 250);
+  return el;
+};
+function marche(oui){ if(F.marche === oui) return; F.marche = oui; dis({ ville: 'marche', oui }); }
+function opacite(k){ k = clamp(k, 0, 1); if(F.opacite === k || !F.el) return; F.opacite = k; F.el.style.opacity = k; F.el.style.visibility = k > 0 ? 'visible' : 'hidden'; }
+/* l'hôte ne s'en sert plus (retour dans l'espace, page suivante) : le cadre se cache et la ville s'arrête */
+function veille(){ if(F.pret && F.opacite > 0 && !document.hidden && performance.now() - F.vuT > 1200){ opacite(0); marche(false); } }
+function recoit(e){
+  if(!F.el || e.source !== F.el.contentWindow) return;             /* seule la ville est écoutée */
+  const m = e.data; if(!m || typeof m.ville !== 'string') return;
+  if(m.ville === 'avance'){ F.avance = +m.p || F.avance; F.texte = String(m.texte || '').slice(0, 80); }
+  else if(m.ville === 'pret'){ F.pret = true; F.avance = 1; F.marche = true; marche(false); opacite(0); if(F.mondeQ) dis(Object.assign({ ville: 'planete' }, F.mondeQ)); if(F.hote) F.hote.applique(); prepare(10); }
+  else if(m.ville === 'prepare'){ F.aFaire = Math.max(0, F.aFaire - 1); F.compile = !F.aFaire; }
+  else if(m.ville === 'vue') F.vue = m;
+  else if(m.ville === 'etat') F.etat = m;
+  else if(m.ville === 'plan') F.duree = +m.duree || null;
+  else if(m.ville === 'erreur') F.erreur = String(m.texte || '').slice(0, 200);
+  else if(m.ville === 'image'){
+    F.attend = 0;
+    if(m.image){ if(F.image && F.image.close) F.image.close(); F.image = m.image; F.neuve = true; F.recue = F.demande; F.vue = m.vue || null; }
+  }
+}
+
+/* ---------- l'image de la ville, peinte plein écran dans la cible de l'hôte ---------- */
+/* couleurs d'affichage : shared/render-out.js les ramène de lui-même dans l'espace de la scène quand la cible est linéaire */
+let toile = null;
+function peinture(){
+  if(toile) return toile;
+  const tex = new THREE.Texture(); tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.flipY = false;
+  const mat = new THREE.ShaderMaterial({ uniforms: { tVille: { value: tex }, uCadre: { value: new THREE.Vector2(1, 1) }, uFond: { value: new THREE.Color(0, 0, 0) }, uLa: { value: 0 } },
+    depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D tVille; uniform vec2 uCadre; uniform vec3 uFond; uniform float uLa; varying vec2 vUv;\n' +
+      'void main(){ vec2 p = (vUv - .5)*uCadre + .5; gl_FragColor = vec4(mix(uFond, texture2D(tVille, vec2(p.x, 1.0 - p.y)).rgb, uLa), 1.0); }' });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); m.frustumCulled = false;
+  const scene = new THREE.Scene(); scene.add(m);
+  return (toile = { tex, mat, scene, w: 0, h: 0 });
+}
 
 VI.create = function(ctx, o){
 ctx = ctx || {}; o = o || {};
-const CORE = window.__INC_CORE;
-if(!CORE) throw new Error('ville-inc : shared/inc-core.js doit être chargé avant');
-const renderer = o.renderer || ctx.renderer || VI.renderer;
-if(!renderer) throw new Error('ville-inc : o.renderer attendu (la ville en a besoin dès sa création)');
-const pal = VI.palette(ctx);
-const seed = ((o.seed !== undefined ? o.seed : ctx.seed) >>> 0) || 1;
-/* configuration : la ville bornée et son territoire, l'heure du site, la caméra tenue par l'hôte ; o.config par-dessus */
-const base = { seed, sky: { planet: 'terre', latitude: 0, date: '03-20', time: hhmm(VI.hourFor(ctx, o.night)), speed: 0 },
-  camera: { shots: false, pieton: 0 }, weather: { lensDrops: false } };
-const config = {};
-for(const src of [base, o.config || {}]) for(const [k, v] of Object.entries(src)) config[k] = (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign({}, config[k], v) : v;
-const pr = Math.min(window.devicePixelRatio || 1, 2);
-const city = CORE.createCitySync({ renderer, pr, pageConfig: false, config, linearOut: o.linearOut !== undefined ? o.linearOut : !!window.__RENDER_OUT,
-  relief: o.relief || null, water: o.water || undefined });
-if(o.wind) city.hostWind = o.wind;
-const cam = city.camera, U = city.U, Y = new V3(0, 1, 0);
-/* l'étoile du côté −z (repère de la surface, comme l'approche du jeu) : le soleil du matin, à l'est (+x), tourné d'un quart de tour */
-city.SKY.az = Math.PI/2; city.updateSky(0);
-const _pa = new THREE.Vector2(), _ta = new THREE.Vector2(), _pb = new THREE.Vector2(), _tb = new THREE.Vector2();
-const CAM_SPEED = city.CAM_SPEED, LOOK = city.LOOK;
+VI.charge(o); if(o.monde) VI.monde(o.monde);
+const pal = VI.palette(ctx), P = peinture(), cam = new THREE.PerspectiveCamera(56, 16/9, .5, 60000);
+cam.position.set(0, 120, 0);
+const heure = o.hour !== undefined ? o.hour : VI.hourFor(ctx, o.night);
+let plan = null, planT = 0, pose = null, meteo = 'sec', arrete = false;
+const fond = pal.fog.clone().convertLinearToSRGB ? pal.fog.clone().convertLinearToSRGB() : pal.fog.clone();
 
-/* ───────── Plans : le trajet de la ville, à différentes hauteurs ───────── */
-let lastType = null;
-const lifeAt = new V3(0, -1e5, 0);
-/* virage moyen autour de s (rad sur 60 m) : roulis de la caméra, comme la ville (dans le sens du virage, 8° au plus) */
-function bankAt(s0){
-  let tu = 0;
-  for(let k = -60; k <= 60; k += 30){ city.sample(s0 + k, _pa, _ta); city.sample(s0 + k + 60, _pb, _tb); tu += Math.atan2(_ta.x*_tb.y - _ta.y*_tb.x, _ta.x*_tb.x + _ta.y*_tb.y); }
-  return clamp(-tu/5*CAM_SPEED/60*.35, -.14, .14);
-}
-/* pose sur le trajet : position à la hauteur alt, regard vers le point du trajet lookD plus loin, à la hauteur lookY */
-function pathPose(s0, alt, lookD, lookY){
-  city.sample(s0, _pa, _ta); const pos = new V3(_pa.x, alt, _pa.y);
-  city.sample(s0 + lookD, _pb, _tb); const look = new V3(_pb.x, lookY, _pb.y);
-  const fwd = look.clone().sub(pos).normalize();
-  return { pos, look, up: Y.clone().applyAxisAngle(fwd, -bankAt(s0)), s: s0, fwd: new V3(_ta.x, 0, _ta.y) };
-}
-const travel = s0 => pathPose(s0, city.altAt(s0), LOOK, city.altAt(s0 + LOOK) - 22);
-/* contre-plongée : un dirigeable passe au-dessus du trajet, un peu devant la caméra */
-function shipAhead(s0, r){
-  const ships = city.ships; if(!ships || !ships.length) return;
-  city.sample(s0 + 520, _pa, _ta);
-  let best = ships[0], bd = -1;
-  for(const sh of ships){ const d = Math.hypot(sh.p.x - cam.position.x, sh.p.z - cam.position.z); if(d > bd){ bd = d; best = sh; } }
-  const side = r() < .5 ? -1 : 1;
-  best.p.set(_pa.x - _ta.y*side*110, 0, _pa.y + _ta.x*side*110);
-  best.dir.set(_ta.y*side, -_ta.x*side);
-  best.speed = 6 + r()*3;
-  best.alt = Math.min(420, Math.max(150 + r()*50, city.maxHeightAlong(best.p.x, best.p.z, best.dir.x, best.dir.y, 600) + 35));
-  best.p.y = best.alt; best.group.rotation.y = -Math.atan2(best.dir.y, best.dir.x);
-}
-function plan(type, r){
-  r = r || Math.random;
-  if(!PLANS[type]) type = 'survol';
-  /* chaque plan reprend le trajet plus loin (une coupe) ; après l'arrivée, le survol la prolonge sans coupure */
-  const s0 = city.s + (type === 'arrivee' || lastType === 'arrivee' ? 0 : 350 + 450*r());
-  lastType = type;
-  const P = { type, label: PLANS[type], s0 };
-  if(type === 'arrivee'){
-    /* sous la couche (1 240 m), on plonge vers le trajet en regardant la ville, puis on se redresse dans l'axe */
-    P.dur = 7; const fov0 = lerp(54, 58, r());
-    P.pose = t => {
-      const sc = s0 + CAM_SPEED*t, tr = travel(sc), e = smoother(t/6.5), w = smooth(t/5.5);
-      const pos = tr.pos.clone(); pos.y = lerp(CLOUD_Y - 60, tr.pos.y, e);
-      const down = tr.fwd.clone().multiplyScalar(Math.cos(68*DEG)).addScaledVector(Y, -Math.sin(68*DEG));
-      const dir = down.lerp(tr.look.clone().sub(tr.pos).normalize(), w).normalize();
-      return { pos, look: pos.clone().addScaledVector(dir, 100), up: Y.clone().lerp(tr.up, e).normalize(), fov: lerp(60, fov0, e), speed: CAM_SPEED, s: sc };
-    };
-  } else if(type === 'survol'){
-    P.dur = lerp(10, 13, r()); const fov0 = lerp(52, 58, r());
-    P.pose = t => Object.assign(travel(s0 + CAM_SPEED*t), { fov: fov0, speed: CAM_SPEED });
-  } else if(type === 'plongee'){
-    P.dur = lerp(10, 12, r()); const h = lerp(250, 300, r());
-    P.pose = t => Object.assign(pathPose(s0 + 18*t, h + 2*t, 110, 0), { fov: 50, speed: 18 });
-  } else if(type === 'rase-toits'){
-    P.dur = lerp(10, 12, r()); const a0 = lerp(30, 38, r());
-    P.pose = t => { const sc = s0 + 30*t, a = a0 + 4*Math.sin(sc/90); return Object.assign(pathPose(sc, a, 150, a - 4), { fov: 58, speed: 30 }); };
-  } else {
-    P.type = 'contre-plongee'; P.dur = lerp(9, 11, r());
-    shipAhead(s0, r);
-    P.pose = t => Object.assign(pathPose(s0 + 12*t, 16, LOOK, 126), { fov: 62, speed: 12 });
-  }
-  return P;
-}
-
-/* ───────── Interface ───────── */
-const V = { scene: city.scene, cam, city, palette: pal, PLANS, plan, uniforms: U, astroport: false, CLOUD_Y };
+const V = { scene: P.scene, cam, city: null, palette: pal, PLANS, uniforms: P.mat.uniforms, astroport: false, CLOUD_Y, count: 0 };
+V.applique = function(){
+  dis({ ville: 'heure', h: heure, net: 1 }); dis({ ville: 'temps', nom: METEO[meteo] || meteo, net: 1 });
+  if(plan) dis({ ville: 'plan', type: plan.type, hasard: plan.hasard }); else if(pose) dis(pose);
+};
+/* un plan : la caméra est tenue par la ville, sur ses propres rues ; pose(t) ne porte que l'instant */
+V.plan = function(type, r){
+  if(!Object.hasOwn(PLANS, type)) type = 'survol';
+  plan = { type, hasard: (r || Math.random)() }; pose = null; planT = 0; F.duree = null;
+  dis({ ville: 'plan', type, hasard: plan.hasard });
+  const Q = { type, label: PLANS[type], s0: 0, dur: DUREE[type], pose: t => ({ plan: Q, t, pos: cam.position.clone(), look: null, up: Y, fov: cam.fov }) };
+  return Q;
+};
 V.setPose = function(p){
+  if(p.plan){ planT = p.t || 0; return; }                          /* l'instant du plan : l'hôte tient l'horloge */
+  plan = null;
   cam.position.copy(p.pos); cam.up.copy(p.up || Y); cam.lookAt(p.look);
   if(p.fov && cam.fov !== p.fov){ cam.fov = p.fov; cam.updateProjectionMatrix(); }
   cam.updateMatrixWorld();
-  if(p.s !== undefined) city.s = p.s;
+  pose = { ville: 'pose', c: p.pos.toArray(), v: p.look.toArray(), f: p.fov || cam.fov, r: 0 };
 };
-/* tc : horloge de l'hôte ; dt : pas (0 : image figée) ; fov, viewH : pour la taille des points lumineux */
-V.update = function(tc, dt, fov, viewH){
-  dt = clamp(dt || 0, 0, .1);
-  if(fov && cam.fov !== fov){ cam.fov = fov; cam.updateProjectionMatrix(); }
-  U.uPR.value = pr;
-  U.uProj.value = (viewH || 600)/(2*Math.tan((fov || cam.fov)*Math.PI/360));
-  /* grand saut de caméra (coupe, arrivée) : les quartiers se chargent tout de suite, la vie reprend autour */
-  if(cam.position.distanceTo(lifeAt) > 300){ city.refreshChunks(city.s, true); city.hostRespawn(); }
-  lifeAt.copy(cam.position);
-  /* GPSOL1 : le cœur finit renderReflection/tracePass par setRenderTarget(null) ; on rend la cible et le cadrage de l'hôte */
-  const R = renderer, rt0 = R && R.getRenderTarget();
-  if(R){ R.getViewport(VP0); R.getScissor(SC0); }
-  const st0 = R && R.getScissorTest();
-  try { city.hostFrame(dt, { realDt: Math.max(dt, 1/60) }); }     // le chargement avance même image figée
-  finally { if(R){ R.setRenderTarget(rt0); R.setViewport(VP0); R.setScissor(SC0); R.setScissorTest(st0); } }
-  /* la brume prend la teinte de l'atmosphère de la planète */
-  U.uFog.value.copy(pal.tint(U.uFog.value, .6));
+let peint = false, voulu = 1, ambiance = null;
+/* 0 à 1 : combien la ville se voit, au-dessus de l'image de l'hôte ; à appeler à chaque image (ou à laisser à 1) */
+V.montre = function(k){ voulu = clamp(k, 0, 1); };
+/* vrai : le cadre couvre tout, l'hôte peut sauter son propre rendu */
+V.plein = () => !peint && F.compile && F.opacite >= 1;
+V.visible = () => F.opacite > 0;
+V.peint = function(oui){ if(peint === !!oui) return; peint = !!oui; F.attend = 0; F.neuve = false; F.recue = null; P.mat.uniforms.uLa.value = 0; };
+/* photo, vidéo image par image : vrai tant que l'image de l'instant voulu n'est pas arrivée ; la demande au besoin. Au bout de 20 s, tant pis */
+const instant = () => (plan ? plan.type + plan.hasard + '@' + planT.toFixed(4) : JSON.stringify(pose)) + heure + meteo;
+let attendT = 0, attendCle = '';
+V.attend = function(){
+  if(!peint || !F.compile || arrete) return false;
+  const c = instant(); if(F.recue === c) return false;
+  if(attendCle !== c){ attendCle = c; attendT = performance.now(); }
+  V.update(0, 0);
+  return performance.now() - attendT < 20000;
 };
-/* rendu dans la cible courante (les reflets de la chaussée mouillée sont faits par update) */
-V.render = function(renderer, aspect, o){
+/* ambiance d'image de l'hôte (shared/photo.js), rejouée par la ville quand elle s'affiche elle-même */
+const regarde = function(nom, bandes){ const cle = nom + '/' + bandes; if(ambiance === cle || !F.pret) return; ambiance = cle; dis({ ville: 'look', nom: nom || 'neutre', bandes: bandes !== false }); };
+V.look = (nom, bandes) => { if(!peint) regarde(nom, bandes); };
+V.update = function(tc, dt, fov){
+  F.hote = V; F.vuT = performance.now();
+  if(!F.compile || arrete) return;
+  if(!peint){ marche(true); if(pose) dis(pose); opacite(voulu); suit(); return; }
+  opacite(0); marche(false);
+  regarde('neutre', false);   /* l'hôte y met la sienne */
+  const t = performance.now();
+  if(F.attend && t - F.attendT < 12000) return;                     /* une image à la fois ; une réponse perdue ne bloque pas */
+  if(pose) dis(pose);
+  F.attend = ++F.id; F.attendT = t; F.demande = instant();
+  dis(plan ? { ville: 'image', id: F.id, t: planT } : { ville: 'image', id: F.id });
+};
+/* la caméra de l'hôte suit celle de la ville : la remontée repart exactement de là */
+function suit(){
+  const q = F.vue; if(!q || pose) return;
+  cam.position.fromArray(q.c); cam.up.copy(Y); cam.lookAt(q.v[0], q.v[1], q.v[2]); if(q.r) cam.rotateZ(q.r);
+  if(cam.fov !== q.f){ cam.fov = q.f; cam.updateProjectionMatrix(); }
+  cam.updateMatrixWorld();
+}
+V.render = function(renderer, aspect){
   if(aspect && cam.aspect !== aspect){ cam.aspect = aspect; cam.updateProjectionMatrix(); }
-  const under = !!(o && o.under);   // SPEC-023 L4.5b : par-dessus le ciel et le lointain de l'hôte (anneaux de gen-planet)
-  const ac = renderer.autoClear; renderer.autoClear = !under; city.renderWorld(renderer, { under }); renderer.autoClear = ac;
+  if(peint && F.image && F.neuve){
+    const im = F.image; F.neuve = false;
+    if(P.w !== im.width || P.h !== im.height){ P.tex.dispose(); P.w = im.width; P.h = im.height; }
+    P.tex.image = im; P.tex.needsUpdate = true; P.mat.uniforms.uLa.value = 1; suit();
+  }
+  const u = P.mat.uniforms, a = aspect || 16/9, b = P.h ? P.w/P.h : a;   /* autre format (capture) : l'image est recadrée, jamais étirée */
+  u.uCadre.value.set(a < b ? a/b : 1, a > b ? b/a : 1); u.uFond.value.copy(fond);   /* sans image : la couleur de la brume, sous le fondu */
+  const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(P.scene, cam); renderer.autoClear = ac;
 };
-/* la météo (sec, pluie, orage, neige, blizzard ou tempete-de-neige) ; net : tout de suite, sans transition */
-V.setWeather = function(name, now){
-  city.setWeather(WX_IN[name] || name, true);
-  if(now) for(let i = 0; i < 12; i++) city.updateWeather(5, .5);
-};
-V.chunks = () => city.chunks.size;
-/* SPEC-023 L4.5 : la ville sur le relief d'une planète (r = { macro(x, z) relatif au sol de la ville, sea, profile }, null : son propre paysage) */
-V.setRelief = function(r){ city.setRelief(r); };
-/* précompilation (contrat de surface-planete : prepare(renderer, budget) jusqu'à vrai) : dans la cible de l'image du pipeline partagé */
-V.prepare = (renderer, target) => city.prepare(renderer, target && target.isWebGLRenderTarget ? target : window.__RENDER_OUT ? window.__RENDER_OUT.frameTarget(renderer) : null);
-V.ready = () => city.ready();
-V.dispose = function(){ city.dispose(); };
-/* état de départ : une pose de survol, les quartiers autour, la vie autour */
-V.setPose(Object.assign(travel(city.s), { fov: 56 }));
-city.hostStart(); lifeAt.copy(cam.position);
-V.count = 0; for(const ch of city.chunks.values()) if(ch.mesh) V.count += ch.mesh.count;
+V.meteo = () => meteo;
+V.imageRecue = () => P.mat.uniforms.uLa.value > 0;
+V.setWeather = function(nom, net){ meteo = nom || 'sec'; dis({ ville: 'temps', nom: METEO[meteo] || meteo, net: net ? 1 : 0 }); };
+V.chunks = () => 0;
+V.prepare = () => F.compile;
+V.ready = () => F.compile;
+/* à l'instant, sans attendre la prochaine image : l'hôte quitte la ville */
+V.cache = function(){ opacite(0); marche(false); };
+V.dispose = function(){ arrete = true; if(F.hote === V){ F.hote = null; opacite(0); marche(false); } };
+F.hote = V; if(F.pret) V.applique();
 return V;
 };
 })();
@@ -27095,6 +27242,7 @@ function attach(host){
   function step(){
     const J = S.job;
     try {
+      if(host.attend && host.attend()) return;                                  /* une partie de l'image vient d'ailleurs (la ville, dans son cadre) */
       if(J.warm > 0){ frameAt(J, [0, 0], [0, 0], false); J.warm--; return; }    /* les tampons prennent la taille */
       const t0 = performance.now(); let k = 0;
       while(J.n < J.N && (k === 0 || performance.now() - t0 < 60) && k < 8){
@@ -27461,9 +27609,10 @@ function frame(){
   if(!J || !J.ready || J.ending || J.path !== 'A') return false;
   if(J.enc.queue > 8) return true;                                /* l'encodeur suit d'abord */
   try {
-    if(J.warm > 0) J.warm--;
-    else if(J.host.step(1/FPS) === false){ finish(J); return false; }
-    else J.drawn = true;
+    /* l'instant est posé, puis rendu quand tout est là : une partie de l'image peut venir d'ailleurs (la ville, dans son cadre) */
+    if(!J.pose && J.warm <= 0){ if(J.host.step(1/FPS) === false){ finish(J); return false; } J.pose = true; }
+    if(J.host.attend && J.host.attend()) return true;
+    if(J.pose){ J.pose = false; J.drawn = true; } else J.warm--;
     const c = J.host.canvas;
     J.host.render({ jitter: [0, 0], aperture: [0, 0], focus: J.host.focusAuto ? J.host.focusAuto() : 100, width: c.width, height: c.height, read: false });
   } catch(e){ console.error(e); J.cap.note('lost'); finish(J); }
@@ -27584,6 +27733,7 @@ GP.I18N = {
     'meteo.blizzard': 'Blizzard', 'meteo.poudrerie': 'Poudrerie', 'meteo.cendres': 'Chute de cendres', 'meteo.vent-bande': 'Vent de bande',
     'hud.avantposte': 'Avant-poste', 'outpost.forage': 'Base de forage', 'outpost.station-recherche': 'Station de recherche', 'outpost.base-polaire': 'Base polaire',
     'outpost.mine-geothermique': 'Station minière géothermique', 'outpost.plateforme': 'Plateforme flottante', 'outpost.ville': 'Ville',
+    'hud.villeCharge': 'la ville se prépare : {p} %', 'hud.villeAbsente': 'ville indisponible : fichier absent',
     'hud.aide': 'En orbite : touche D ou bouton « Descendre » pour rejoindre le site',
     'unit.jour': '{h} h', 'unit.temperature': '{t} K', 'unit.gravite': '{g} g',
     'err.planeteIntrouvable': 'Aucune planète correspondante dans les 16 cellules autour de l\'origine.',
@@ -27603,6 +27753,7 @@ GP.I18N = {
     'meteo.blizzard': 'Blizzard', 'meteo.poudrerie': 'Ground blizzard', 'meteo.cendres': 'Ashfall', 'meteo.vent-bande': 'Band wind',
     'hud.avantposte': 'Outpost', 'outpost.forage': 'Drilling base', 'outpost.station-recherche': 'Research station', 'outpost.base-polaire': 'Polar base',
     'outpost.mine-geothermique': 'Geothermal mining station', 'outpost.plateforme': 'Floating platform', 'outpost.ville': 'City',
+    'hud.villeCharge': 'the city is getting ready: {p}%', 'hud.villeAbsente': 'city unavailable: file missing',
     'hud.aide': 'In orbit: press D or the « Descend » button to reach the site',
     'unit.jour': '{h} h', 'unit.temperature': '{t} K', 'unit.gravite': '{g} g',
     'err.planeteIntrouvable': 'No matching planet within 16 cells of the origin.',
@@ -27717,6 +27868,7 @@ GP.sequence = function (renderer, esp, cfg) {
     return new Promise(res => waiters.push(res));
   };
   SEQ.toOrbit = function () {
+    if (SEQ.mode === 'sol') GP.surf.quitte();
     SEQ.pending = null; SEQ.mode = 'orbite';
     waiters.forEach(r => r(false)); waiters = [];
     return true;
@@ -27743,32 +27895,26 @@ GP.sequence = function (renderer, esp, cfg) {
 
 /* ==== 40-surface.js ==== */
 // Surface (GP-L1.7) : GP.surface(renderer, esp, cfg) → SF { S, ville, kind, update(dt), render(renderer), resize(), restart(), prepare(), ready() }
-// SP.forPlanet(p, opts) choisit : 'ville' → __VILLE_INC.create ; sinon __SURFACE_PLANETE.create (sol plat). Plans : 'arrivee' puis tirage dans
+// SP.forPlanet(p, opts) choisit : 'ville' → __VILLE_INC.create (shared/ville-bl.js) ; sinon __SURFACE_PLANETE.create (sol plat). Plans : 'arrivee' puis tirage dans
 // survol, plongee, rase-toits, contre-plongee (jamais deux fois le même d'affilée). Rendu fait par l'appelant dans frameTarget().
 GP.PLANS_SOL = ['survol', 'plongee', 'rase-toits', 'contre-plongee', 'panorama', 'avant-poste'];   // GP-L3.7 : les sept plans (arrivee ouvre) ; la ville n'en offre que quatre
+/* adresse de la ville, vue depuis dist/, build/ ou la démo du configurateur */
+window.__VILLE_URL = window.__VILLE_URL || (/\/(dist|build)\//.test(location.pathname) ? '../../../' : '../../') + 'shared/ville/ville.html';
 GP.surface = function (renderer, esp, cfg) {
   const SP = window.__SURFACE_PLANETE, VI = window.__VILLE_INC, CO = window.__COSMOS, ctx = esp.ctx, p = esp.p;
   const kind = SP.forPlanet(p, { site: cfg.site });
-  const ville = kind === 'ville';
-  let S, H = null, reliefOn = false, h0 = 0, cs = 1, sn = 0;
+  const ville = kind === 'ville', PEINTE = new URLSearchParams(location.search).get('ville') === 'peinte';
+  let S;
   if (ville) {
-    if (!VI) throw new Error('shared/ville-inc.js absent');
-    S = VI.create(ctx, { renderer, seed: (CO.rngFor(String(ctx.seed) + ':ville')() * 4294967296) >>> 0 });   // la ville d'Infinity Network City (SPEC-023, L1)
-    // SPEC-023 L4.5 et L4.5b : la surface du type sous la ville (H) : son relief (S.setRelief une fois H prête, pendant la vue d'orbite,
-    // relatif au sol de la ville : son centre, y = 0) et, au loin, ses anneaux, son ciel, ses nuages et sa brume (H.render, puis la ville
-    // par-dessus). Repère : la ville tournée autour de la verticale pour que son soleil soit celui de la planète (toPlanet, qRot)
-    if (S.setRelief && SP.KINDS[ctx.kind]) H = SP.create(ctx, { renderer, bake: cfg.bake, hk: cfg.hk, quality: cfg.qualite || GP.quality, terrainInc: false });
+    if (!VI) throw new Error('shared/ville-bl.js absent');
+    // la ville de Basse-Lumière, dans son cadre au-dessus du canevas : son propre ciel, son paysage et l'étoile de cette planète, d'après le
+    // même univers (graine et cellule). Une seule ville par page : elle se charge une fois, puis change de monde
+    S = VI.create(ctx, { canevas: renderer.domElement, monde: { seed: cfg.seed || 'COSMOS', systeme: GP.U.cell }, taille: new URLSearchParams(location.search).get('ville-taille') || undefined });
+    S.weather = cfg.meteo && SP.KINDS[ctx.kind] && SP.KINDS[ctx.kind].weathers.indexOf(cfg.meteo) >= 0 ? cfg.meteo : ctx.weather; S.setWeather(S.weather, true);
   } else S = SP.create(ctx, { renderer, bake: cfg.bake, hk: cfg.hk, quality: cfg.qualite || GP.quality,
       weather: cfg.meteo && SP.KINDS[ctx.kind] && SP.KINDS[ctx.kind].weathers.indexOf(cfg.meteo) >= 0 ? cfg.meteo : ctx.weather });
   const rng = CO.rngFor(String(ctx.seed) + ':plans');
   const SF = { S, ville, kind, ctx, plan: null, t: 0, clock: 0, last: null, nPlans: 0, bag: [] };
-  const V3 = THREE.Vector3, qRot = new THREE.Quaternion(), _f = new V3(), _u = new V3();
-  const toPlanet = (x, z) => [x * cs - z * sn, x * sn + z * cs];
-  function hostPose() {   // la caméra de la ville, dans le repère de la planète (y : + h0)
-    const c = S.cam, [x, z] = toPlanet(c.position.x, c.position.z), pos = new V3(x, c.position.y + h0, z);
-    c.getWorldDirection(_f).applyQuaternion(qRot); _u.set(0, 1, 0).applyQuaternion(c.quaternion).applyQuaternion(qRot);
-    H.setPose({ pos, look: pos.clone().addScaledVector(_f, 100), up: _u.clone(), fov: c.fov });
-  }
   const sizeY = () => renderer.getDrawingBufferSize(new THREE.Vector2()).y;
   function choose(type) {
     if (!type) {   // sac mélangé (rng du flux ':plans') : chaque plan disponible passe une fois par tour, jamais deux fois le même d'affilée
@@ -27792,28 +27938,27 @@ GP.surface = function (renderer, esp, cfg) {
     SF.t += dt; SF.clock += dt;
     if (SF.t >= SF.plan.dur) choose();
     SF.pose();
+    if (ville) {                                          // une photo ou une vidéo ne lit que le canevas : la ville y est alors peinte
+      const c = GP.capture && GP.capture.state && GP.capture.state();
+      S.peint(PEINTE || !!(c && (c.open || c.recording))); S.montre(1);
+    }
     S.update(SF.clock, dt, SF.fov, sizeY());
-    if (H && reliefOn) { hostPose(); H.update(SF.clock, dt, SF.fov, sizeY()); }
   };
   SF.render = function (r) {
     const a = renderer.domElement.width / Math.max(1, renderer.domElement.height);
-    if (H && reliefOn) { hostPose(); H.render(r, a); S.render(r, a, { under: true }); }   // L4.5b : les anneaux de la planète, puis la ville
-    else S.render(r, a);
+    if (ville && S.plein()) return;                         // la ville couvre tout : rien à dessiner dessous
+    S.render(r, a);
   };
   SF.prepare = function () {   // à appeler à chaque image tant que faux
-    if (H && !reliefOn) {
-      if (!H.prepare(renderer, 4)) return false;
-      reliefOn = true; h0 = H.height(0, 0);
-      const cSun = S.uniforms.uSunDir.value, pSun = H.lightUniforms.uSun.value, th = Math.atan2(pSun.z, pSun.x) - Math.atan2(cSun.z, cSun.x);
-      cs = Math.cos(th); sn = Math.sin(th); qRot.setFromAxisAngle(new V3(0, 1, 0), -th);
-      S.setRelief({ macro: (x, z) => { const [px, pz] = toPlanet(x, z); return H.height(px, pz) - h0; }, sea: H.waterY === H.waterY ? H.waterY - h0 : undefined, profile: ctx.kind });
-      SF.relief = { h0, sea: H.waterY - h0, rot: th };
-    }
     return S.prepare ? !!S.prepare(renderer, 4) : true;
   };
-  SF.ready = function () { return (!H || reliefOn) && (S.ready ? !!S.ready() : true); };
-  SF.dispose = function () { S.dispose(); if (H) H.dispose(); };
-  SF.H = H;
+  SF.ready = function () { return S.ready ? !!S.ready() : true; };
+  // photo : le temps est figé, la ville passe une fois dans le canevas ; ensuite, elle reprend sa place dans son cadre
+  SF.fige = function (oui) { if (ville) { S.peint(PEINTE || oui); S.update(SF.clock, 0, SF.fov, sizeY()); } };
+  SF.attend = () => ville && S.attend();                  // vrai tant que l'image de cet instant n'est pas arrivée de la ville
+  SF.quitte = function () { if (ville) S.cache(); };
+  SF.avance = () => ville && !S.ready() ? (VI.etat().erreur ? -1 : VI.etat().avance) : null;
+  SF.dispose = function () { S.dispose(); };
   choose('arrivee'); SF.pose();
   return SF;
 };
@@ -27895,6 +28040,8 @@ GP.hud = (function () {
       ['hud.graine', GP.CFG.seed + ' · ' + GP.U.cell + ' · ' + GP.U.index],
     ];
     if (!sol && GP.seq && !GP.seq.pending && !prod()) rows.push([null, GP.t('hud.aide')]);
+    const av = GP.seq && GP.seq.pending && GP.surf ? GP.surf.avance() : null;                 // la ville se charge : son avancement réel
+    if (av !== null && av !== undefined) rows.push([null, av < 0 ? GP.t('hud.villeAbsente') : GP.t('hud.villeCharge', { p: Math.round(av * 100) })]);
     if (sol && GP.surf && GP.surf.type) rows.push([null, GP.t('plan.' + GP.surf.type)]);
     if (GP.configRefused.length) rows.push([null, GP.t('err.configRefusee', { detail: GP.configRefused.join(', ') })]);
     const key = GP.CFG.lang + '|' + rows.map(r => r.join('=')).join('|');
@@ -27922,14 +28069,13 @@ GP.hud = (function () {
 // Hôte de la capture commune (lot CAP1, shared/capture.js et capture-video.js) : F8 photo, Maj+F8 vidéo.
 // GP.captureHost({ renderer, canvas, dessine }) → hôte de __CAPTURE.attach ; dessine() rend l'état courant à l'écran.
 // La photo fige la séquence (la boucle n'avance plus tant que le module rend lui-même) ; l'image par image l'avance de 1/30 s.
-// Caméra d'une prise : celle de la vue en cours (orbite ou sol), et sous la ville celle de l'anneau de la planète qui la suit.
+// Caméra d'une prise : celle de la vue en cours (orbite ou sol). La ville, elle, est peinte dans le canevas tant que le panneau est ouvert.
 GP.captureHost = function (ctx) {
   const renderer = ctx.renderer, canvas = ctx.canvas, V3 = THREE.Vector3;
   let pixels = null;
   const sol = () => GP.seq.mode === 'sol';
   const camera = () => sol() ? GP.surf.S.cam : GP.esp.cam;
-  // sous la ville, SF.render recopie la pose de S.cam dans H.cam (pas son décalage de vue) : le même est posé sur les deux
-  const cameras = () => sol() && GP.surf.H ? [GP.surf.S.cam, GP.surf.H.cam] : [camera()];
+  const cameras = () => [camera()];
 
   // décale les caméras (ouverture, sous-pixel) le temps d'un rendu ; rend la fonction qui les rétablit, ou null
   function decale(o) {
@@ -27957,14 +28103,15 @@ GP.captureHost = function (ctx) {
     get maxSize() { const gl = renderer.getContext(); return Math.min(renderer.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)); },
     // ni sur une page en erreur, ni derrière le dialogue modal du configurateur (le panneau serait dessous)
     canOpen: () => !!GP.seq && !GP.error && !document.querySelector('dialog[open]'),
-    freeze() {},
+    freeze(on) { if (sol()) GP.surf.fige(!!on); },
+    attend: () => sol() && GP.surf.attend(),
     hideUi(on) { document.body.classList.toggle('gp-capture', on); },
     focusRange: [2, 1e9],
     focusAuto() {
       if (!GP.seq) return 1000;
       if (!sol()) return Math.max(2, GP.esp.cam.position.distanceTo(GP.p.position) - GP.p.radius);
       const po = GP.surf.plan.pose(Math.min(GP.surf.t, GP.surf.plan.dur));
-      return Math.max(2, new V3().copy(po.look).distanceTo(po.pos));
+      return po.pos && po.look ? Math.max(2, new V3().copy(po.look).distanceTo(po.pos)) : 200;   // la ville tient sa caméra elle-même
     },
     begin(kind, o) {
       if (!GP.seq) return false;
@@ -28016,6 +28163,8 @@ GP.captureHost = function (ctx) {
       GP.seq = GP.sequence(renderer, GP.esp, cfg);
       GP.hud.build();
       if (cfg.descente === 0) GP.seq.toGround();
+      // planète habitée : la ville se charge d'avance, pendant la vue d'orbite (jamais sous un navigateur piloté, sauf descente demandée)
+      else if (!navigator.webdriver && window.__SURFACE_PLANETE.forPlanet(GP.p, { site: cfg.site }) === 'ville') { const seq = GP.seq; setTimeout(() => { if (GP.seq === seq && !GP.error) seq.surface(); }, 1500); }
     } catch (e) {
       GP.error = e.cle || e.message;
       const msg = e.cle ? GP.hud.error(e.cle) : (hud ? (hud.hidden = false, hud.textContent = String(e.message)) : String(e.message));
@@ -28079,7 +28228,7 @@ GP.captureHost = function (ctx) {
   requestAnimationFrame(loop);
 })();
 window.GenPlanet = {
-  version: '1.2.0',
+  version: '1.3.0',
   // configure(cfg) → { ok, refused[] } : valide chaque clé (GP.CFG_TYPES), applique les valides, refuse le reste. Refusé en entier en PROD.
   // Effet à chaud : lang, prod ; les autres clés sont retenues (getConfig) et valent à la prochaine visite (visit) ou au prochain chargement.
   configure(cfg) {
