@@ -48,7 +48,7 @@ const SOCLE = {
 "emo.js": "9505a6d2c6ed",
 "entrees.js": "1a3a97fd477f",
 "equipages.js": "3ab132c77117",
-"escale.js": "66636a7d120d",
+"escale.js": "d7eaf6a1b034",
 "etats.js": "1f68472e2949",
 "factions.js": "955ce2049b95",
 "fermes.js": "11494bad6803",

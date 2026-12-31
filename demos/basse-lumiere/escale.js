@@ -8,7 +8,7 @@ import { AXE } from './spaceport.js';
 import { barre } from './icones.js';
 import { quand } from './langues.js';
 
-export const STT = 'https://mcgivrer.github.io/csblog/stt/lanceur/'; // pour reprendre la route si l'onglet du vaisseau n'est plus là
+export const STT = 'https://mcgivrer.github.io/csblog/stt/'; // pour reprendre la route si l'onglet du vaisseau n'est plus là
 const $ = id => document.getElementById(id), page = typeof document !== 'undefined', Q = page ? new URLSearchParams(location.search) : null;
 
 // Une fiche d'escale. nom : celui des habitants ; carte : celui des registres du port, quand il diffère (Loka Umbra s'appelle Basse-Lumière pour ceux qui y vivent)
