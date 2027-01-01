@@ -15,7 +15,7 @@ import { SOL, SOL2, lieux } from './lieux.js';
 import { entrees, salle } from './entrees.js';
 import { tendeur, mat as mate, MAT } from './fils.js';
 import { E as COTE, VILLE, ROCADE, AXE, ZA, OX, OZ, STY } from './ville.js';
-import { REVERBERE, LISERE, ENSEIGNE, ECRAN, LAMPE, ampoule, NEONS, STYLE, FACADE, PAVES, BAS_COTE, toitures } from './style-ville.js';
+import { REVERBERE, LISERE, ENSEIGNE, LAMPE, ampoule, NEONS, STYLE, FACADE, PAVES, BAS_COTE, toitures } from './style-ville.js';
 import { formes } from './formes.js';
 import { voiesRendu } from './voies-rendu.js';
 import { makePort, PORT_U, PORT_GLSL, SOL_PORT, SOL_PORT2 } from './spaceport-rendu.js';
@@ -25,6 +25,7 @@ import { makeCiel } from './ciel-rendu.js';
 import { TRACE_U, TRACE_GLSL } from './traces.js';
 import { toit, enPente } from './aeros.js';
 import { mur, forme, volumes, rabat } from './architecture.js';
+import { ecranDe, bandeauDe, derriere } from './panneaux-plan.js';
 import { makeChamp, makeBosquet, makeLot, decoupe, regarde, miroir, carre } from './champ.js';
 import { NSEG, CASE0, PITCH, N, P, H, PLAZA, SHOPS, BARS, light, linePos, rng } from './sim.js';
 
@@ -190,6 +191,7 @@ function signAtlas(noms) {
 }
 export const NEON = NEONS || [[1, .16, .4], [.1, .9, 1], [1, .55, .12], [.35, 1, .55], [.62, .4, 1], [1, .9, .6]];
 function signs(city) {
+  const MU = city.muraux = new Map(), AF = city.affiches = []; // écrans et bandeaux des façades, affiches des salles : dessinés par panneaux.js
   const R = rng(city.seed + 9), L = [], L2 = [], OUT = [[0, -1, Math.PI], [0, 1, 0], [-1, 0, -Math.PI / 2], [1, 0, Math.PI / 2]], num = n => { let i = ENSEIGNES.indexOf(n); if (i < 0) i = ENSEIGNES.push(n) - 1; return i; };
   for (const b of city.B) {
     if (b.sub === 'noel' || b.sub === 'port') continue; if (b.type === PARC) { const [nx, nz, a] = OUT[b.door.side]; for (const s of [-1, 1]) L2.push([b.door.x - nx * (1.9 - s * .16), 3.95, b.door.z - nz * (1.9 - s * .16), a + (s < 0 ? Math.PI : 0), 5, 2.5, num(b.name), 0, .35, 1, .55]); continue; } if (b.maison) continue;
@@ -199,11 +201,13 @@ function signs(city) {
     if ((b.type === 2 || b.type === 3) && !VEND[b.sub]) {
       const i = b.type === 2 ? SHOPS.indexOf(b.name) : 16 + BARS.indexOf(b.name), w = Math.min(fw * .8, 9.5); L.push([fx + nx * .35, 5.6, fz + nz * .35, a, w, w / 2, i, 0, ...col]);
     }
-    if (b.sub === 'cine' || b.sub === 'theatre') for (const [s, o] of salle(b, city.B).affiches.map((o, i) => [i * 2 - 1, o])) if (o !== null) L.push([fx + nx * .19 + tx * o, 1.83, fz + nz * .19 + tz * o, a, 1.7, 2.3, 16 + BARS.indexOf(b.name), 2, ...NEON[(b.id + s + 1) % 6]]);
+    if (b.sub === 'cine' || b.sub === 'theatre') for (const [s, o] of salle(b, city.B).affiches.map((o, i) => [i * 2 - 1, o])) if (o !== null) AF.push({ b, s, x: fx + nx * .19 + tx * o, y: 1.83, z: fz + nz * .19 + tz * o, a, w: 1.7, h: 2.3 });
     const v = (b.type === 4 ? 0 : b.zone === 1 ? 3 : b.zone === 4 || b.zone === 0 ? 1.4 : 1) * STYLE.verticales;
     if (b.id === city.home) continue; // la vue de l'appartement reste dégagée
-    for (let k = 0; k < v; k++) if (R() < .85) { const o = (R() - .5) * fw * .85, h = 5 + R() * 5, y = 7 + R() * Math.max(1, Math.min(b.h - 14, 24)); if (y + h / 2 > (STY === 2 ? b.h : mur(b) - 2)) continue; L.push([fx + nx * 1.4 + tx * o, y + h / 2, fz + nz * 1.4 + tz * o, a + Math.PI / 2, h / 4, h, R() * 16 | 0, 1, ...NEON[R() * 6 | 0]]); }
-    if (b.h > STYLE.ecranH && b.zone < 3 && R() < STYLE.ecrans && (STY === 2 || mur(b) > 34)) { const w = Math.min(fw * .6, 15); L.push([fx + nx * .5, Math.min(b.h * .42, 26 + R() * 22) * .8, fz + nz * .5, a, w, w * 1.1, R() * 32 | 0, 2, ...NEON[R() * 6 | 0]]); }
+    const V = [], etage = STY === 2 ? b.h : mur(b);
+    for (let k = 0; k < v; k++) if (R() < .85) { const o = (R() - .5) * fw * .85, h = 5 + R() * 5, y = 7 + R() * Math.max(1, Math.min(b.h - 14, 24)); if (y + h / 2 > (STY === 2 ? b.h : mur(b) - 2)) continue; V.push([o, y + h / 2, h / 8, h / 2, [fx + nx * 1.4 + tx * o, y + h / 2, fz + nz * 1.4 + tz * o, a + Math.PI / 2, h / 4, h, R() * 16 | 0, 1, ...NEON[R() * 6 | 0]]]); }
+    let e = null; if (b.h > STYLE.ecranH && b.zone < 3 && R() < STYLE.ecrans && (STY === 2 || etage > 34)) { const r = [R(), R(), R()]; e = ecranDe(b, fw, etage, r); } else if (STYLE.ecrans > 0 && VILLE.relief === 1 && b.zone < 2 && b.type === 1) { const q = bandeauDe(b, fw, etage); if (q) e = { o: 0, y: -99, w: q.w, h: 0, titres: q }; }
+    if (e) MU.set(b.id, { ...e, b, x: fx, z: fz, a, nx, nz }); for (const [o, y, l, h, q] of V) if (!derriere(e, o, y, l + .5, h + .3)) L.push(q); // l'écran a la façade pour lui : une enseigne verticale qui le couperait n'est pas posée
   }
   return [signMesh(L), signMesh(L2, true)];
 }
@@ -215,9 +219,7 @@ export function signMesh(L, autre) {
   void main(){vW=ry(vec3(position.xy*aS.xy,0.),aP.w)+aP.xyz;vQ=uv;float i=aS.z;vU=aS.w>.5&&aS.w<1.5?vec2(.5+(mod(i,8.)+uv.x)/16.,1.-(floor(i/8.)+1.-uv.y)/2.):vec2((mod(i,4.)+uv.x+4.*step(31.5,i))/8.,1.-(floor(mod(i,32.)/4.)+1.-uv.y)/8.);vC=aC;vK=vec3(aS.w,h21(aP.xz),0.);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
     `uniform sampler2D uTex;varying vec2 vU,vQ;varying vec3 vC,vW;flat varying vec3 vK;void main(){vec2 u=vU;float k=vK.x,s=vK.y;if(k>.5&&k<1.5&&!gl_FrontFacing)u.x=.5+(floor((u.x-.5)*16.)*2.+1.)/16.-(u.x-.5);
     float fl=1.-uFlick*step(.88,s)*step(.55,vn(vec2(uT*9.,s*90.)))*.8;vec3 c;
-    if(k>1.5){float y=vQ.y,sc=.7+.3*sin(vW.y*22.-uT*3.);vec2 q=vec2(u.x,0.);float band=(vQ.y-.08)/.3;vec3 a=vC,b=vC.gbr;float g=vn(vQ*vec2(3.,4.)+vec2(uT*.12,s*40.)),r=length((vQ-vec2(.5,.66))*vec2(1.,1.1)),rings=smoothstep(.03,.0,abs(fract(r*5.-uT*.12+g*.5)-.5)-.12)*smoothstep(.31,.28,r);
-      c=mix(a*.22,b*.5,g)+a*rings*1.8+b*smoothstep(.08,.07,r)*1.1;if(band>0.&&band<1.){float i0=floor(vU.x*8.)+0.;float cy=floor(vU.y*8.);c+=vec3(1.5)*texture2D(uTex,vec2(vU.x,(cy+band)/8.)).r*.9;}c*=sc${ECRAN && '*' + ECRAN};c*=smoothstep(.0,.01,vQ.x)*smoothstep(1.,.99,vQ.x);}
-    else{float t=texture2D(uTex,u).r,g=texture2D(uTex,u,3.5).r;${ENSEIGNE || 'c=vC*(t*2.3+g*.5)+vec3(1.)*smoothstep(.7,1.,t)*.35+vec3(.012);'}}
+    {float t=texture2D(uTex,u).r,g=texture2D(uTex,u,3.5).r;${ENSEIGNE || 'c=vC*(t*2.3+g*.5)+vec3(1.)*smoothstep(.7,1.,t)*.35+vec3(.012);'}}
     c*=fl*mix(.03,1.,pw(vW.xz))*(1.-uDay*.45);gl_FragColor=vec4(fogged(c,vW),1.);}`, { uniforms: { uTex: { value: tex } }, side: THREE.DoubleSide }));
 }
 
@@ -345,7 +347,7 @@ export function fleet(parc = MODELS) { // parc : les modèles à dessiner ; le g
   // au sol, pour tous : ombre de contact, phares, néon sous caisse. aS = (demi-longueur, demi-largeur, graine, moto)
   const max = 760, a = new Float32Array(max * 4), b = new Float32Array(max * 4), base = inst(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), { aP: [4, a, true], aS: [4, b, true] }, 0), gd = [base], VS = k => `attribute vec4 aP,aS;varying vec2 vU;varying vec3 vW;flat varying float vS;${ROT}void main(){vU=position.xz;vS=aS.z;vec3 p=vec3(position.x*${k ? '(aS.y*2.1+.4),0.,position.z*(aS.x*1.25+.3)' : '(aS.y*1.35+.1),0.,position.z*(aS.x*1.12+.2)'});p.y+=p.z*((aS.w-floor(aS.w+.5))/3.);vW=ry(p,aP.w)+vec3(aP.x,aP.y+${k ? '.075' : '.055'},aP.z);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);${k ? 'if(aS.w>1.5)gl_Position=vec4(0.,0.,-2.,1.);' : ''}}`;
   const sh = mesh(base, mat(VS(0), 'varying vec2 vU;varying vec3 vW;flat varying float vS;void main(){vec2 q=smoothstep(1.,.45,abs(vU));gl_FragColor=vec4(0.,0.,0.,q.x*q.y*.85*exp(-length(vW-cameraPosition)*.012));}', { transparent: true, depthWrite: false })); sh.renderOrder = 1;
-  const ng = base.clone(); ng.setAttribute('aP', base.attributes.aP); ng.setAttribute('aS', base.attributes.aS); gd.push(ng); const ne = mesh(ng, mat(VS(1), `varying vec2 vU;varying vec3 vW;flat varying float vS;vec3 neonC(float s){float r=h11(s*1.37+.5);return r<.32?vec3(.08,.92,1.):r<.56?vec3(1.,.12,.42):r<.72?vec3(1.,.48,.08):r<.86?vec3(.5,.25,1.):vec3(.55,1.,.25);}void main(){vec2 q=1.-abs(vU);float a=smoothstep(0.,.6,q.x)*smoothstep(0.,.35,q.y),p=floor(vS-1e4);vec3 nc=vS>1e4?vec3(floor(p/1024.),mod(floor(p/32.),32.),mod(p,32.))/50.:neonC(vS)*step(.28,h11(vS*6.1));gl_FragColor=vec4(nc*a*.42*(1.-uDay*.92)*exp(-length(vW-cameraPosition)*.02),1.);}`, add)); ne.renderOrder = 2;
+  const ng = base.clone(); ng.setAttribute('aP', base.attributes.aP); ng.setAttribute('aS', base.attributes.aS); gd.push(ng); const ne = mesh(ng, mat(VS(1), `varying vec2 vU;varying vec3 vW;flat varying float vS;vec3 neonC(float s){float r=h11(s*1.37+.5);return r<.32?vec3(.08,.92,1.):r<.56?vec3(1.,.12,.42):r<.72?vec3(1.,.48,.08):r<.86?vec3(.5,.25,1.):vec3(.55,1.,.25);}void main(){vec2 q=1.-abs(vU);float a=smoothstep(0.,.6,q.x)*smoothstep(0.,.35,q.y),p=floor(vS-1e4);vec3 nc=vS>1e4?vec3(floor(p/1024.),mod(floor(p/32.),32.),mod(p,32.))/50.:neonC(vS)*step(.28,h11(vS*6.1));gl_FragColor=vec4(nc*a*.42*max(0.,1.-uDay*1.25)*exp(-length(vW-cameraPosition)*.02),1.);}`, add)); ne.renderOrder = 2;
   const hg = inst(new THREE.PlaneGeometry(1, 15).rotateX(-Math.PI / 2).translate(0, .05, 7.4), {}, 0); hg.setAttribute('aP', base.attributes.aP); hg.setAttribute('aS', base.attributes.aS); gd.push(hg); const hd = mesh(hg, mat(`attribute vec4 aP,aS;varying vec2 vU;varying vec3 vW;${ROT}void main(){vU=uv;vec3 p=vec3(position.x*(aS.y*4.+1.),0.,position.z+aS.x);p.y+=p.z*((aS.w-floor(aS.w+.5))/3.);vW=ry(p,aP.w)+vec3(aP.x,aP.y+.03,aP.z);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);if(aS.w>1.5)gl_Position=vec4(0.,0.,-2.,1.);}`, 'varying vec2 vU;varying vec3 vW;void main(){float y=1.-vU.y,w=.12+.36*y,a=smoothstep(w,0.,abs(vU.x-.5))*smoothstep(1.,.15,y)*smoothstep(0.,.05,y);gl_FragColor=vec4(vec3(.85,.93,1.)*a*.15*uLamp*exp(-length(vW-cameraPosition)*.012),1.);}', add)); hd.renderOrder = 2;
   for (const o of [sh, ne, hd]) { o.material.polygonOffset = true; o.material.polygonOffsetFactor = -3; o.material.polygonOffsetUnits = -60; o.layers.set(1); out.push(o); }
   // un modèle ajouté en route, ou refait à la même place : hors des lots, dessiné à part
@@ -477,13 +479,13 @@ function dressing(city) {
   const EN = entrees(city.B), R = rng(city.seed + 31), L = [], solids = [], vents = [], wires = [], OUT = [[0, -1], [0, 1], [-1, 0], [1, 0]], G = [.10, .105, .115, 0], D = [.05, .055, .06, 0];
   for (const b of city.B) if (b.type !== PARC && !b.maison) for (let side = 0; side < 4; side++) {
     const [nx, nz] = OUT[side], hz = side < 2, fw = hz ? b.w : b.d, X = b.x + nx * b.w / 2, Z = b.z + nz * b.d / 2, lot = hz ? (nz < 0 ? Z - Math.floor(Z / P) * P : (Math.floor(Z / P) + 1) * P - Z) : (nx < 0 ? X - Math.floor(X / P) * P : (Math.floor(X / P) + 1) * P - X); if (lot > 14) continue; // façade sur cour
-    let muet = false; const put = (o, y, w, h, d, c, off = 0) => muet || L.push([X + (hz ? o : nx * (d / 2 + off)), y, Z + (hz ? nz * (d / 2 + off) : o), hz ? w : d, h, hz ? d : w, ...c]);
+    let muet = false; const put = (o, y, w, h, d, c, off = 0) => muet || L.push([X + (hz ? o : nx * (d / 2 + off)), y, Z + (hz ? nz * (d / 2 + off) : o), hz ? w : d, h, hz ? d : w, ...c]), MU = side === b.door.side ? city.muraux?.get(b.id) : null;
     // Une place au pied de la façade, de o - g à o + r, hors des portes, des garages et des objets déjà posés : décalage en mètres, ou null
     const ub = hz ? b.x : b.z, pris = [], place = (o, g, r = g, max = 6) => { const d = EN.glisse(b.block % N, b.block / N | 0, side, ub + o - g, ub + o + r, max, d => o + d - g > -fw / 2 + .1 && o + d + r < fw / 2 - .1 && pris.every(q => o + d - g > q[1] || o + d + r < q[0])); if (d !== null) pris.push([o + d - g, o + d + r]); return d; };
     const t1 = b.h > 60 ? b.h * .42 : b.h > 26 && b.seed > .4 ? b.h * .42 : b.h, top = Math.min(t1 - 3, 34), haut = STY === 2 ? 1e3 : STY === 3 ? 0 : mur(b) - 3, ty = b.type; let cw = ty > 3 ? 5.5 : ty === 1 ? 1.7 + h11(b.seed * 7) * 1.2 : 2.6 + h11(b.seed * 7) * 1.4; const cols = Math.max(1, Math.floor((fw - 1.2) / cw)); cw = (fw - 1.2) / cols; const cx = i => -fw / 2 + .6 + (i + .5) * cw;
     if (ty !== 1 && ty !== 4) {
       const bal = b.seed * 17 % 1 < .5 && ty === 0;
-      for (let f = 0; 4.6 + f * 3.3 < top; f++) for (let i = 0; i < cols; i++) { const y = 4.6 + f * 3.3, q = R(); if (y >= haut || q < .24 && STY !== 2 && !(bal && (i + (b.seed * 9 | 0)) % 2 === 0)) { if (q < .24 && !(bal && (i + (b.seed * 9 | 0)) % 2 === 0)) R(); continue; } /* autre style : mêmes tirages, sans l'objet */ if (bal && (i + (b.seed * 9 | 0)) % 2 === 0) { put(cx(i), y - .12, cw * .92, .12, 1.0, G); put(cx(i), y + .82, cw * .92, .05, .05, D, .95); put(cx(i), y + .0, cw * .92, .74, .03, [.09, .11, .12, 0], .95); for (const s of [-1, 1]) put(cx(i) + s * cw * .45, y, .04, .85, 1.0, D); if (q < .22) for (let k = 0; k < 4; k++) put(cx(i) + (k - 1.5) * .42, y + .95 + (k % 2) * .06, .32, .55, .03, [[.42, .12, .10], [.32, .32, .30], [.08, .22, .26], [.40, .30, .10]][(k + i + f) % 4].concat(0), .45); } else if (q < .24) { put(cx(i) + cw * .22, y - .02, .78, .56, .36, [.21, .215, .22, 0]); put(cx(i) + cw * .22, y + .06, .40, .40, .02, D, .36); if (R() < .3) vents.push([X + (hz ? cx(i) : nx * .7), y + .4, Z + (hz ? nz * .7 : cx(i)), .55]); } }
+      for (let f = 0; 4.6 + f * 3.3 < top; f++) for (let i = 0; i < cols; i++) { const y = 4.6 + f * 3.3, q = R(); muet = derriere(MU, cx(i), y + .45, cw * .5, .6); /* rien devant l'écran : mêmes tirages, sans l'objet */ if (y >= haut || q < .24 && STY !== 2 && !(bal && (i + (b.seed * 9 | 0)) % 2 === 0)) { if (q < .24 && !(bal && (i + (b.seed * 9 | 0)) % 2 === 0)) R(); continue; } /* autre style : mêmes tirages, sans l'objet */ if (bal && (i + (b.seed * 9 | 0)) % 2 === 0) { put(cx(i), y - .12, cw * .92, .12, 1.0, G); put(cx(i), y + .82, cw * .92, .05, .05, D, .95); put(cx(i), y + .0, cw * .92, .74, .03, [.09, .11, .12, 0], .95); for (const s of [-1, 1]) put(cx(i) + s * cw * .45, y, .04, .85, 1.0, D); if (q < .22) for (let k = 0; k < 4; k++) put(cx(i) + (k - 1.5) * .42, y + .95 + (k % 2) * .06, .32, .55, .03, [[.42, .12, .10], [.32, .32, .30], [.08, .22, .26], [.40, .30, .10]][(k + i + f) % 4].concat(0), .45); } else if (q < .24) { put(cx(i) + cw * .22, y - .02, .78, .56, .36, [.21, .215, .22, 0]); put(cx(i) + cw * .22, y + .06, .40, .40, .02, D, .36); if (R() < .3 && !muet) vents.push([X + (hz ? cx(i) : nx * .7), y + .4, Z + (hz ? nz * .7 : cx(i)), .55]); } } muet = false;
       for (let k = 0; k < 2; k++) { let o = (R() - .5) * (fw - .6); if (STY === 1 || STY === 3) continue; { const d = place(o, .1); if (d === null) continue; o += d; pris.pop(); } put(o, 0, .13, Math.min(top, mur(b) - 1.2), .13, [.12, .085, .06, 0], .02); for (let y = 2; y < top; y += 4) put(o, y, .2, .07, .18, D); }
     }
     if (ty === 1) for (let k = 1; k < 3; k++) if (4.8 + k * 9.9 < mur(b)) put(0, 4.4 + k * 9.9, fw * .98, .35, .3, STY === 0 ? [.36, .325, .26, 0] : G); // pas de bandeau au-dessus d'un toit bas

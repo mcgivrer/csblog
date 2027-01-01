@@ -7,9 +7,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { PHOTO_HOTE } from './hote-photo.js';
-import './cyber/photo.js';
+import { PHOTO } from './moteur/photo/photo.js';
 
-const LOOKS = self.__PHOTO.LOOKS, PERIOD = 24; // secondes entre deux ambiances en mode automatique
+const LOOKS = PHOTO.LOOKS, PERIOD = 24; // secondes entre deux ambiances en mode automatique
 export const LOOK_KEYS = ['imax', 'nolan35', 'kubrick', 'denis', 'kodak', 'technicolor', 'nb', 'sepia', 'super8', 'crt', 'vhs', 'nuit'];
 export const lookInfo = k => ({ label: LOOKS[k].label, fmt: LOOKS[k].letter ? LOOKS[k].letter.toFixed(2).replace('.', ',') + ':1' : 'plein cadre' });
 const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -46,8 +46,8 @@ export function makeCine(ren, scene, cam, S0, env) { // S0 : réglages ; env() �
     msaa(n) { for (const t of [comp.renderTarget1, comp.renderTarget2]) if (t.samples !== n) { t.samples = n; t.dispose(); } if (PHOTO_HOTE.msaa !== n) { PHOTO_HOTE.msaa = n; flip = 1; } },
     // Mode photo. regle(o) : réglages posés par-dessus ceux du jeu, ou rien pour les rendre ; pose(k) : ambiance k tout de suite, sans fondu ; tirage : l'image à étalonner
     regle(o) { S = o ? Object.assign(Object.create(S0), o) : S0; }, set tirage(t) { tirage = t || null; rendu.enabled = !tirage; copie.enabled = !!tirage; },
-    pose(k) { if (k === now) return; now = k; if (k === 'neutre') return; PH ??= self.__PHOTO.create(ren, { seed: '2077', crtChance: 0, look: k, msaa: PHOTO_HOTE.msaa > 0 }); PH.quality.dof = false; PH.cutTo(k, 'cut'); },
-    choose() { clock = 0; const k = S.look === 'auto' ? next() : S.look; if (k === now) return; if (now === 'neutre' || k === 'neutre' || !PH) { now = k; if (k !== 'neutre') { PH ??= self.__PHOTO.create(ren, { seed: '2077', crtChance: 0, look: k, msaa: PHOTO_HOTE.msaa > 0 }); PH.quality.dof = false; PH.setLook(k); PH.state.barF = undefined; if (k === 'crt') PH.forceCRT(1.6); } } else { now = k; if (k === 'crt') PH.cutTo(k, 'crt'); else PH.cutTo(k, 'fade'); } },
+    pose(k) { if (k === now) return; now = k; if (k === 'neutre') return; PH ??= PHOTO.create(ren, { poussieres: 'libres', seed: '2077', crtChance: 0, look: k, msaa: PHOTO_HOTE.msaa > 0 }); PH.quality.dof = false; PH.cutTo(k, 'cut'); },
+    choose() { clock = 0; const k = S.look === 'auto' ? next() : S.look; if (k === now) return; if (now === 'neutre' || k === 'neutre' || !PH) { now = k; if (k !== 'neutre') { PH ??= PHOTO.create(ren, { poussieres: 'libres', seed: '2077', crtChance: 0, look: k, msaa: PHOTO_HOTE.msaa > 0 }); PH.quality.dof = false; PH.setLook(k); PH.state.barF = undefined; if (k === 'crt') PH.forceCRT(1.6); } } else { now = k; if (k === 'crt') PH.cutTo(k, 'crt'); else PH.cutTo(k, 'fade'); } },
     render(dt) {
       const e = env(), hue = S.teinte * Math.PI / 180, lum = S.lumiere / 100; if (S.look === 'auto' && (clock += dt) > PERIOD) this.choose();
       if (now === 'neutre') { guard.uniforms.uE.value = lum; guard.uniforms.uH.value = hue; bloom.enabled = S.halo > 0; bloom.strength = ((.62 - .34 * e.day) * S.halo / 100) ** 2; con.uniforms.uC.value = S.contraste / 100; con.enabled = S.contraste !== 100 || !!S.photo; { const q = S.photo, u = con.uniforms; u.uV.value = q ? 1 : 0; u.uG.value = q ? S.grain / 100 : 0; u.uB.value = q?.bande || 0; u.uA.value = cam.aspect; } const seuil = bloom.threshold; bloom.threshold = seuil * Math.max(1, lum); /* pousser la lumière n'élargit pas le halo */ comp.render(dt); bloom.threshold = seuil; return; }

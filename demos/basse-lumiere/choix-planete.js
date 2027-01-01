@@ -13,7 +13,7 @@ const CSS = DESSIN.replaceAll('#chville', '#chplan').replaceAll('#cvok', '#cpok'
 @media(max-width:760px){#chplan .vp_{grid-template-columns:repeat(2,1fr)}#chplan .fp_{grid-template-columns:96px 1fr;gap:4px 14px}#chplan canvas{width:96px;height:96px;grid-row:1}#chplan .fp_>b{font-size:18px;align-self:center}#chplan dl{grid-column:1/3;grid-template-columns:auto 1fr;margin-top:6px}}
 @media(max-height:480px) and (min-width:600px){#chplan .vp_{grid-template-columns:repeat(6,1fr)}#chplan .fp_{grid-template-columns:92px 1fr;margin-top:8px}#chplan canvas{width:92px;height:92px;grid-row:1/3}#chplan .fp_>b{font-size:16px}#chplan dl{grid-column:2;grid-template-columns:auto 1fr auto 1fr;font-size:12.5px;gap:2px 10px;margin:0}}`;
 
-const FLORES = { verte: 'verte', olive: 'olive', bronze: 'bronze', cuivre: 'cuivrée', prune: 'prune', noire: 'presque noire', doree: 'dorée', turquoise: 'turquoise', bleue: 'bleue', pourpre: 'pourpre' }; // les teintes de FLORE (cyber/univers.js) : elles suivent l'étoile
+const FLORES = { verte: 'verte', olive: 'olive', bronze: 'bronze', cuivre: 'cuivrée', prune: 'prune', noire: 'presque noire', doree: 'dorée', turquoise: 'turquoise', bleue: 'bleue', pourpre: 'pourpre' }; // les teintes de FLORE (moteur/noyau/climat.js) : elles suivent l'étoile
 // ───────── Vignettes : un paysage type par genre de pays
 const sapins = (L, c) => L.map(([x, y, h]) => `<path d="M${x} ${y - h}L${x + h * .34} ${y}H${x - h * .34}Z" fill="${c}"/>`).join(''), ciel = (a, b) => `<rect width="120" height="84" fill="${a}"/><rect y="26" width="120" height="30" fill="${b}"/>`;
 const VUES = {

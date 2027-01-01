@@ -5,6 +5,7 @@
 // Dictionnaires : langues/en.js, de.js, es.js, chargés à la demande (leur forme est décrite dans langues/moteur.js). Un texte inconnu reste en français ;
 // outils/textes.mjs et tests/langues.mjs les relèvent. La langue du premier affichage (self.LANGUE) est choisie par une ligne en tête de chaque page.
 import { makeMoteur, norme, plie } from './langues/moteur.js';
+import { garde } from './moteur/interface/reserve.js';
 export const LANGUES = [['fr', 'Français'], ['en', 'English'], ['de', 'Deutsch'], ['es', 'Español']];
 const CLE = 'bl.langue', PARLER = { fr: 'fr-FR', en: 'en-US', de: 'de-DE', es: 'es-ES' }, CHARGE = { en: () => import('./langues/en.js'), de: () => import('./langues/de.js'), es: () => import('./langues/es.js') };
 let code = 'fr', mod = null, D = null; const suites = [];
@@ -38,7 +39,7 @@ const page = typeof document !== 'undefined', titre0 = page ? document.title : '
 async function poser(l) { const n = ++tour, m = l === 'fr' ? null : await CHARGE[l](); if (n !== tour) return; code = l; mod = m; D = m && makeMoteur(m.default, l); if (D) brancher();
   const h = document.documentElement; h.lang = l; document.title = T(titre0); visite(document.body); marquer(); h.classList.remove('tr'); }
 export async function changer(l) { // au milieu d'une partie, rien n'est rechargé : la ville continue
-  if (l === code || !PARLER[l]) return; try { localStorage.setItem(CLE, l); } catch { } try { const u = new URL(location.href); if (u.searchParams.has('lang')) { u.searchParams.set('lang', l); history.replaceState(history.state, '', u); } } catch { }
+  if (l === code || !PARLER[l]) return; garde(CLE, l); try { const u = new URL(location.href); if (u.searchParams.has('lang')) { u.searchParams.set('lang', l); history.replaceState(history.state, '', u); } } catch { }
   try { await poser(l); } catch (e) { return console.error('langue', l, e.message); } for (const f of suites) try { f(l); } catch (e) { console.error('langue', e.message); } }
 // Les quatre boutons, chacun dans sa langue : écran titre, Réglages, visite. Souris, doigt, clavier et manette passent tous par un clic.
 export const rangee = () => LANGUES.map(([c, n]) => `<button type="button" data-lang="${c}" lang="${c}" translate="no" class="${c === code ? 'on' : ''}" aria-pressed="${c === code}">${n}</button>`).join('');

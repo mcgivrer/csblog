@@ -1,10 +1,5 @@
-// Basse-Lumière — copie de shared/capture.js du dépôt STT (capture commune, SPEC-031) : seul son noyau sert ici, le panneau est celui de mode-photo.js. Chargée au premier film.
-/* @provides __CAPTURE */
 /* Capture photo et vidéo commune (SPEC-031, lot CAP1) : noyau pur, panneau, photo ; l'exécution vidéo est dans capture-video.js.
    Le rendu reste à l'hôte (objet passé à attach) : ni moteur 3D ni hasard ici. Au chargement, rien n'est créé ni écouté. */
-(function(){
-'use strict';
-
 /*@CORE@*/
 const DUR = [3, 5, 8, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300], FOCUS = [2, 50000];
 const FREE_MAX = { A: 300, B: 600, C: 300 };            /* secondes : le muxeur garde tout en mémoire */
@@ -413,6 +408,7 @@ function attach(host){
   function step(){
     const J = S.job;
     try {
+      if(host.attend && host.attend()) return;                                  /* une partie de l'image vient d'ailleurs (la ville, dans son cadre) */
       if(J.warm > 0){ frameAt(J, [0, 0], [0, 0], false); J.warm--; return; }    /* les tampons prennent la taille */
       const t0 = performance.now(); let k = 0;
       while(J.n < J.N && (k === 0 || performance.now() - t0 < 60) && k < 8){
@@ -456,11 +452,11 @@ function attach(host){
   /* ---------- vidéo : le chemin est choisi ici, l'exécution est dans __CAPTURE.video ---------- */
   const fullCaps = () => Object.assign({ webcodecs: null, recorder: null, stream: false }, S.caps, { step: !!host.step, audio: !!host.audio, ios: ios() });
   function planFor(kind, audio){
-    if(!window.__CAPTURE.video) return { path: null, reason: 'noApi' };
+    if(!CAPTURE.video) return { path: null, reason: 'noApi' };
     return S.caps ? videoPath(fullCaps(), { kind, audio }) : { path: null };
   }
   async function detect(){
-    const V = window.__CAPTURE.video;
+    const V = CAPTURE.video;
     if(V && !S.caps){
       try { S.caps = await V.detect(canvas); } catch(e){ console.error(e); S.caps = {}; }
       videoUi();
@@ -474,7 +470,7 @@ function attach(host){
   }
   function note(code){ noteKey = code || null; videoUi(); }
   async function record(o){
-    const V = window.__CAPTURE.video;
+    const V = CAPTURE.video;
     o = Object.assign({ kind: host.step ? 'frames' : 'live', seconds: 0, width: 0, audio: false, subs: false }, o);
     if(!V || detached || isProd()) return null;
     if(S.job || S.recording){ note('busy'); return null; }
@@ -503,17 +499,17 @@ function attach(host){
   function stop(){
     cancel();
     if(!S.recording) return;
-    if(running) window.__CAPTURE.video.stop(); else S.recording = false;      /* pas encore lancé : abandon */
+    if(running) CAPTURE.video.stop(); else S.recording = false;      /* pas encore lancé : abandon */
   }
 
   /* ---------- boucle de l'hôte ---------- */
   function frame(dt){
-    if(S.recording) return !!window.__CAPTURE.video.frame(dt);
+    if(S.recording) return !!CAPTURE.video.frame(dt);
     if(!S.open || S.tab !== 'photo') return false;
     if(S.job) step(); else if(!S.done) frameAt(null, [0, 0], [0, 0], false);
     return true;
   }
-  function after(){ if(S.recording) window.__CAPTURE.video.after(); }
+  function after(){ if(S.recording) CAPTURE.video.after(); }
 
   /* ---------- clavier : F8, Maj+F8, alias, Échap ---------- */
   function handle(e){
@@ -566,5 +562,4 @@ function attach(host){
   return cap;
 }
 
-window.__CAPTURE = { core, attach, version: '1.0.0' };
-})();
+export const CAPTURE = { core, attach, version: '1.0.0' };   /* capture-video.js y ajoute video */

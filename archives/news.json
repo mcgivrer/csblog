@@ -24,6 +24,45 @@
  },
  "news": [
   {
+    "id": "2027-01-01-ecrans",
+    "date": "2027-01-01",
+    "title": "Basse-Lumière: the city turns its screens on",
+    "url": "demos/basse-lumiere/jeu.html",
+    "text": "buildings now carry four channels, with news from your own game, weather, a cooking show, a debate and ads that give real prices and distances. There are also seven movie trailers, shot in the game itself. On phones, the picture should no longer freeze for good: if the device takes the graphics card back, the city pauses and then picks up where you were.",
+    "thumb": {
+      "img": "demos/basse-lumiere/icones/jeu-192.png"
+    },
+    "themes": [
+      "game",
+      "city",
+      "simulation",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "articles/basse-lumiere/img/ecrans.webp"
+  },
+  {
+    "id": "2027-01-01-vaisseaux-passagers",
+    "date": "2027-01-01",
+    "title": "Space Travel & Transport: two passenger ships redrawn",
+    "url": "stt/",
+    "text": "the Helion Aurora now has three cabin decks with lit windows and terraces, and the STT Meridian carries passengers in front of its four containers. Shuttles dock at real boarding doors, and the solar wings fold up before arriving at a port. Their price and speed haven't changed. The game is still an alpha version.",
+    "thumb": {
+      "img": "stt/img/icones/stt-icon-192.png"
+    },
+    "themes": [
+      "space",
+      "game",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "stt/img/vaisseaux-passagers.webp"
+  },
+  {
     "id": "2027-01-01-restaurants",
     "date": "2027-01-01",
     "title": "Basse-Lumière: a table for everyone",

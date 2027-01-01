@@ -1,5 +1,5 @@
 /* =====================================================================
-   DIRECTION PHOTO « CINÉMA » (lot P3) — window.__PHOTO.create(renderer, opts) → PH
+   DIRECTION PHOTO « CINÉMA » (lot P3) — PHOTO.create(renderer, opts) → PH (window.__PHOTO dans les pages de STT)
    La scène (W.render) est rendue dans une cible, à l'identique de l'écran (ACES + sRGB pour les matériaux de three,
    écriture directe pour les shaders des astres), puis habillée en espace d'affichage :
    profondeur de champ (carte de distance analytique), bloom multi-niveaux, halation, flare anamorphique et fantômes,
@@ -9,24 +9,24 @@
    Lot P7 : ambiances (Nolan 35 mm, noir & blanc, sépia, Technicolor, Super 8, CRT, VHS, vision nocturne), choisies par
    slide, appliquées sur la coupe (PH.queueLook) ; les bandes glissent d'un format à l'autre.
    Voir presentation/docs/SPEC-P3-photo.md, SPEC-P4-lecteur.md et SPEC-P7-ambiances.md.
-   Module commun (shared/) : la présentation et le jeu (three r186, pipeline natif de shared/render-out.js) ; repris de la ville
-   (apps/infinity-network-city) : météo sur l'objectif (gouttes, nappes de pluie, éclair : PH.setWeather), traînées
+   Commun à STT (jeu, démos) et à Basse-Lumière. L'hôte fournit window.__RENDER_OUT.target (cibles HDR) et le morceau de
+   shader stt_display_pars (radiance → couleur d'affichage). opts.poussieres : 'libres' tire les poussières de la pellicule
+   une à une ; sans elle, le tirage d'origine, qui peut se figer en grille.
+   Repris de la première ville de STT : météo sur l'objectif (gouttes, nappes de pluie, éclair : PH.setWeather), traînées
    anamorphiques de toutes les lumières (meta.lights), coupes en fondu ou mise sous tension CRT (PH.cutTo), bandes
    fines en portrait. Ambiance « neutre » : image inchangée (allumer ou éteindre la chaîne sans saut visible).
    La cible de la scène est HDR linéaire (radiance), ramenée en couleur d'affichage par la passe « disp » avant les effets ;
    W.render(renderer, camera, cible) peut rendre une texture (radiance) qui remplace la cible.
    ===================================================================== */
-(function(){
-'use strict';
-const PHO = window.__PHOTO = {};
+import * as THREE from 'three';
+import { rngFor as rngOf } from '../noyau/hasard.js';
+
+const PHO = {};
+export { PHO as PHOTO };
 const V3 = THREE.Vector3;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = x => { x = clamp(x, 0, 1); return x*x*(3 - 2*x); };
 const lerp = (a, b, x) => a + (b - a)*x;
-function xmur3(str){ let h = 1779033703 ^ str.length; for(let i = 0; i < str.length; i++){ h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
-  return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return h >>> 0; }; }
-function mulberry32(a){ return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0)/4294967296; }; }
-const rngOf = tag => mulberry32(xmur3(tag)());
 
 /* ---------- looks (un par système) ---------- */
 const LOOKS = {
@@ -78,6 +78,8 @@ const SHOT = {
 PHO.SHOT = SHOT;
 
 /* ---------- GLSL ---------- */
+/* le tirage des poussières de la pellicule (opts.poussieres) ; un seul servira aux deux jeux quand l'image sera commune (M2) */
+const POUSSIERES = { grille: 'hash(floor(vUv*uRes/3.0) + fr*17.13)', libres: 'fract(sin(dot(floor(vUv*uRes/3.0) + fract(fr*.61803)*97.0, vec2(12.9898, 78.233)))*43758.5453)' };
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const HEAD = 'precision highp float; varying vec2 vUv;\n/* stt_scene : passe sur textures, hors conversion de shared/render-out.js */\n';
 const LUMA = 'float luma(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }\n';
@@ -264,7 +266,7 @@ void main(){
   float l = luma(col);
   col += (hash(floor(uv*uRes/max(uGrainSize, 1.0)) + fract(uTime*7.31)*91.7) - .5)*uGrain*(1.0 - .55*l)*(.4 + .6*smoothstep(.0, .25, l))
     *mix(vec3(1.0), (uTone + uToneHi)*.5, uMono);                                       /* grain viré avec l'image monochrome */
-  if(uDust > .001){ float h = fract(sin(dot(floor(vUv*uRes/3.0) + fract(fr*.61803)*97.0, vec2(12.9898, 78.233)))*43758.5453);                     /* poussières : points clairs ou sombres */
+  if(uDust > .001){ float h = @POUSSIERES@;                     /* poussières : points clairs ou sombres */
     col = mix(col, vec3(h > 1.0 - .0004*uDust ? .85 : .03), step(1.0 - .0009*uDust, h)*.8*(1.0 - .85*vq)); }
   if(uScratch > .001){ float sk = floor(uTime*1.3), lx = hash(vec2(sk, 2.2)) + .002*sin(uTime*9.0);    /* rayure verticale */
     col *= 1.0 - step(.45, hash(vec2(sk, 7.7)))*uScratch*.35*smoothstep(1.2, 0.0, abs(vUv.x - lx)*uRes.x)*(1.0 - .85*vq); }
@@ -344,7 +346,7 @@ PHO.create = function(renderer, opts){
   M.prep = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FS.prep, uniforms: U({ tIn: null, tCoc: null, uTexel: new THREE.Vector2() }), depthTest: false, depthWrite: false });
   M.lum = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FS.lum, uniforms: U({ tIn: null }), depthTest: false, depthWrite: false });
   M.adapt = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FS.adapt, uniforms: U({ tIn: null, tPrev: null, uRate: 1 }), depthTest: false, depthWrite: false });
-  M.comp = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FS.comp, depthTest: false, depthWrite: false,
+  M.comp = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FS.comp.replace('@POUSSIERES@', POUSSIERES[opts.poussieres] || POUSSIERES.grille), depthTest: false, depthWrite: false,
     uniforms: U({ tVeil: null, uVeil: Array.from({ length: 3 }, () => new THREE.Vector4()), uVeilK: [0, 0, 0], uNv: 0, uVeilF: 0, uPanel: new V3(.043, .071, .125),
       tScene: null, tCoc: null, tCf: null, tDofA: null, tDofB: null, tB1: null, tB2: null, tB3: null, tB4: null, tStreak: null, tAdapt: null,
       uRes: new THREE.Vector2(), uTime: 0, uOn: 1, uDof: 0, uBloom: 0, uHal: 0, uStreak: 0, uGhost: 0, uAberr: 0, uVig: 0, uGrain: 0, uBar: 0, uFade: 0, uCRT: 0, uKey: .14, uDebug: 0, uWipe: 0,
@@ -555,4 +557,3 @@ PHO.create = function(renderer, opts){
   PH.dispose = function(){ Object.values(T).forEach(t => t.dispose()); Object.values(TA).forEach(t => t.dispose()); Object.values(M).forEach(m => m.dispose()); quad.geometry.dispose(); };
   return PH;
 };
-})();
