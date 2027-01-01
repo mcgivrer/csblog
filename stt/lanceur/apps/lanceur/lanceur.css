@@ -46,7 +46,9 @@
 html { color: var(--encre); font: 1rem/1.5 var(--texte); -webkit-text-size-adjust: 100%;
   background: radial-gradient(80rem 40rem at 85% -10%, rgba(94, 234, 212, .07), transparent 60%),
               radial-gradient(60rem 30rem at 0% 0%, rgba(255, 180, 84, .05), transparent 55%), var(--nuit); }
-body { margin: 0; min-height: 100vh; }
+body { position: relative; margin: 0; min-height: 100vh; }
+/* la version, en bas à droite de l'écran d'ouverture et de la page : même place et même allure que dans les autres produits */
+.version { position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); font: 400 11px/14px var(--mono); letter-spacing: .1em; color: var(--brume); pointer-events: none; }
 /* le fond animé (fond.js) : étoiles et nébuleuses, derrière toute la page */
 .fond { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.8s ease; }
 .fond.pret { opacity: 1; }
@@ -265,7 +267,7 @@ html.ouverture .barre, html.ouverture main, html.ouverture .pied { visibility: h
 .accueil-jaquette img { width: 100%; height: 100%; object-fit: cover; }
 .accueil-jaquette::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .24) 50%, transparent 62%); transform: translateX(-130%); }
-.accueil-passer { position: absolute; right: var(--marge); bottom: calc(1rem + env(safe-area-inset-bottom)); }
+.accueil-passer { position: absolute; right: calc(max(24px, env(safe-area-inset-right)) + 5rem); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 7px - 1.3rem); }   /* à gauche de la version, sur la même ligne */
 
 @media (max-width: 30rem) { .accueil-sous { letter-spacing: .12em; } }
 
@@ -282,7 +284,7 @@ html.ouverture .accueil-jaquette { animation: accueil-jaquette 1.15s cubic-bezie
 html.ouverture .accueil-jaquette::after { animation: accueil-reflet 1.3s ease 2.2s both; }
 html.ouverture.sortie .accueil-corps { animation: accueil-sortie .7s ease-in both; }
 html.ouverture.sortie.vite .accueil-corps { animation-duration: .25s; }
-html.ouverture.sortie .accueil-passer { opacity: 0; transition: opacity .2s; }
+html.ouverture.sortie :is(.accueil-passer, .version) { opacity: 0; transition: opacity .2s; }
 html.ouverture .orbite-trainee { animation: none; }      /* la traînée du cargo part quand la galerie apparaît */
 
 /* téléphone couché (peu de hauteur) : le logo et le titre à gauche, l'affiche portrait à droite */

@@ -16,7 +16,7 @@ import { N, P, PLACE } from './ville.js';
 export const PROFILS = { realiste: [1, 1, 1, 1, 1], assistee: [1.25, 1.15, 1.05, 1.1, .5], arcade: [1.6, 1.45, 1.15, 1.25, .25] };
 export const reglages = (s, profil) => { const P = PROFILS[profil] || PROFILS.assistee; return { br: s.br * P[0], mu: s.mu * P[1], sm: s.sm * P[2], acc: s.acc * P[3], meteo: P[4] }; };
 // Le numéro du véhicule dit au jeu ce qu'il est : essieux, gyrophares, tourelle, terrain. On en prend un que la simulation n'utilise pas ; n change d'une fois à l'autre
-const SECOURS = ['Ambulance', 'Engin de pompiers', 'Unité de secours'], CHAMPS = [n => 13e6 + 4900 + n, n => 13e6 + 9900 + n, n => 1301e4 + 9900 + n, n => 1302e4 + 9900 + n, n => 124e5 + 9e4 + n], CIVIL = 787000;
+const SECOURS = ['Ambulance', 'Engin de pompiers', 'Unité de secours'], CHAMPS = [n => 13e6 + 4900 + n, n => 13e6 + 9900 + n, n => 1301e4 + 4900 + n, n => 1302e4 + 9900 + n, n => 124e5 + 9e4 + n, n => 1305e4 + 4900 + n, n => 1301e4 + 9900 + n], CIVIL = 787000;
 export function numero(m, n = 0) {
   const s = SECOURS.indexOf(m.n), a = MIL.findIndex(q => q.n === m.n), c = NOMS_MACHINES.indexOf(m.n), f = NOMS_FRET.indexOf(m.n); if (s >= 0) return SOS0 + s * 1e5 + 99900 + n; if (a >= 0) return milId(a, 0, 99900 + n); if (c >= 0) return CHAMPS[c](n); if (f >= 0) return [FZ0, FZC][f] + 99900 + n;
   for (let i = CIVIL, k = MODELS.findIndex(q => q.n === m.n); ; i++) if (!INVITES.has(i) && pickModel(m.kind, i) === k && !n--) return i;

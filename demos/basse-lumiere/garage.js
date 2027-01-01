@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import './sim.js'; // en premier : les modules de la ville se citent en rond
 import { mat, mesh, fleet, U } from './world.js';
 import { MODELS, teint } from './fleet.js';
+import { NOMS_MACHINES } from './engins-agricoles.js';
 import { loadPeople } from './gens.js';
 import { makeBord } from './bord.js';
 import { makeCine } from './cine.js';
@@ -17,12 +18,12 @@ const decor = studio(ren, scene), IMAGE = { look: 'neutre', halo: 55, lumiere: 1
 const F = fleet([]), bord = makeBord(); scene.add(...F.ground.gd.map((_, i) => F.o[i]), ...bord.o); let gens = null;
 
 // ───────── le véhicule
-const ID = 787800, RANG = MODELS.length, BRAQUE = 200 + 2 * 18; let v = null, R = null, B = null, tour = 0, rang = 1; // RANG : après tout le parc, deux places prises tour à tour : le modèle d'avant garde ses programmes graphiques en vie, le suivant n'a rien à compiler ; BRAQUE : les roues avant, un peu tournées
+const ID = 787800, RANG = MODELS.length, BRAQUE = 200 + 2 * 18; let v = null, R = null, B = null, tour = 0, rang = 1, outil = 0; /* outil : la fraction qui dit à un engin agricole où est son outil, 0 tel que dessiné */ // RANG : après tout le parc, deux places prises tour à tour : le modèle d'avant garde ses programmes graphiques en vie, le suivant n'a rien à compiler ; BRAQUE : les roues avant, un peu tournées
 const places = () => v.m.kind === 4 ? 1 : R.places.length; // un bus : son conducteur
 function pose(o) {
   const n = lisVehicule(o); if (!n) return false; const neuf = !v || v.rang !== n.rang, repeint = neuf || v.peinture !== n.peinture || v.neon !== n.neon; v = n;
   if (repeint) { if (R) { R.near.mesh.visible = false; if (R.near.glass) R.near.glass.visible = false; } rang ^= 1; R = F.ajoute(scene, n.imposee ? { ...n.m } : teint(n.rang, n), RANG + rang).r; B = R.boite; ren.compile(scene, cam); /* sans attendre : three.js surveillerait aussi les matières d'un modèle déjà remplacé, et s'arrêterait sur une erreur */ }
-  if (gens) embarque(gens, bord, ID, n.equipage, places(), false); if (neuf) { tour++; decor.taille(B); cadre(true); }
+  if (gens) embarque(gens, bord, ID, n.equipage, places(), false); if (neuf) { tour++; outil = 0; decor.taille(B); cadre(true); }
   dit('vehicule', { modele: n.m.n, places: places(), moto: !!R.places[0]?.guidon, imposee: n.imposee, l: B.max.z - B.min.z, w: B.max.x - B.min.x, h: B.max.y }); return true;
 }
 
@@ -52,7 +53,7 @@ let bout = []; function manette(dt) { // stick droit ou gauche : tourner ; gâch
 const body = (x, y, z, h, s, ph, w, p, id = s, siege = null) => gens.add(id, x, y, z, h, s, ph, w, p, siege); let seul = null; // seul : un personnage debout, pour son portrait
 function dessine(now, dt) {
   U.uT.value = now / 1000 % 3600; decor.temps(now / 1000); const c = Math.cos(C.e); cam.position.set(C.x + Math.sin(C.a) * c * C.d, Math.max(.12, C.y + Math.sin(C.e) * C.d), C.z + Math.cos(C.a) * c * C.d); cam.lookAt(C.x, C.y, C.z); cam.updateMatrixWorld();
-  const la = R && !seul ? 1 : 0, G = F.ground; if (R) { const z = v.m.mil ? 20 : 2, D = R.near; D.a.set([0, 0, 0, 0]); D.b.set([ID % 9973 + .5, v.m.kind === 3 || v.m.kind > 3 ? 200 : BRAQUE, z, 0]); D.g.instanceCount = la; D.mesh.visible = !!la; if (D.glass) { D.glass.visible = !!la; D.glass.geometry.instanceCount = la; } for (const k of ['aP', 'aQ', 'aZ']) D.g.attributes[k].needsUpdate = true;
+  const la = R && !seul ? 1 : 0, G = F.ground; if (R) { const z = v.m.mil ? 20 : 2, D = R.near; D.a.set([0, 0, 0, 0]); D.b.set([ID % 9973 + .5, (v.m.kind === 3 || v.m.kind > 3 ? 200 : BRAQUE) + outil, z, 0]); D.g.instanceCount = la; D.mesh.visible = !!la; if (D.glass) { D.glass.visible = !!la; D.glass.geometry.instanceCount = la; } for (const k of ['aP', 'aQ', 'aZ']) D.g.attributes[k].needsUpdate = true;
     G.a.set([0, 0, 0, 0]); G.b.set([(B.max.z - B.min.z) / 2, v.m.kind === 3 ? .42 : (B.max.x - B.min.x) / 2.1, teinte(v.neon || '#58e6ff', .5), v.m.kind === 3 ? 1 : 0]); } for (const g of G.gd) g.instanceCount = la; G.attr.aP.needsUpdate = G.attr.aS.needsUpdate = true;
   if (gens) { gens.begin(cam, now / 1000, 1.6); bord.debut(dt, body, gens, null); if (la) bord.equipage(ID, { k: tour, x: 0, y: 0, z: 0, h: 0, pi: 0 }, R, {}); if (seul) body(0, 0, 0, seul.h, seul.s, 0, 0, 0, seul.id); bord.fin(); gens.end(); }
   decor.ombre(scene, F.ground.gd.map((_, i) => F.o[i])); cine.render(dt);
@@ -74,6 +75,7 @@ const ORDRES = {
   vehicule(m) { if (!pose(m)) dit('erreur', { quoi: 'modele' }); }, // { modele, peinture, neon, equipage: [{ corps, livree }, …] }
   vue(m) { cadre(false, String(m.nom)); }, // ensemble, avant, profil, arriere, dessus, conducteur
   tourne(m) { if (B) { if (Number.isFinite(m.x) || Number.isFinite(m.y)) tourne(+m.x || 0, +m.y || 0); if (Number.isFinite(m.zoom)) zoome(borne(m.zoom, .2, 5)); } },
+  outil(m) { outil = Number.isFinite(m.u) && NOMS_MACHINES.includes(v?.m.n) ? .02 + .96 * borne(m.u, 0, 1) : 0; }, // l'outil d'un engin agricole : 0 et 1 en terre, .5 replié ; sans u, tel qu'il est dessiné
   marche(m) { if (marche === !!m.oui) return; marche = !!m.oui; repart(); }, // en pause, le garage ne coûte plus rien
   image(m) { if (R) photographie(m, () => { if (m.vue) { const g = { ...V }, a = auto, w = vue; cadre(true, String(m.vue)); if (m.camera && typeof m.camera === 'object') for (const k in C) if (Number.isFinite(m.camera[k])) C[k] = m.camera[k]; Object.assign(V, g); auto = a; vue = w; } }); }, // le véhicule, dans un cadrage donné
   portrait(m) { const q = lisEquipier(m); if (!q || !gens) return dit('image', { id: m.id, erreur: 'corps' }); const id = 90050, k = gens.corps(q.corps); photographie(m, () => { embarque(gens, bord, ID, [q], 1, false); gens.roles.set(id, gens.roles.get(90001)); gens.humeur(id, .55); seul = { id, h: .32, s: 0 }; const o = gens.C[k].o; gens.suivre(id); gens.regarder(id, [.10, o[1], 2.4, 1]); /* il nous regarde */ Object.assign(C, { a: 0, e: .02, d: 1.02, x: 0, y: o[1], z: o[2] - .08 }); cam.fov = 23; ren.toneMappingExposure = .84; }, () => { seul = null; ren.toneMappingExposure = .92; gens.roles.delete(id); gens.suivre(); gens.regarder(id); if (v) embarque(gens, bord, ID, v.equipage, places(), false); }, () => { const q = gens.tete(id); if (q) Object.assign(C, { x: q[0], y: q[1] - .015, z: q[2] - .06 }); }); }, // un visage, de près

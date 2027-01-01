@@ -36,6 +36,8 @@
   const mo = octets => nombre.format(octets / 1048576) + ' ' + t('unite');
   const lignes = new Map();          // id -> { p, tuile, etat, ouvrir, bouton, barre, garde, taille, poids, occupe }
 
+  document.querySelectorAll('[data-version]').forEach(e => { e.textContent = 'v' + self.STT_LANCEUR_VERSION; e.hidden = capture; });   // version du lanceur (produits.js)
+
   /* ── service worker ── */
   if (avecCache) navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE }).catch(() => {});
 

@@ -1,6 +1,6 @@
 // Basse-Lumière — flotte cyber. Reprend les modèles de la démo cyber-cars (dossier cyber/, même auteur) et y ajoute,
 // dans le même langage à facettes : GT, capsule, patrouille, deux vans, camion autonome et navettes volantes.
-// Tout est converti en géométries instanciables : aK = (matière, centre de roue y, z), aC = couleur propre.
+// Tout est converti en géométries instanciables : aK = (matière, centre de roue y, z), aC = couleur propre. Une pièce d'outil agricole : y négatif, ou + 10 par genre pour ce qui roule (voir OUTIL, world.js).
 import * as THREE from 'three';
 import './cyber/visages-core.js';
 import { build } from './cyber/vehicles.js';
@@ -22,7 +22,7 @@ export function convert(group) { // renvoie { solid, glass, places } ; avant du 
   group.traverse(o => {
     if (!o.isMesh || occupants.has(o)) return; const m = o.material, id = MAT[m.name] ?? 8, tr = id === 1 && m.transparent, [P, K, C, N] = tr ? out.glass : out.solid, g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes.position, nn = o.geometry.userData.lisse ? g.attributes.normal : null, M = ROT.clone().multiply(o.matrixWorld), flip = M.determinant() < 0;
     lots.push({ m: m.name, c: m.color, v: tr, d: P.length / 3, n: a.count });
-    let w = o, cy = 0, cz = 0; while (w && w.name !== 'roue') w = w.parent; if (w) { _p.setFromMatrixPosition(w.matrixWorld).applyMatrix4(ROT); cy = _p.y; cz = _p.z; } if (/^(porte|cadre_porte|contour_porte)$/.test(o.name)) cy = -5; // vantaux du bus : ils coulissent vers l'arrière
+    let w = o, cy = 0, cz = 0, ou = 0; for (let e = o; e; e = e.parent) if (e.userData.outil) { ou = e.userData.outil; break; } while (w && w.name !== 'roue') w = w.parent; if (w) { _p.setFromMatrixPosition(w.matrixWorld).applyMatrix4(ROT); cy = _p.y + 10 * ou; cz = _p.z; } else if (ou) cy = -ou; // pièces d'un outil : 1 se lève, 2 et 3 charrue de devant et de derrière, 4 galet (il tourne, mais ne braque pas) if (/^(porte|cadre_porte|contour_porte)$/.test(o.name)) cy = -5; // vantaux du bus : ils coulissent vers l'arrière
     const c = m.color || new THREE.Color('#888'), ro = id === 16 && o.userData.r; for (let i = 0; i < a.count; i++) { const j = flip ? i - i % 3 + (2 - i % 3) : i; _p.fromBufferAttribute(a, j).applyMatrix4(M); P.push(_p.x, _p.y, _p.z); if (nn) { _n.fromBufferAttribute(nn, j).transformDirection(M); N.push(_n.x, _n.y, _n.z); } else N.push(9, 0, 0); K.push(id, cy, cz); if (ro) C.push(a.getX(j) / ro * .5 + .5, a.getZ(j) / ro * .5 + .5, 0); else C.push(c.r, c.g, c.b); }
   });
   const geo = ([P, K, C, N]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('aC', new THREE.BufferAttribute(new Uint8Array(C.map(v => Math.min(255, v * 255))), 3, true)); g.computeVertexNormals(); const q = g.attributes.normal.array; for (let i = 0; i < N.length; i += 3) if (N[i] < 5) { q[i] = N[i]; q[i + 1] = N[i + 1]; q[i + 2] = N[i + 2]; } return g; }; // à plat, sauf les coques qui donnent leurs normales
@@ -42,9 +42,11 @@ function perce(g, R) {
 // --- Atelier : mêmes conventions que cyber/vehicles.js (avant vers −x, y vers le haut)
 function shop(hi) {
   const g = new THREE.Group(), mats = {}, trous = [], M = (n, c) => mats[n + c] ??= Object.assign(new THREE.MeshBasicMaterial({ color: c || '#888', transparent: hi && n === 'vitrage' }), { name: n });
-  const add = (geo, m, c, x = 0, y = 0, z = 0, r) => { const o = new THREE.Mesh(geo, M(m, c)); o.position.set(x, y, z); if (r) o.rotation.set(...r); g.add(o); return o; };
+  let ici = g; const add = (geo, m, c, x = 0, y = 0, z = 0, r) => { const o = new THREE.Mesh(geo, M(m, c)); o.position.set(x, y, z); if (r) o.rotation.set(...r); ici.add(o); return o; }, dans = (q, f) => { const a = ici; a.add(q); ici = q; f(); ici = a; };
   const VX = (x, y, z) => new THREE.Vector3(x, y, z);
   return {
+    // une partie qui bouge avec l'outil (1 : se lève ; 2, 3 : les deux charrues ; 4 : galet, qui tourne sans braquer), et une pièce qui tourne avec l'avance, autour de son axe : centre x, hauteur y
+    outil(k, f) { const q = new THREE.Group(); q.userData.outil = k; dans(q, f); }, tourne(x, y, f) { const q = new THREE.Group(); q.name = 'roue'; q.position.set(x, y, 0); dans(q, f); },
     // vitres : la baie est percée dans la coque quand on est près
     verre(pts, width, o = {}) { if (hi) trous.push({ pts, z0: -width / 2 - .3, z1: width / 2 + .3 }); return this.slab(pts, width, 'vitrage', o); },
     vitre(w, h, x, y, z, r) { if (hi) { const c = Math.cos(r?.[2] || 0), q = Math.sin(r?.[2] || 0), p = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * w / 2 * c - b * h / 2 * q, y + a * w / 2 * q + b * h / 2 * c]); trous.push({ pts: p, z0: z - .30, z1: z + .22 }, { pts: p, z0: -z - .22, z1: -z + .30 }); } this.two(w, h, .02, 'vitrage', x, y, z, r); },
@@ -75,7 +77,7 @@ function shop(hi) {
     slab(pts, width, m, { bevel = .06, sculpt, z = 0, c } = {}) { const b = hi ? bevel : 0, geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), { depth: width - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 1 }); geo.translate(0, 0, -(width - 2 * b) / 2); if (sculpt) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * sculpt(p.getX(i), p.getY(i))); } return add(geo, m, c || null, 0, 0, z); },
     wheel(R, w, x, z, open) { const q = new THREE.Group(); q.name = 'roue'; q.position.set(x, R, z); const n = hi ? 16 : 8, s = Math.sign(z) || 1, put = (geo, m, y = 0, zz = 0, rz = 0) => { const o = new THREE.Mesh(geo, M(m)); o.position.set(0, 0, zz); o.rotation.set(m === 'x' ? 0 : geo.type === 'CylinderGeometry' ? Math.PI / 2 : 0, 0, rz); q.add(o); return o; };
       if (open && hi) { put(new THREE.TorusGeometry(R * .82, R * .18, 6, 22), 'pneu').scale.z = w / (R * .36); put(new THREE.TorusGeometry(R * .62, R * .05, 4, 22), 'neon', 0, s * w * .3); }
-      else { put(new THREE.CylinderGeometry(R, R, w, n), 'pneu'); if (hi) { put(new THREE.CylinderGeometry(R * .72, R * .66, .03, 6), 'jante', 0, s * w * .5); for (let k = 0; k < 3; k++) put(new THREE.BoxGeometry(R * 1.36, R * .13, .03), 'bardage', 0, s * (w * .5 + .015), k * Math.PI / 3); put(new THREE.TorusGeometry(R * .74, R * .025, 3, 18), 'neon', 0, s * (w * .5 + .01)); } } g.add(q); },
+      else { put(new THREE.CylinderGeometry(R, R, w, n), 'pneu'); if (hi) { put(new THREE.CylinderGeometry(R * .72, R * .66, .03, 6), 'jante', 0, s * w * .5); for (let k = 0; k < 3; k++) put(new THREE.BoxGeometry(R * 1.36, R * .13, .03), 'bardage', 0, s * (w * .5 + .015), k * Math.PI / 3); put(new THREE.TorusGeometry(R * .74, R * .025, 3, 18), 'neon', 0, s * (w * .5 + .01)); } } ici.add(q); return q; },
     fan(x, y, z, r) { add(new THREE.CylinderGeometry(r, r * .82, .26, 8, 1, true), 'bardage', null, x, y, z); add(new THREE.CylinderGeometry(r * .98, r * .98, .05, 8), 'chassis', null, x, y + .11, z); add(new THREE.CylinderGeometry(r * .74, r * .55, .07, 8), 'propulseur', null, x, y - .14, z); },
   };
 }

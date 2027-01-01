@@ -24,10 +24,13 @@ export function seasonName(lat, doy) { if (Math.abs(lat) < 10) return 'équateur
 // végétation, comme uSeason de STT : feuillage, couleur d'automne, sécheresse, hiver
 export function foliage(lat, doy) { const amp = ss(12, 32, Math.abs(lat)), sf = ((lambda(doy) - .52 + (lat < 0 ? Math.PI : 0)) / (Math.PI * 2) % 1 + 1) % 1, leaves = sf < .7 ? ss(-.12, .08, sf) * (1 - ss(.43, .56, sf)) : ss(.9, 1.08, sf), aut = ss(.36, .46, sf) * (1 - ss(.57, .64, sf)), dry = Math.max(ss(.2, .31, sf) * (1 - ss(.36, .43, sf)) * .7, aut * .5), win = ss(.55, .67, sf) * (1 - ss(.88, .97, sf)); return [1 + (leaves - 1) * amp, aut * amp, dry * amp, win * amp]; }
 
+// Température moyenne d'une année et écart entre l'été et l'hiver ; dT : ce que l'étoile, la distance et l'altitude ajoutent
+export const annuel = (lat, dT = 0) => { const a = Math.abs(lat); return { m: 27 - .0068 * a * a + (dT || 0), amp: 17 * Math.sin(a * RAD) * (1 + .6 * ss(48, 66, a)) }; };
+
 export class Climate {
   constructor(lat = 48.86, doy = 285, rate = 8, R = Math.random) { Object.assign(this, { lat, doy, rate, R, front: .2, conv: 0, push: 0, cover: .5, rain: 0, snow: 0, storm: 0, fog: 0, wind: 3, wet: .3, depth: 0, ice: 0, force: 'auto', T: 10, Td: 5 }); this.hour = 12; this.step(0); }
   gauss() { return Math.sqrt(-2 * Math.log(1 - this.R())) * Math.cos(6.2832 * this.R()); }
-  mean() { const a = Math.abs(this.lat), s = Math.sin(lambda(this.doy) - .52) * Math.sign(this.lat || 1), amp = 17 * Math.sin(a * RAD) * (1 + .6 * ss(48, 66, a)); return { m: 27 - .0068 * a * a + (this.dT || 0), s, amp }; } // dT : ce que l'étoile, la distance et l'altitude ajoutent à la température d'une Terre
+  mean() { return { ...annuel(this.lat, this.dT), s: Math.sin(lambda(this.doy) - .52) * Math.sign(this.lat || 1) }; } // dT : ce que l'étoile, la distance et l'altitude ajoutent à la température d'une Terre
   setPlace(lat, dT = this.dT) { this.lat = lat; this.dT = dT || 0; this.depth = 0; this.step(0); const { m, s, amp } = this.mean(); if (m + s * amp < -2) this.depth = 18; }
   step(min) { // min : minutes de jeu écoulées
     const R = this.R, h = this.hour, a = Math.abs(this.lat), k = min / 60;
