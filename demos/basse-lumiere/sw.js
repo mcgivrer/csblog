@@ -257,7 +257,7 @@ const SOCLE = {
 "tarmac.js": "4d9848d91d8b",
 "tenue.js": "74588597db75",
 "tirage.js": "ff6b8cc0c37d",
-"traces.js": "b400df0e9e05",
+"traces.js": "4b8dd2a3e2d4",
 "trajets.js": "5d997c93639e",
 "transitions.js": "affeba33c5fe",
 "troupeaux.js": "ad1aa2af5e72",
