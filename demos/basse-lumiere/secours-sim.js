@@ -1,16 +1,16 @@
 // Basse-Lumière — secours : appels, ambulances et engins de pompiers, équipages pris parmi le personnel de garde, soins, incendies combattus. Méthodes ajoutées à Sim, sans rendu.
 // Une intervention : { id, k: 'med' | 'feu' | 'epave', x, z, c (patient), b (immeuble), t0 appel, st: 0 en attente, 1 en route, 2 sur place, ts arrivée, v: véhicules }
-import { SPM, N, light, DX, DZ, SEGL, LEN, NSEG } from './sim.js';
+import { SPM, N, P, light, DX, DZ, SEGL, LEN, NSEG } from './sim.js';
 import { REF, VILLE } from './ville.js';
 import { BUT } from './vie.js';
-import { PARC } from './quartiers.js';
+import { PARC, segFerme } from './quartiers.js';
 import { aires } from './services.js';
 import { seuil as seuilHall } from './passages.js';
 const IN = 0, WALK = 1, WAIT = 2, DOWN = 6; export const MIS = 7; // en mission, à bord ou sur place
 const PARCAUTO = { hopital: 6, clinic: 2, caserne: 3 }, EQ = { med: 2, feu: 4, epave: 4 };
 // Distance à pied entre un engin arrêté et le lieu ; au coin d'une rue, on suit les deux trottoirs
 export const aPied = (iv, k) => { const x = iv.x - k.x, z = iv.z - k.z, f = Math.abs(x * Math.sin(k.h) + z * Math.cos(k.h)), l = Math.abs(x * Math.cos(k.h) - z * Math.sin(k.h)); return Math.max(3, Math.min(130, l > COIN && f > COIN ? l + f : Math.hypot(l, f))); };
-export const COIN = 11;
+export const COIN = 11, RAYON = 14; // RAYON : ce qu'un même appel de véhicule en feu couvre
 export const SOIN = 15, PAS = 1.7; // secondes de soins sur place, allure des secouristes
 const NX = [0, 0, -1, 1], NZ = [-1, 1, 0, 0]; export const SOS0 = 45e5, sosDe = id => id >= SOS0 && id < SOS0 + 3e5 ? 1 + Math.floor((id - SOS0) / 1e5) : 0, SD0 = 44e5; // numéros réservés : ambulances, puis engins de pompiers ; et les drones de secours
 export const SECOURS = {
@@ -37,7 +37,7 @@ export const SECOURS = {
     const J = j * (N + 1) + i, d = k.seg & 3; if (this.xc[ns] || this.xc[i + j * (N + 1) << 2 | (d + 2) % 4]) return false; const l = this.seg[ns * 2 + nl], q = l[l.length - 1]; if (q && !(q.p - LEN[q.kind] / 2 > len * .5 + 1 || q.p > 2 && q.v > 5)) return false;
     for (const c of this.cars) { if (c === k || c.ph || c.vq || c.seg === undefined) continue; if (c.p < 0 && c.seg >> 2 === J && c.from !== k.seg) return false; if (c.go && c.seg !== k.seg) { const e = c.seg & 3; if ((c.seg >> 2) + DX[e] + DZ[e] * (N + 1) === J) return false; } } return true;
   },
-  priorite(i, j, a) { const k = j * (N + 1) + i, q = this.prio.get(k); if (q && q.a === a) { q.t1 = this.t + 1.6; return; } if (q) return; const [g, e] = light(i, j, this.t, a); this.prio.set(k, { a, i, j, t0: g && e < 15 ? this.t - 3 : this.t, t1: this.t + 1.6 }); },
+  priorite(i, j, a) { const k = j * (N + 1) + i, q = this.prio.get(k); if (this.pause?.get(k) > this.t) return; if (q && q.a === a) { if (this.t - q.t0 > 32) { (this.pause ??= new Map()).set(k, this.t + 24); return; } /* la rue d'après est pleine : on rend les feux à tout le monde, sinon les files se bloquent entre elles */ q.t1 = this.t + 1.6; return; } if (q) return; const [g, e] = light(i, j, this.t, a); this.prio.set(k, { a, i, j, t0: g && e < 15 ? this.t - 3 : this.t, t1: this.t + 1.6 }); },
   // --- Appel
   alerte(o) { const iv = { id: this.ivn++, c: -1, b: -1, st: 0, t0: this.t, ts: 0, v: [], ...o }; if (iv.x === undefined) { const D = this.city.B[iv.b].door; iv.x = D.x; iv.z = D.z; } this.iv.push(iv); this.sos[iv.k]++; this.essaim(iv); return iv; },
   // --- Drones : un médical par appel, avec défibrillateur et projecteur ; deux ou trois extincteurs par feu, seuls à atteindre les étages hauts
@@ -63,10 +63,12 @@ export const SECOURS = {
       k.base = b; k.parti = this.t; k.job = { door: D, k: 'sos', iv }; k.tour = [{ door: this.dock(b, kind), g: b, k: 'home' }]; k[med ? 'amb' : 'pomp'] = true; k.urg = true; k.eq = eq; for (const c of eq) { this.tick(c); this.st[c] = MIS; b.occ--; } iv.v.push(k.id); if (iv.st < 1) iv.st = 1; return k;
     } return null;
   },
-  arretPour(iv) { // où s'arrêter : devant l'immeuble, ou à la porte la plus proche, en laissant la place aux engins déjà là
-    const D = iv.b >= 0 && iv.k !== 'med' ? { ...this.city.B[iv.b].door } : { ...this.portes(iv.x, iv.z) }, n = this.cars.reduce((a, k) => a + (k.eq && k.job?.k === 'sos' && !k.job.fini && k.to.seg === D.seg ? 1 : 0), 0); D.p = Math.max(6, Math.min(46, D.p + [0, -11, 11, -20, 20, -30][n % 6])); return D; },
+  surRue(x, z) { // un point de la chaussée, rendu comme une adresse : la rue, le côté où l'on roule et la place ; null hors des rues, ou dans une rue fermée
+    const L = P - 16; let m = null, bd = 11; for (const v of [1, 0]) { const a = v ? x : z, l = v ? z : x, r = Math.round(a / P), e = a - r * P, c = Math.floor(l / P), p = l - c * P - 8; if (r < 0 || r > N || c < 0 || c >= N || Math.abs(e) + Math.max(0, -p, p - L) > bd) continue; const av = v ? e < 0 : e > 0, d = v ? av ? 1 : 3 : av ? 0 : 2, [i, j] = v ? [r, c + (av ? 0 : 1)] : [c + (av ? 0 : 1), r]; if (segFerme(i, j, d)) continue; bd = Math.abs(e) + Math.max(0, -p, p - L); m = { seg: (j * (N + 1) + i) * 4 + d, p: Math.max(6, Math.min(46, av ? p : L - p)) }; } return m; },
+  arretPour(iv) { // où s'arrêter : devant l'immeuble, à côté du véhicule qui brûle, ou à la porte la plus proche, en laissant la place aux engins déjà là
+    const D = iv.b >= 0 && iv.k !== 'med' ? { ...this.city.B[iv.b].door } : { ...this.portes(iv.x, iv.z), ...iv.k === 'epave' ? this.surRue(iv.x, iv.z) : null }, n = this.cars.reduce((a, k) => a + (k.eq && k.job?.k === 'sos' && !k.job.fini && k.to.seg === D.seg ? 1 : 0), 0); D.p = Math.max(6, Math.min(46, D.p + [0, -11, 11, -20, 20, -30][n % 6])); return D; },
   // Arrivé, même sans avoir atteint la porte visée : un blessé couché sur la voie ou une file d'engins arrête le véhicule tout près. L'équipage finit à pied
-  presque(k, dt) { const iv = k.job.iv, d = Math.hypot(iv.x - k.x, iv.z - k.z); k.att = k.v < .7 ? (k.att || 0) + dt : 0; return k.p < 0 ? d < 26 && k.att > 3 : (d < 26 && k.att > 1.2 || d < 60 && k.att > 7 || k.amb && d < 95 && k.att > 12); },
+  presque(k, dt) { const iv = k.job.iv, d = Math.hypot(iv.x - k.x, iv.z - k.z); k.att = k.v < .7 ? (k.att || 0) + dt : 0; return k.p < 0 ? d < 26 && k.att > 3 : (d < 26 && k.att > 1.2 || d < 60 && k.att > 7 || (k.amb || iv.k === 'epave') && d < 95 && k.att > 12); },
   // Ambulances : deux blessés au plus chacune ; à partir de trois sur un même lieu, elles se partagent les blessés, et jamais plus de six à la fois, pour en garder ailleurs
   abord: k => (k.malade >= 0 ? 1 : 0) + (k.autres?.length || 0),
   couvert(iv) { const L = this.iv.filter(i => i.k === 'med' && !i.fin && Math.hypot(i.x - iv.x, i.z - iv.z) < 35), A = this.cars.filter(k => k.eq && k.amb && k.job?.iv && !k.job.fini && L.includes(k.job.iv)); if (A.length < 3) return false; if (A.length > 5) return true; return L.filter(i => !i.v.length).indexOf(iv) < A.reduce((a, k) => a + 2 - this.abord(k), 0) - L.filter(i => i.v.length).length; },
@@ -91,7 +93,7 @@ export const SECOURS = {
     const rang = i => i.v.length ? 3 : i.k === 'feu' || i.feu ? 0 : i.k === 'med' ? 1 : 2; for (const iv of [...this.iv].sort((a, b) => rang(a) - rang(b))) { // le plus grave d'abord ; les renforts passent après les appels sans personne
       const SZ = this.surZone(iv); if (SZ.length && !iv.td) { iv.td = this.t; if (iv.k === 'med') iv.so = 9; } // le premier geste est déjà fait
       const K = this.cars.filter(k => iv.v.includes(k.id) && !k.dead && k.eq), la = K.filter(k => k.sur === iv.id); if (iv.v.length && !K.length) { iv.v = []; iv.st = 0; }
-      const perdu = K.every(k => this.t - (k.parti ?? this.t) > 400), b = iv.b >= 0 ? B[iv.b] : null, clos = (m, reste) => { iv.fin = fini = true; for (const k of K) { if (k === reste) continue; const n = k.urg && k.amb && this.attend(k.x, k.z, 500); if (n) { n.v = [k.id]; n.st = 1; k.job = { door: this.arretPour(n), k: 'sos', iv: n }; k.to = k.job.door; k.skip = false; } else if (k.sur === iv.id) this.repart(k, m); else if (k.urg) this.versBase(k); } };
+      const perdu = K.every(k => this.t - (k.parti ?? this.t) > 400), b = iv.b >= 0 ? B[iv.b] : null, clos = (m, reste) => { iv.fin = fini = true; for (const k of K) { if (k === reste) continue; const n = k.urg && k.amb && this.attend(k.x, k.z, 500); if (n) { n.v = [k.id]; n.st = 1; k.job = { door: this.arretPour(n), k: 'sos', iv: n }; k.to = k.job.door; k.skip = false; } else if (k.pomp && (k.sur === iv.id || k.urg) && this.enchaine(k, m)) continue; else if (k.sur === iv.id) this.repart(k, m); else if (k.urg) this.versBase(k); } };
       if (iv.k === 'med') {
         const c = iv.c, s = this.st[c]; if (!(s === DOWN && this.downs.some(o => o.c === c) || s === IN && this.but[c] === BUT.MALADE)) { clos(1); continue; }
         if (!iv.v.length) { if (this.couvert(iv)) continue; if (!this.envoie(iv) && this.t - iv.t0 > 900 && Math.hypot(iv.x - this.me.x, iv.z - this.me.z) > 130) { const h = [...this.hopitaux, ...this.clinics][0]; if (s === IN) B[this.loc[c]].occ--; else this.downs = this.downs.filter(o => o.c !== c); if (h) this.admet(c, h); clos(0); } continue; }
@@ -99,7 +101,7 @@ export const SECOURS = {
         if (la.length) { const k = la[0]; iv.d ??= aPied(iv, k); iv.tw = iv.d / PAS; if (this.t - iv.ts > 5) for (const d of SZ) d.lib = true; if (this.t - iv.ts > iv.tw * 2.2 + (iv.so || SOIN)) { this.charge(iv, k); const n = this.abord(k) < 2 && this.attend(k.x, k.z, 45); clos(1.5, n ? k : null); if (n) { n.v = [k.id]; n.st = 2; n.ts = k.ts = this.t; k.sur = n.id; k.job.iv = n; } } } else if (this.t - iv.t0 > 700 && perdu) { for (const k of K) this.versBase(k); iv.v = []; iv.st = 0; iv.t0 = this.t; }
       } else {
         const actif = iv.k === 'feu' ? b && (b.type === 5 ? b.fi > .25 : b.fi > 0) : la.length ? this.t - iv.ts < 30 + (iv.tw || 4) : true; if (!actif) { if (la.length) { iv.te ??= this.t; if (this.t - iv.te > Math.max(9, 3 + (iv.tw || 0))) { if (iv.k === 'feu' && b.type !== 5) this.emit('news', { m: `Feu maîtrisé : ${b.name}`, good: 1 }); clos(3); } } else if (!(K.some(k => k.urg && Math.hypot(k.x - iv.x, k.z - iv.z) < 260) && this.t - (iv.tq ??= this.t) < 60)) clos(0); continue; } // les drones ont suffi : le fourgon tout proche vient quand même s'en assurer
-        if (la.length && iv.tw === undefined) iv.tw = aPied(iv, la[0]) / PAS; const v = iv.k === 'feu' ? b.fi > .6 ? 4 : b.fi > .3 || b.nat && b.h > 40 ? 2 : 1 : iv.feu ? 2 : 1; if (iv.v.length < v && (!iv.v.length || this.t - (iv.tv || 0) > 12)) { iv.tv = this.t; this.envoie(iv); } if (this.t - iv.t0 > 900 && !la.length && perdu) { if (iv.k === 'epave') { clos(0); continue; } for (const k of K) this.versBase(k); iv.v = []; iv.st = 0; iv.t0 = this.t; }
+        if (la.length && iv.tw === undefined) iv.tw = aPied(iv, la[0]) / PAS; if (iv.k === 'epave' && la.length && !iv.et && this.t - iv.ts > 16 + iv.tw) { iv.et = true; this.emit('eteint', { x: iv.x, z: iv.z }); } const v = iv.k === 'feu' ? b.fi > .6 ? 4 : b.fi > .3 || b.nat && b.h > 40 ? 2 : 1 : iv.feu && !this.iv.some(i => i.k !== 'med' && !i.fin && !i.v.length) ? 2 : 1; const pris = K.filter(k => k.urg && k.att > 20).length; /* arrêtés derrière un blessé ou un bouchon : un autre part, par un autre chemin */ if (iv.v.length - Math.min(2, pris) < v && (!iv.v.length || this.t - (iv.tv || 0) > 12)) { iv.tv = this.t; this.envoie(iv); } if (this.t - iv.t0 > 900 && !la.length && perdu) { if (iv.k === 'epave') { clos(0); continue; } for (const k of K) this.versBase(k); iv.v = []; iv.st = 0; iv.t0 = this.t; }
         if (b) for (const k of la) if (this.t - k.ts > 11) b.eau += (sosDe(k.id) === 3 ? .0008 : .0026) * k.eq.length * ((this.foyer(b)?.[1] || 0) > 17 ? .4 : 1); if (b && iv.k === 'feu') b.eau += SZ.reduce((a, d) => a + (d.ch === 1), 0) * .0026;
       }
     }
@@ -116,8 +118,15 @@ export const SECOURS = {
     if (this.iv.reduce((a, i) => a + (i.k === 'feu'), 0) > 1) return; const h = this.hour(), W = this.sky, cui = h > 11.5 && h < 13.5 || h > 18.5 && h < 21, p = .0021 * (cui ? 1.7 : 1) * (1 + 3 * W.storm) * (1 - .3 * this.rain) * (this.t < (this.surt || 0) ? 4 : 1); if (this.R() > p * VILLE.feux) return;
     const B = this.city.B; let b = null; for (let q = 0; q < 30 && !b; q++) { const o = B[this.R() * B.length | 0]; if (o.type > 4 || ['hopital', 'caserne', 'ecole', 'clinic'].includes(o.sub) || o.al || o.fi > 0 || o.dm > .2 || o.id === this.city.home || !this.ouvert(o) || o.maison && this.R() < .6 || o.type === 1 && this.R() < .6) continue; b = o; } if (b) this.embrase(b);
   },
-  epave(x, z, cause, feu) { // véhicule détruit, en feu ou accidenté : un seul appel par endroit
-    if (this.iv.some(i => i.k !== 'med' && !i.fin && Math.hypot(i.x - x, i.z - z) < 28) || this.iv.reduce((a, i) => a + (i.k === 'epave'), 0) > 4) return; this.alerte({ k: 'epave', x, z, cause, feu: !!feu }); },
+  // Véhicule détruit, en feu ou accidenté : un appel par endroit. Un véhicule qui brûle est toujours signalé, même si tous les engins sont sortis : l'appel attend son tour.
+  // Une simple collision, elle, n'encombre pas les pompiers quand il y a déjà du monde tout près ou quatre accidents en cours
+  epave(x, z, cause, feu) {
+    const pres = (i, r) => i.k === 'epave' && !i.fin && Math.hypot(i.x - x, i.z - z) < r; if (feu) { const i = this.iv.find(i => i.st < 2 && pres(i, RAYON)); if (i) { if (!i.feu) { i.feu = true; i.cause = cause; } return; } }
+    else if (this.iv.some(i => pres(i, 28) || i.k === 'feu' && !i.fin && Math.hypot(i.x - x, i.z - z) < 28) || this.iv.reduce((a, i) => a + (i.k === 'epave'), 0) > 4) return; this.alerte({ k: 'epave', x, z, cause, feu: !!feu }); },
+  brule(L) { for (const [x, z] of L) if (!this.iv.some(i => i.k === 'epave' && !i.fin && Math.hypot(i.x - x, i.z - z) < RAYON)) this.epave(x, z, 'un véhicule en feu', true); }, // ce que la page voit brûler, et que personne n'a signalé : une épave poussée plus loin, un appel abandonné
+  enchaine(k, m) { // un engin qui a fini part directement vers l'appel le plus proche que personne n'a pris
+    let n = null, bd = 700; for (const i of this.iv) if (i.k !== 'med' && !i.fin && !i.v.length) { const d = Math.hypot(i.x - k.x, i.z - k.z) + (i.k === 'feu' || i.feu ? 0 : 300); if (d < bd) { bd = d; n = i; } } if (!n) return false;
+    if (k.sur !== undefined) this.repart(k, m); k.urg = true; k.parti = this.t; k.att = 0; k.skip = false; k.job = { door: this.arretPour(n), k: 'sos', iv: n }; k.to = k.job.door; k.tour = [{ door: this.dock(k.base, k.kind), g: k.base, k: 'home' }]; n.v = [k.id]; n.st = 1; return true; },
   embrase(b, cause, F) { // le feu part d'une fenêtre, côté rue, à portée des lances ; ou de l'impact F d'un obus
     const D = b.door, s = D.side, hz = s < 2, u = (this.R() - .5) * ((hz ? b.w : b.d) - 5), e = Math.floor(this.R() * Math.max(1, Math.min(this.R() < .35 ? 14 : 5, (b.h > 60 || b.h > 26 && b.seed > .4 ? b.h * .42 : b.h) / 3.3 - 2))), y = b.maison ? 2 : b.h < 7 ? 2.2 : 5.4 + e * 3.3; b.fo = [hz ? b.x + u : b.x + NX[s] * b.w / 2, Math.min(b.h - 1.2, y), hz ? b.z + NZ[s] * b.d / 2 : b.z + u, s]; if (F) b.fo = [F[0], Math.max(1.6, Math.min(b.h - 1.2, F[1])), F[2], F[3]]; b.nat = true; b.fi = F ? .16 : .09; b.dm = Math.max(b.dm || 0, .02);
     cause ||= this.sky.storm > .35 && b.h > 40 ? 'la foudre' : this.t < (this.surt || 0) ? 'un court-circuit' : b.type === 4 ? 'un atelier' : b.type === 0 || b.type === 2 || b.type === 3 ? 'une cuisine' : 'un court-circuit'; this.alerte({ k: 'feu', b: b.id, cause }); this.emit('news', { m: `Incendie, ${b.name} : ${cause}. Les pompiers sont appelés` });

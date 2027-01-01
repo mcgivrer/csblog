@@ -1,7 +1,7 @@
 Basse-Lumière — le jeu et la visite, versions installables
 ==========================================================
 
-Version du jeu : v0.41.0. Documents : 2.4.
+Version du jeu : v0.43.0. Documents : 2.4.
 
 Contenu
   jeu.html              le jeu            (jeu.webmanifest)

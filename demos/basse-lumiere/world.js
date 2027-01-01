@@ -13,6 +13,7 @@ import { VEND } from './objets.js';
 import { SERV, FILC, facades } from './services-rendu.js';
 import { SOL, SOL2, lieux } from './lieux.js';
 import { entrees, salle } from './entrees.js';
+import { tendeur, mat as mate, MAT } from './fils.js';
 import { E as COTE, VILLE, ROCADE, AXE, ZA, OX, OZ, STY } from './ville.js';
 import { REVERBERE, LISERE, ENSEIGNE, ECRAN, LAMPE, ampoule, NEONS, STYLE, FACADE, PAVES, BAS_COTE, toitures } from './style-ville.js';
 import { formes } from './formes.js';
@@ -24,7 +25,7 @@ import { makeCiel } from './ciel-rendu.js';
 import { TRACE_U, TRACE_GLSL } from './traces.js';
 import { toit, enPente } from './aeros.js';
 import { mur, forme, volumes, rabat } from './architecture.js';
-import { makeChamp, makeBosquet, makeLot, decoupe, regarde } from './champ.js';
+import { makeChamp, makeBosquet, makeLot, decoupe, regarde, miroir, carre } from './champ.js';
 import { NSEG, CASE0, PITCH, N, P, H, PLAZA, SHOPS, BARS, light, linePos, rng } from './sim.js';
 
 // Uniformes partagés par tous les matériaux
@@ -68,7 +69,7 @@ vec3 snowOn(vec3 b,vec3 p,float up){float k=smoothstep(.35,.75,up)*smoothstep(.0
 const lit = fs => { const h = fs.includes('hole(vW)'); fs = fs.replace(/amb\((\w+|vec3\(0,1,0\)|vec3\(0\.?,1\.?,0\.?\))\)\*(\(2\.-ins\)|[\d.]+)/g, '(amb($1)*$2*ao(vW)+sunl(vW,$1))'); return fs.includes('uShP>') ? fs : fs.replace('void main(){', `void main(){if(uShP>.5){${h ? 'if(hole(vW)>.5)discard;' : ''}gl_FragColor=vec4(0.);return;}`); };
 export const mat = (vs, fs, o = {}) => { const { uniforms, ...q } = o; return new THREE.ShaderMaterial({ uniforms: { ...U, ...uniforms }, vertexShader: COMMON + vs, fragmentShader: COMMON + FRAG + lit(fs), ...q }); };
 const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
-export const inst = (geo, attrs, count) => { const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); for (const k in attrs) { const [s, a, dyn] = attrs[k], b = new THREE.InstancedBufferAttribute(a, s); if (dyn) b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); } g.instanceCount = count; return g; };
+export const inst = (geo, attrs, count) => { const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, carre(geo.attributes[k])); for (const k in attrs) { const [s, a, dyn] = attrs[k], b = new THREE.InstancedBufferAttribute(a, s); if (dyn) b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); } g.instanceCount = count; return g; };
 export const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o; };
 export const ROT = 'vec3 ry(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(v.x*c+v.z*s,v.y,-v.x*s+v.z*c);}';
 
@@ -156,10 +157,11 @@ function buildings(city) {
 // --- Nuage de boîtes : mobilier urbain, rails, quais, portes
 // Ombrage commun aux boîtes et aux rubans : couleur vC.rgb, éclairement propre vC.a
 export const FS_BOITE = pierce => `varying vec3 vW,vN;varying vec4 vC;void main(){${pierce ? 'if(hole(vW)>.5)discard;' : ''}vec3 n=normalize(vN);float e=vC.a;vec3 B=snowOn(vC.rgb,vW,n.y*step(e,.4));if(e>8.5){/* 9 : une haie taillée, aux couleurs de la planète */e=0.;vec2 fq=vec2(vW.x+vW.z,vW.y+vW.x*.31-vW.z*.31);float fp=smoothstep(70.,12.,length(vW-cameraPosition)),fg=h21(floor(fq*15.)),fm=vn(fq*4.);B=snowOn(flore(vC.rgb)*(.62+.55*fm+.55*(fg-.5)*fp),vW,n.y+(fm-.5)*.5);n=normalize(n+(vec3(fg,h21(floor(fq*15.)+7.),fm)-.5)*.9*fp);}if(e>2.2&&e<2.5)e*=uLamp;vec3 rv=vec3(0.);if(e<-.1){float t=-e-1.;e=2.4*step(0.,t)*(1.-smoothstep(t-.04,t+.04,uJour));float o=1.-min(e,1.);B=mix(B,vec3(.012,.016,.020),o);vec3 vd=normalize(vW-cameraPosition);rv=min(ville(reflect(vd,n),vW),vec3(1.4))*(.26+.6*pow(1.-abs(dot(vd,n)),3.))*o;}vec3 c=rv+B*(amb(n)*1.6+lamps(vW+n*.3)*1.2)*(1.-min(e,1.))+vC.rgb*e*pw(vW.xz)*(e>2.5?.35+.65*step(.5,fract(uT*.6+h21(floor(vW.xz/9.)))):1.);gl_FragColor=vec4(fogged(c,vW),1.);}`;
+let dedans = null; // la matière des salles est gardée : jetée avec la dernière salle, son programme se refaisait à chaque restaurant approché, un quart de seconde d'arrêt
 export function boxes(list, geo, pierce = true) {
   const n = list.length, A = new Float32Array(n * 3), S = new Float32Array(n * 3), C = new Float32Array(n * 4); list.forEach((q, i) => { A.set(q.slice(0, 3), i * 3); S.set(q.slice(3, 6), i * 3); C.set(q.slice(6, 10), i * 4); });
-  const o = mesh(inst(geo || new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), { aP: [3, A], aS: [3, S], aC: [4, C] }, n), mat(`attribute vec3 aP,aS;attribute vec4 aC;varying vec3 vW,vN;varying vec4 vC;void main(){vW=position*aS+aP;vN=normal;vC=aC;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
-    FS_BOITE(pierce))); o.userData.fixe = !geo && pierce; return o;
+  const o = mesh(inst(geo || new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), { aP: [3, A], aS: [3, S], aC: [4, C] }, n), (pierce ? null : dedans) ?? mat(`attribute vec3 aP,aS;attribute vec4 aC;varying vec3 vW,vN;varying vec4 vC;void main(){vW=position*aS+aP;vN=normal;vC=aC;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
+    FS_BOITE(pierce))); if (!pierce) { dedans = o.material; o.userData.commun = true; } o.userData.fixe = !geo && pierce; return o;
 }
 // Toutes les boîtes fixes de la ville dans un seul appel : voir champ.js
 export function champDe(scene) {
@@ -273,10 +275,14 @@ const CAR_VS = `
  attribute vec4 aO;uniform vec3 uGp[4],uGt[4];uniform vec4 uGa[4];varying float vOu;vec3 autour(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}
  #endif
  uniform vec3 uTilt;uniform float uTur,uHl;attribute vec4 aP,aQ,aZ;attribute vec3 aK,aC;varying vec3 vW,vN,vC,vL,vM;flat varying vec4 vI,vZ;${ROT}
- void main(){vec3 p=position,n=normal;vZ=aZ;if(aK.y>.05){float a=aQ.w/aK.y,c=cos(a),s=sin(a);vec2 q=p.yz-aK.yz;p.yz=aK.yz+vec2(q.x*c-q.y*s,q.x*s+q.y*c);n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c);
-  if(aK.z>.5&&aQ.y>1.5){float sx=abs(p.x)<.35?0.:sign(p.x)*.88,t=1.-floor(aQ.y/2.)/100.,cc=cos(t),ss=sin(t);vec2 w=vec2(p.x-sx,p.z-aK.z);p.x=sx+w.x*cc+w.y*ss;p.z=aK.z-w.x*ss+w.y*cc;n.xz=vec2(n.x*cc+n.z*ss,-n.x*ss+n.z*cc);}}
+ // Outils agricoles (engins-agricoles.js). k : genre ; u : 0 et 1 en terre, .5 replié, entre les deux levé. Dessinés levés, dépliés. La charrue réversible s'aligne derrière sa tête, tourne d'un demi-tour autour de sa poutre, se rouvre et replonge
+ void OUTIL(float k,float u,inout vec3 p,inout vec3 n){float l=smoothstep(0.,.15,u)*smoothstep(1.,.85,u);if(k<1.5){p.y+=mix(-.09,.36,l);return;}
+  float A=k>3.3?0.:smoothstep(.13,.42,u)*smoothstep(.87,.58,u),r=3.14159265*smoothstep(.28,.72,u),c=cos(.769*A),s=sin(.769*A);vec2 b=k<2.5?vec2(-.9,3.44):vec2(-.3,-2.1),d=p.xz-b;p.xz=vec2(b.x*(1.-A),b.y)+vec2(d.x*c+d.y*s,d.y*c-d.x*s);n.xz=vec2(n.x*c+n.z*s,n.z*c-n.x*s);
+  c=cos(r);s=sin(r);d=vec2(p.x,p.y-1.70);p.xy=vec2(d.x*c-d.y*s,d.x*s+d.y*c+1.70);n.xy=vec2(n.x*c-n.y*s,n.x*s+n.y*c);p.y-=.75*(1.-l);}
+ void main(){vec3 p=position,n=normal;vZ=aZ;float ko=aK.y>9.5?floor(aK.y*.1):aK.y<-.5&&aK.y>-3.9?-aK.y:0.,cy=aK.y>.05?aK.y-10.*ko:0.;if(cy>.05){float a=aQ.w/cy,c=cos(a),s=sin(a);vec2 o=vec2(cy,aK.z),q=p.yz-o;p.yz=o+vec2(q.x*c-q.y*s,q.x*s+q.y*c);n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c);
+  if(ko<.5&&aK.z>.5&&aQ.y>1.5){float sx=abs(p.x)<.35?0.:sign(p.x)*.88,t=1.-floor(aQ.y/2.)/100.,cc=cos(t),ss=sin(t);vec2 w=vec2(p.x-sx,p.z-aK.z);p.x=sx+w.x*cc+w.y*ss;p.z=aK.z-w.x*ss+w.y*cc;n.xz=vec2(n.x*cc+n.z*ss,-n.x*ss+n.z*cc);}}
  bool mine=abs(aQ.z-2.)<.4||aQ.z>19.5;if(mine&&abs(aK.x-14.)<.4){float c=cos(uTur),s=sin(uTur);p.xz=vec2(p.x*c+p.z*s,-p.x*s+p.z*c);n.xz=vec2(n.x*c+n.z*s,-n.x*s+n.z*c);}if(abs(aQ.z-4.)<.4){p.y=p.y*.72+.05*sin(p.z*5.+p.x*3.);p.x+=.06*sin(p.z*7.+p.y*9.);}if(aK.y<-4.&&aZ.x<0.){p.z+=aZ.x*1.16;p.x-=.06*min(1.,-aZ.x*8.);}
- vec3 rp=p;if(aK.y<.05&&max(max(aZ.x,aZ.y),max(aZ.z,aZ.w))>.02){ // tôle froissée, zone par zone : avant, arrière, gauche (+x), droite
+ vec3 rp=p;if(ko>.5&&ko<3.9){float u=fract(aQ.y+.0005);if(u>.01)OUTIL(ko,clamp((u-.0205)/.96,0.,1.),rp,n);}if(aK.y<.05&&max(max(aZ.x,aZ.y),max(aZ.z,aZ.w))>.02){ // tôle froissée, zone par zone : avant, arrière, gauche (+x), droite
   float f=smoothstep(.15,1.,p.z/uHl)*aZ.x,r=smoothstep(.15,1.,-p.z/uHl)*aZ.y,g=smoothstep(.25,1.,p.x)*aZ.z,d=smoothstep(.25,1.,-p.x)*aZ.w,h=vn(vec2(p.x*2.3+aQ.x,p.y*3.1)),k=vn(vec2(p.z*1.9+aQ.x*1.7,p.y*2.7));
   rp.z+=(r-f)*(.18+.95*h)*min(uHl*.26,.95);rp.x+=(d-g)*(.05+.62*k);rp.y+=(f+r)*(vn(p.xz*2.9+aQ.x)-.38)*.42*step(.3,p.y);n=normalize(n+vec3(k-.5,h-.5,vn(p.xy*4.1)-.5)*(f+r+g+d)*1.1);}
  #ifdef PORTE
@@ -404,7 +410,7 @@ function ground(size) {
    if(uTrN>.5&&dist<30.)rip+=trOnde(p)*smoothstep(.35,.8,wet);
    vec2 di=(vec2(vn(p*2.3+uT*.25),vn(p*2.3+40.-uT*.2))-.5)*.035*(1.2-wet)*(1.-.95*gh)+rip;vec2 uv=vR.xy/vR.w+di*smoothstep(60.,4.,dist);vec3 rf=vec3(0.);float sp=(.012+.075*(1.-wet));if(uRf<.5){vec3 q=reflect(v,normalize(vec3(rip.x*3.,1.,rip.y*3.)));rf=sky(q)*mix(.45,.9,uDay)+lamps(vW+q*6.)*.5;}else for(int k=0;k<6;k++){float o=(float(k)/5.-.35+(h21(gl_FragCoord.xy+float(k)*7.)-.5)*.07)*sp;rf+=min(texture2D(tDiffuse,uv+vec2(0.,o)).rgb,vec3(3.));}if(uRf>.5)rf/=6.;if(any(isnan(rf))||any(isinf(rf)))rf=vec3(0.);
    vec3 L=lamps(vW);if(nt.y<.999){float k=rx||a.x<a.y?1.:0.;vec3 la=k>.5?vec3(sign(q.x)*7.7-q.x,6.4,16.-mod(p.y,32.)):vec3(16.-mod(p.x,32.),6.4,sign(q.y)*7.7-q.y);la=normalize(la);L*=clamp(dot(nt,la)/la.y,.45,1.7);} /* le relief de la neige prend la lumière du lampadaire voisin */ vec3 c=base*(amb(nt)*1.5+L*mix(2.4,.95,cv))*(1.-.45*wet)+rf*fr*wet*mix(1.7,1.0,uDay);gl_FragColor=vec4(fogged(c+uSunCol*pow(max(dot(reflect(v,vec3(0.,1.,0.)),uSunDir),0.),400.)*wet*2.*shad(vW,vec3(0.,1.,0.)),vW),1.);}`) };
-  const g = new Reflector(new THREE.PlaneGeometry(COTE + 1060, COTE + 1060, Math.round((COTE + 1060) / 25), Math.round((COTE + 1060) / 25)), { textureWidth: size, textureHeight: size / 2, shader: sh, clipBias: .001, multisample: 0 }); Object.assign(g.material.uniforms, U); g.rotation.x = -Math.PI / 2; g.position.set(N * P / 2, 0, N * P / 2); const ob = g.onBeforeRender; g.onBeforeRender = (...a) => { if (U.uRf.value > .5) ob.apply(g, a); }; return g;
+  const g = miroir(new Reflector(new THREE.PlaneGeometry(COTE + 1060, COTE + 1060, Math.round((COTE + 1060) / 25), Math.round((COTE + 1060) / 25)), { textureWidth: size, textureHeight: size / 2, shader: sh, clipBias: .001, multisample: 0 })); Object.assign(g.material.uniforms, U); g.rotation.x = -Math.PI / 2; g.position.set(N * P / 2, 0, N * P / 2); const ob = g.onBeforeRender; g.onBeforeRender = (...a) => { if (U.uRf.value > .5) ob.apply(g, a); }; return g;
 }
 
 function rainMesh() {
@@ -489,8 +495,9 @@ function dressing(city) {
       else if (q < .72) { const ok = pose(1.15); for (let k = 0; k < 3; k++) { const w = .5 + R() * .3; put(o + (k - 1) * .72, 0, w, .35 + R() * .5, .55, [[.16, .11, .06, 0], [.08, .13, .12, 0], [.14, .14, .14, 0]][k]); } if (ok) solids.push([...pt(), hz ? 2.2 : .8, hz ? .8 : 2.2, 1]); }
       else if (q < .86) { const ok = pose(.7); put(o, 0, .06, 1.05, .06, D, .3); put(o, 0, 1.3, .9, .7, [.07, .17, .12, 0]); put(o, .9, 1.34, .08, .74, D); if (ok) solids.push([...pt(), hz ? 1.4 : .8, hz ? .8 : 1.4, 1]); } muet = false; }
   }
-  // câbles et lanternes au-dessus des rues animées
-  for (let i = 1; i < N; i++) for (let j = 0; j < N; j++) for (const ax of [0, 1]) for (let k = 0; k < 3; k++) { const z = [i * P, (j + (k + .7) / 3.7) * P], bx = ax ? j : i, bz = ax ? i : j, zn = city.zone[Math.min(N - 1, bz) * N + Math.min(N - 1, bx)]; if (!(STYLE.cables ? STYLE.cables(zn, k) : zn === 1 || zn === 4 || (zn === 2 && k === 1))) continue; if (R() < .3) continue; if (dansParc(ax ? z[1] : z[0], ax ? z[0] : z[1], 14)) continue; const y = 8.2 + R() * 4 + (R() < .5 ? 3 : 0), sag = .7 + R(), lan = R() < .5, c = NEON[[0, 2, 5][R() * 3 | 0]]; let pr = null; for (let q = 0; q <= 12; q++) { const f = q / 12, o = -11.2 + 22.4 * f, Y = y - sag * (1 - (2 * f - 1) ** 2), p = ax ? [z[1], Y, z[0] + o] : [z[0] + o, Y, z[1]]; if (pr) wires.push(...pr, ...p); pr = p; if (lan && q > 0 && q < 12 && q % 2) L.push([p[0], Y - .5, p[2], .30, .42, .30, ...c, .95], [p[0], Y - .08, p[2], .16, .08, .16, ...D]); } }
+  // câbles et lanternes au-dessus des rues animées : d'un mur à l'autre, ou jusqu'à un mât (fils.js)
+  const tend = tendeur(city, EN, solids);
+  for (let i = 1; i < N; i++) for (let j = 0; j < N; j++) for (const ax of [0, 1]) for (let k = 0; k < 3; k++) { const z = [i * P, (j + (k + .7) / 3.7) * P], bx = ax ? j : i, bz = ax ? i : j, zn = city.zone[Math.min(N - 1, bz) * N + Math.min(N - 1, bx)]; if (!(STYLE.cables ? STYLE.cables(zn, k) : zn === 1 || zn === 4 || (zn === 2 && k === 1))) continue; if (R() < .3) continue; if (dansParc(ax ? z[1] : z[0], ax ? z[0] : z[1], 14)) continue; const y = 8.2 + R() * 4 + (R() < .5 ? 3 : 0), sag = .7 + R(), lan = R() < .5, c = NEON[[0, 2, 5][R() * 3 | 0]], F = tend(ax, i, z[1], y, sag, lan); if (!F) continue; /* tirages faits, fil posé ou non : ceux qui suivent ne changent pas */ F.pts.forEach((p, q) => { if (q) wires.push(...F.pts[q - 1], ...p); if (lan && q > 0 && q < 12 && q % 2) L.push([p[0], p[1] - .5, p[2], .30, .42, .30, ...c, .95], [p[0], p[1] - .08, p[2], .16, .08, .16, ...D]); }); for (const [e, p] of [[F.bouts[0], F.pts[0]], [F.bouts[1], F.pts[12]]]) if (e.mat) { L.push(...mate(e, ax, lan && c)); solids.push([e.x, e.z, .46, .46, MAT.h]); } else L.push([p[0], p[1] - .14, p[2], .20, .28, .20, ...D]); }
   for (let i = 0; i <= N; i++) for (let k = 0; k < 9; k++) { const o = (k + .15 + R() * .7) / 9 * N * P, s = R() < .5 ? -2.2 : 2.2, v = R() < .5 ? [i * P + s, 0, o, 1] : [o, 0, i * P + s, 1]; if (!dansParc(v[0], v[2], 1)) vents.push(v); }
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); const wire = new THREE.LineSegments(wg, mat('varying vec3 vW;void main(){vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', 'varying vec3 vW;void main(){gl_FragColor=vec4(fogged(vec3(.012),vW),1.);}')); wire.frustumCulled = false;
   // vapeur : volutes orientées vers la caméra

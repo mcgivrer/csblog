@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mat, mesh, U } from './world.js';
+import { miroir } from './champ.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), V4 = (x, y, z, w) => new THREE.Vector4(x, y, z, w);
 // Le fond, vu dans la direction d : nuit bleue, une lueur ambre d'un côté, cyan de l'autre, et des nervures de lumière au loin. fin : 0 dans les reflets et l'ambiance, 1 à l'œil
@@ -22,7 +23,7 @@ export function studio(ren, scene) {
     float f=smoothstep(.34,.30,abs(y-.36))*smoothstep(.36,.30,abs(mod(a-.95+3.1416,6.2832)-3.1416));c+=vec3(.62,.58,.52)*f;gl_FragColor=vec4(c,1.);}` })); /* une grande boîte à lumière devant, à gauche */ q.frustumCulled = false;
   { const s = new THREE.Scene(); s.add(q); const p = ren.getRenderTarget(); ren.setRenderTarget(rt); ren.render(s, new THREE.Camera()); ren.setRenderTarget(p); q.geometry.dispose(); q.material.dispose(); } U.uSky.value = rt.texture;
   // --- le sol : béton poli, plateau cerclé de lumière, reflet du véhicule
-  const uPl = { value: 3 }, sol = new Reflector(new THREE.CircleGeometry(26, 96), { textureWidth: 1024, textureHeight: 1024, clipBias: .001, multisample: 0, shader: { uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: 'uniform mat4 textureMatrix;varying vec4 vR;varying vec3 vW;void main(){vR=textureMatrix*vec4(position,1.);vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}', fragmentShader: '' } });
+  const uPl = { value: 3 }, sol = miroir(new Reflector(new THREE.CircleGeometry(26, 96), { textureWidth: 1024, textureHeight: 1024, clipBias: .001, multisample: 0, shader: { uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: 'uniform mat4 textureMatrix;varying vec4 vR;varying vec3 vW;void main(){vR=textureMatrix*vec4(position,1.);vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}', fragmentShader: '' } }));
   { const vs = sol.material.vertexShader, m = mat('', `uniform sampler2D tDiffuse;uniform float uPl;varying vec4 vR;varying vec3 vW;${FOND}
    void main(){vec2 p=vW.xz;float r=length(p),ds=length(vW-cameraPosition),w=fwidth(r)*.8+.002;vec3 v=normalize(vW-cameraPosition),up=vec3(0.,1.,0.);float n1=vn(p*1.3),n2=vn(p*7.),n3=vn(p*vec2(31.,29.));vec3 b=vec3(.040,.045,.054)*(.72+.34*n1+.16*n2+.08*n3);float ro=.35+.4*n1;
     vec2 j=abs(fract(p/2.4)-.5)*2.4;float jo=smoothstep(.010+w,.004,1.2-max(j.x,j.y))*step(uPl+.12,r);b*=1.-.55*jo;ro=mix(ro,1.,jo);

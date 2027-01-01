@@ -19,7 +19,7 @@ export const deCampagne = (k, s) => s >= VILLAGE ? k.fo : null;
 export const CAMPAGNE = {
   // --- Ce que la page a trouvé dans le pays. Même campagne : chacun garde sa maison ; sinon tout le monde rentre en ville et l'on recommence
   campagne(C) {
-    if (!C?.routes?.length || !C.maisons?.length) return this.cp && this.finCampagne(); if (this.cp?.sig === C.sig) return; if (this.cp) this.finCampagne();
+    if (!C?.routes?.length || !C.maisons?.length) return this.cp && this.finCampagne(); if (this.cp?.sig === C.sig) return this.cpAdopte(C); if (this.cp) this.finCampagne();
     const n = C.maisons.length, X = this.cp = { sig: C.sig, C, G: new Map(), W: [], M: C.maisons.map(h => ({ h: h.id, L: [], v: null })), V: [], N: [], K: [], id: 1, j: this.cpJour(), hier: null, dit: {}, par: C.routes.map(() => []), gare: [] };
     X.gare = C.routes.map(T => this.cpGare(T)); this.cpPeuple(); this.cpEngins(); this.cpMetiers();
     for (const T of C.routes) if (T.arret && T.fin && X.M.some(m => m.L.length && C.maisons[m.h].r === T.id)) { const gens = X.M.reduce((a, m) => a + (C.maisons[m.h].r === T.id ? m.L.length : 0), 0); for (let q = 0; q < cl(round(gens / 18), 1, 3); q++) { const n = { i: X.N.length, id: NAV0 + T.id + q * 100, T: T.id, k: {}, ou: 'ville', pax: [], t: this.t - 99 }; X.N.push(n); if (q) continue; n.k = this.cpNeuf({ id: n.id, c: -1, kind: 2, T: T.id, dir: -1, s: T.arret.va, lat: -4.6, ph: 'halte', nav: n.i }); n.ou = 'dehors'; n.t = this.t; n.k.fin = 1e12; } }
@@ -89,11 +89,12 @@ export const CAMPAGNE = {
     min(24);
   },
   cpIci(p) { return { r: this.cp.C.maisons[p.m].r, x: this.x[p.c], z: this.z[p.c] }; },
-  cpDehors(p) { if (p.j === 3) { const L = this.cpLieu('serre', p.d, p); L.a[L.a.length - 1] = [this.x[p.c], this.z[p.c]]; return L; } const L = this.cpLieu('domaine', p.d, p); L.a = [L.a[0], [this.x[p.c], this.z[p.c]]]; return L; }, // du poste de travail à la route
+  cpDehors(p) { const E = p.la !== undefined && this.cp.C.domaines[p.d].etabli; if (E) { const l = E[p.la]; this.cpRessort(p); return { ...this.cpLieu('domaine', p.d, p), a: [this.cp.C.domaines[p.d].cour[4], l[0], l[1], [this.x[p.c], this.z[p.c]]] }; } if (p.j === 3) { const L = this.cpLieu('serre', p.d, p); L.a[L.a.length - 1] = [this.x[p.c], this.z[p.c]]; return L; } const L = this.cpLieu('domaine', p.d, p); L.a = [L.a[0], [this.x[p.c], this.z[p.c]]]; return L; }, // du poste de travail à la route
   cpTache(p) { // au travail : d'un poste à l'autre, à pied, dans la cour ou le long des rangs
-    const C = this.cp.C, c = p.c, R = this.R; let o; if (p.j === 3) { const s = C.serres[p.d], q = s.portes[c % s.portes.length], u = R(), a = [q.dedans[0] + (q.fond[0] - q.dedans[0]) * u, q.dedans[1] + (q.fond[1] - q.dedans[1]) * u]; o = a; this.cp.serre = (this.cp.serre || 0) + 1; this.cpLegumes(s); } else { const D = C.domaines[p.d], n = R() * 4 | 0; o = [D.cour[n][0] + (R() - .5) * 1.6, D.cour[n][1] + (R() - .5) * 1.6]; }
-    p.w = [[this.x[c], this.z[c]], o]; p.tr = 1e9; p.i = 0; p.fin = 'travail'; p.q = 'travail'; p.s = 'marche'; p.r = C.maisons[p.m].r; if (!this.cp.W.includes(p)) this.cp.W.push(p);
+    const C = this.cp.C, c = p.c, R = this.R; let o, w; if (p.j === 3) { const s = C.serres[p.d], q = s.portes[c % s.portes.length], u = R(), a = [q.dedans[0] + (q.fond[0] - q.dedans[0]) * u, q.dedans[1] + (q.fond[1] - q.dedans[1]) * u]; o = a; this.cp.serre = (this.cp.serre || 0) + 1; this.cpLegumes(s); } else { const D = C.domaines[p.d], K = this.cp.D[p.d], n = R() * 4 | 0, ici = [this.x[c], this.z[c]], q = p.la; o = [D.cour[n][0] + (R() - .5) * 1.6, D.cour[n][1] + (R() - .5) * 1.6]; if (q !== undefined) { const l = D.etabli[q]; if (K.at === q && R() < .7) w = [ici, [l[2][0] + (R() - .5) * .7, l[2][1] + (R() - .5) * .7]]; else { this.cpRessort(p); w = [ici, l[1], l[0], o]; } } else if (p.j === 2 && K.at >= 0 && D.etabli && K.po[K.at] > .95 && R() < .8) { const l = D.etabli[K.at]; p.la = K.at; K.dd = (K.dd || 0) + 1; w = [ici, l[0], l[1], l[2]]; } }
+    p.w = w || [[this.x[c], this.z[c]], o]; p.tr = 1e9; p.i = 0; p.fin = 'travail'; p.q = 'travail'; p.s = 'marche'; p.r = C.maisons[p.m].r; if (!this.cp.W.includes(p)) this.cp.W.push(p);
   },
+  cpRessort(p) { const K = this.cp.D[p.d]; if (p.la !== undefined && K) { K.dd = ma(0, (K.dd || 0) - 1); K.df = this.t + 30; } p.la = undefined; }, // il ressort du hangar : la porte pourra se refermer derrière lui
   cpBoutique(r, ok) { const g = this.city.B[this.cp.gare[r]]; let b = null, m = 1e9; for (const q of this.city.B) { if (!ok(q) || !this.ouvert(q) || q.type !== PARC && !this.pow[q.block]) continue; const d = (abs(q.door.x - g.door.x) + abs(q.door.z - g.door.z)) * (.7 + this.R() * .8); if (d < m) { m = d; b = q; } } return b; },
   // --- Partir en ville : sa voiture si elle est là, sinon la navette
   cpPart(p, to, act, but) {

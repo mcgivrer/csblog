@@ -1,7 +1,7 @@
 // Basse-Lumière — chemins de campagne : se repérer le long d'une route, arrondir une ligne brisée, faire demi-tour. Aucune dépendance : lu par le terrain (campagne.js), par la simulation (campagne-sim.js) et par le dessin.
 const { floor, ceil, hypot: hyp, PI, cos, sin, atan2 } = Math, mi = Math.min, ma = Math.max, cl = (v, a, b) => v < a ? a : v > b ? b : v, mel = (a, b, t) => a + (b - a) * t;
 export const VOIE = 1.6, PR = 6, Q0 = 8, BAS = 5.0; // écart d'une voie à l'axe ; pas du tracé ; où il commence (mètres depuis le milieu du carrefour) ; où marchent les gens, sur le bas-côté
-export const HANGAR = { l: 12.9, p: 7.5, e: 5.6, baies: [-8.4, 0, 8.4], porte: 3.7, haut: 4.5 }; // trois travées : demi-largeur, demi-profondeur, hauteur ; milieu, demi-largeur et hauteur d'une porte
+export const HANGAR = { l: 12.9, p: 7.5, e: 5.6, baies: [-8.4, 0, 8.4], porte: 3.7, haut: 4.5, places: [[-8.4, -.6], [0, -.6], [6.55, -.6], [10.25, -.25]], etabli: [[-5.1, -5.5, -1.2], [3.3, 3.45, -1.6], [8.4, 8.4, 2.2]] }; // trois travées : demi-largeur, demi-profondeur, hauteur ; milieu, demi-largeur et hauteur d'une porte ; places des machines [écart, fond] : tracteur, moissonneuse, porteur, charrue ; où se tient le mécanicien, par travée : [passage, poste, fond]
 
 // --- Le tracé d'une route : un point tous les PR mètres depuis le carrefour. Position et cap lissés entre deux points
 export function surRoute(R, s, lat = 0) { // [x, z, cap vers la campagne] ; lat : écart à droite quand on sort de la ville

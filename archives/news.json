@@ -24,6 +24,65 @@
  },
  "news": [
   {
+    "id": "2027-01-01-restaurants",
+    "date": "2027-01-01",
+    "title": "Basse-Lumière: a table for everyone",
+    "url": "demos/basse-lumiere/jeu.html",
+    "text": "all sixteen restaurant chains now have their own look, and between nine and sixteen tables each. The upscale ones have a reception desk, white tablecloths and staff in bow ties. In others, you can watch the cooks work behind the counter. People also hold their phones properly at last. In English, French, German or Spanish.",
+    "thumb": {
+      "img": "demos/basse-lumiere/icones/jeu-192.png"
+    },
+    "themes": [
+      "game",
+      "city",
+      "simulation",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "articles/basse-lumiere/img/restaurants-chic.webp"
+  },
+  {
+    "id": "2027-01-01-saisons",
+    "date": "2027-01-01",
+    "title": "Basse-Lumière: the fields follow the seasons",
+    "url": "demos/basse-lumiere/jeu.html",
+    "text": "nobody harvests in the snow any more. In winter the machines stay in the barn, where a mechanic works on them, and two new ones come out in the fall to plough and to lift root crops. You now arrive in the city through the clouds, and fire crews reach every burning car.",
+    "thumb": {
+      "img": "demos/basse-lumiere/icones/jeu-192.png"
+    },
+    "themes": [
+      "game",
+      "city",
+      "simulation",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "articles/basse-lumiere/img/saisons.webp"
+  },
+  {
+    "id": "2027-01-01-trois-vaisseaux",
+    "date": "2027-01-01",
+    "title": "Space Travel & Transport: three ships redrawn",
+    "url": "stt/",
+    "text": "the Belle-Étoile, the Longue-Échine and the Banquise now share the style of Basse-Lumière's shuttles, with their own paint, cabins and wear. Their cargo, price and speed haven't changed. You'll also see them in the star-gazing demo and in the presentation. The game is still an alpha version.",
+    "thumb": {
+      "img": "stt/img/icones/stt-icon-192.png"
+    },
+    "themes": [
+      "space",
+      "game",
+      "3d"
+    ],
+    "langages": [
+      "javascript"
+    ],
+    "image": "stt/img/trois-vaisseaux.webp"
+  },
+  {
     "id": "2026-12-31-garage-et-equipage",
     "date": "2026-12-31",
     "title": "Cyber vehicles: pick a ride, pick a crew",

@@ -100,7 +100,8 @@ const voulu = demande(); export const CHOIX = Object.freeze(lireChoix(voulu));
 const ecris = (c, u) => { const q = lireChoix(c), s = adresse(q) + (c.habitants && c.habitants !== TAILLES[q.taille].pop ? `&habitants=${c.habitants}` : ''); try { if (!u.searchParams.has('escale')) sessionStorage.setItem(CLE, s); /* une ville visitée depuis STT ne remplace jamais celle du joueur */ } catch { } for (const k of [...CHAMPS, 'habitants']) u.searchParams.delete(k); for (const [k, v] of new URLSearchParams(s)) u.searchParams.set(k, v); return u; };
 let ici = CHOIX; export const enCours = () => ici; // le choix du moment : la planète peut changer sans recharger
 export const noter = c => { ici = Object.freeze(lireChoix(c)); if (!self.DECOR) try { history.replaceState(history.state, '', ecris(c, new URL(location.href))); } catch { } };
-export function changerVille(c, suite) { const u = ecris(c, new URL(location.href)); try { suite ? sessionStorage.setItem(CLE + '.suite', suite) : sessionStorage.removeItem(CLE + '.suite'); } catch { } try { history.replaceState(history.state, '', u); location.reload(); } catch { location.search = u.search; } }
+export const avant = { partir: f => f() }; // la page y met ce qu'elle joue avant de se recharger (transitions.js)
+export function changerVille(c, suite) { const u = ecris(c, new URL(location.href)); try { suite ? sessionStorage.setItem(CLE + '.suite', suite) : sessionStorage.removeItem(CLE + '.suite'); } catch { } avant.partir(() => { try { history.replaceState(history.state, '', u); location.reload(); } catch { location.search = u.search; } }); }
 export const suite = () => { const k = range('sessionStorage', CLE + '.suite'); try { sessionStorage.removeItem(CLE + '.suite'); } catch { } return k; }; // lue une seule fois
 export const retenir = c => { try { localStorage.setItem(CLE, adresse(lireChoix(c))); } catch { } }; // la ville de la dernière partie : au prochain passage, « Reprendre » n'attend pas
 
