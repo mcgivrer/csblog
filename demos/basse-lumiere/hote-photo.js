@@ -1,8 +1,6 @@
-// Basse-Lumière — cyber/photo.js est celui du dépôt STT, à une ligne près : le tirage des poussières (sépia, Super 8), qui se figeait en grille.
-// Ce que la direction photo de STT (cyber/photo.js, script classique) attend de sa page : THREE global,
-// une fabrique de cibles HDR et la fonction « radiance de scène → couleur d'affichage ». À importer avant elle.
+// Basse-Lumière — ce que la direction photo du moteur commun (moteur/photo/photo.js) attend de sa page : une fabrique de cibles HDR et la fonction
+// « radiance de scène → couleur d'affichage ». À importer avant elle. cine.js lui demande des poussières tirées une à une (sépia, Super 8) : le tirage d'origine se figeait en grille.
 import * as THREE from 'three';
-self.THREE = THREE;
 export const PHOTO_HOTE = { msaa: 4 };
 self.__RENDER_OUT = { target: (ren, w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, ...o, ...(o.samples ? { samples: PHOTO_HOTE.msaa } : {}) }) };
 // ACES et sRGB de three.js, écrits pour une passe qui rend dans une cible ; l'exposition est déjà appliquée (cine.js)

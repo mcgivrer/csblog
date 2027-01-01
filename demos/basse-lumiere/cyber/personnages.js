@@ -2,23 +2,13 @@
 // Même génome que les portraits du jeu : visages-core.js (window.__VISAGES) tire les paramètres et les couleurs,
 // ce module ne fait que les traduire en volumes. Mètres, y vers le haut, avant vers −x, hanches à l'origine.
 import * as THREE from 'three';
+import { xmur3, rngFor } from '../moteur/noyau/hasard.js';
 
 const VIS = () => globalThis.__VISAGES;
 
 /* ───────── les membres, tirés comme au bureau d'embauche (tools/visages/3d/planches.js) ───────── */
 
-function xmur3(s) {
-  let h = 1779033703 ^ s.length;
-  for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
-  return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^= h >>> 16) >>> 0; };
-}
-function mb32(a) {
-  return () => {
-    a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const RNG = { of: (seed, tag) => mb32(xmur3(seed + ':game:' + tag)()) };
+const RNG = { of: (seed, tag) => rngFor(seed + ':game:' + tag) };
 const faceKey = m => (m.origin || '-') + ':' + m.avatar + ':' + m.name;
 const regionOf = o => (!o || o === 'depart') ? 0 : 1 + xmur3('region:' + String(o).split('/')[0])() % 3;
 const factionOf = m => m.vet ? 'smp' : m.repenti ? 'pirates' : m.job === 'securite' ? 'patrols' : 'ports';

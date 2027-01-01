@@ -8,6 +8,7 @@ export function makeCadence({ crans = 4, cran = 0, mieux = 0 } = {}) { // mieux 
   let n = 0, somme = 0, retards = 0, bon = 0, depuis = 0, essai = null, t = 0;
   const vide = () => { n = somme = retards = 0; }, passe = c => { cran = c; depuis = t; bon = 0; vide(); return c; };
   return {
+    set mieux(c) { mieux = c; }, // l'appareil a perdu sa carte graphique : on ne remonte plus aussi haut
     get cran() { return cran; }, set cran(c) { cran = Math.max(0, Math.min(crans - 1, c)); bon = 0; essai = null; vide(); }, get essai() { return !!essai; },
     // une image de « ms » millisecondes ; ips : cadence limitée par le joueur (0 : sans limite). Renvoie le nouveau cran, ou null
     image(ms, ips = 0) {

@@ -1,0 +1,11 @@
+// Basse-Lumière — les images des écrans : vues et plans tournés dans nos deux jeux (films/regie.webp), personnages du jeu détourés (films/gens.webp). Chargées après le démarrage ; en attendant, la régie dessine des fonds unis.
+import { VUES, VUE, TETES, TETE, VISAGE } from './films/table.js';
+export const adresseFilm = async id => { const r = await fetch(new URL('./films/' + id + '.mp4', import.meta.url)); if (!r.ok) throw new Error(String(r.status)); return URL.createObjectURL(await r.blob()); }; // un film entier en mémoire : il démarre tout de suite, et se cale à la seconde
+const TACTILE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches, REGIE = TACTILE ? 'regie-petit.webp' : 'regie.webp'; // sur un téléphone, et dans les pages autonomes, la planche réduite
+export function makeImages(base = new URL('./films/', import.meta.url).href) {
+  const [L, H, C] = VUE, rang = new Map(VUES.map((n, i) => [n, i])); let vues = null, gens = null, promesse = null; const lis = async f => { const r = await fetch(base + f); if (!r.ok) throw new Error(f + ' ' + r.status); return createImageBitmap(await r.blob()); };
+  return { charge: () => promesse ??= Promise.all([lis(REGIE).then(i => { vues = i; }), lis('gens.webp').then(i => { gens = i; })]).catch(e => { console.warn('films/', e.message); promesse = null; }), get pret() { return !!vues && !!gens; },
+    image(n) { const i = rang.get(n); if (!vues || i === undefined) return null; const k = vues.width / (C * L); return [vues, (i % C * L + .5) * k, (Math.floor(i / C) * H + .5) * k, (L - 1) * k, (H - 1) * k]; }, // un demi-pixel de retrait : pas de filet de l'image voisine
+    // le buste, puis le visage de la forme voulue posé au même endroit ; forme 0 : au repos
+    tete(g, nom, forme, x, y, c) { const q = TETES[nom]; if (!gens || !q) return; const [X, Y, n] = q, k = c / TETE, f = n === 4 ? [0, 1, 1, 2, 2, 0, 1, 3][forme] : forme, [vx, vy, vw, vh] = VISAGE; g.drawImage(gens, X, Y, TETE, TETE, x, y, c, c); if (f) g.drawImage(gens, TETE + (f - 1) * vw + 2, Y + 2, vw - 4, vh - 4, x + (vx + 2) * k, y + (vy + 2) * k, (vw - 4) * k, (vh - 4) * k); /* deux pixels de retrait : aucun trait au bord du visage */ } };
+}

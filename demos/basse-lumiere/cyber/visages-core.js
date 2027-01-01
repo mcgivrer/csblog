@@ -1,19 +1,16 @@
 /* SPEC-025 — générateur de visages d'équipage (prototype du futur shared/visages.js).
-   Script classique pur : ni THREE ni DOM ni Math.random ; rend une chaîne SVG (buste 120 × 140).
+   Module pur : ni THREE ni DOM ni Math.random ; rend une chaîne SVG (buste 120 × 140).
    V2.1 : params() rend le GÉNOME complet (couches 1–7, dont « morpho ») ; look() ses couleurs communes ;
    le SVG est l'avatar du rendu 3D (même génome, mêmes couleurs, même cadrage FRAME), voir SPEC-025 V2.1 § 2.6 et § 2.7.
    Entrée : { rngOf(couche) | seed, job, lvl, age?, mood (trait VISIBLE ou null), faction, livery, region? }.
    Déterminisme : sous-flux par couche, nombre de tirages fixe par couche, aucune trigonométrie
    (seulement + − × ÷ et arrondi au dixième : chaîne identique sur toutes les machines). */
+import { rngFor } from '../moteur/noyau/hasard.js';
+
 (function(G){
   'use strict';
-  /* ---- aléa : mêmes fonctions que le jeu (02-prng) ; utilisées seulement en repli (seed) ---- */
-  function xmur3(s){ let h = 1779033703 ^ s.length;
-    for(let i = 0; i < s.length; i++){ h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
-    return function(){ h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^= h >>> 16) >>> 0; }; }
-  function mb32(a){ return function(){ a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  const rngOfSeed = seed => layer => mb32(xmur3(String(seed) + ':' + layer)());
+  /* ---- aléa : celui du moteur commun ; utilisé seulement en repli (seed) ---- */
+  const rngOfSeed = seed => layer => rngFor(String(seed) + ':' + layer);
   /* COUCHES dans l'ordre fixé, et nombre de tirages de chacune (jamais conditionnel) */
   const LAYERS = [['profil', 6], ['tete', 6], ['visage', 14], ['coiffure', 8], ['uniforme', 4], ['expression', 3], ['morpho', 16]];
   const draws = (rngOf, l, n) => { const r = rngOf(l), u = []; for(let i = 0; i < n; i++) u.push(r()); return u; };

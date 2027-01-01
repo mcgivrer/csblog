@@ -14,7 +14,7 @@ const ROT = 'vec3 ry(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(v.x*c+v
 const HAUT = Math.max(.14, Math.min(1.4, VILLE.H[0][1] / 185)), LUEUR = { village: .4, bourg: .65, megapole: 1.1 }[VILLE.taille] || 1; // une petite ville se reflète moins haut dans l'eau et éclaire moins le ciel
 // --- Pour tous les matériaux de la ville : les rectangles de son emprise (le sol de la ville s'arrête où le pays commence) et la brume, qui s'étire au loin pour laisser voir l'horizon
 export const PAYS_U = { uFlore: { value: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, uClair: { value: 1 }, uPorte: { value: Array.from({ length: 4 }, () => V4(1e7, 1e7, -9, -9)) }, uEmp: { value: [V4(0, 0, 1e6, 1e6), ...Array.from({ length: 5 }, () => V4(1e7, 1e7, 1, 1))] } };
-export const PAYS_GLSL = /* glsl */`uniform mat3 uFlore;vec3 flore(vec3 c){return uFlore*c;}vec3 seche(vec3 c){return mix(c,uFlore*c,.45);} // la teinte des plantes de cette planète, d'après son étoile (cyber/univers.js, FLORE) : le vert d'une plante, tel qu'il serait sous le Soleil, y passe avant d'être dessiné
+export const PAYS_GLSL = /* glsl */`uniform mat3 uFlore;vec3 flore(vec3 c){return uFlore*c;}vec3 seche(vec3 c){return mix(c,uFlore*c,.45);} // la teinte des plantes de cette planète, d'après son étoile (moteur/noyau/climat.js, FLORE) : le vert d'une plante, tel qu'il serait sous le Soleil, y passe avant d'être dessiné
 uniform vec4 uEmp[6],uPorte[4];uniform float uClair; // uClair : 1 quand ni pluie, ni neige, ni brouillard ne trouble l'air
 float bord(vec2 p){float m=1e9;for(int i=0;i<6;i++){vec2 q=abs(p-uEmp[i].xy)-uEmp[i].zw;m=min(m,q.x>0.&&q.y>0.?length(q):max(q.x,q.y));}for(int i=0;i<4;i++){vec2 q=abs(p-uPorte[i].xy)-uPorte[i].zw;m=max(m,-max(q.x,q.y));}return m;} // uPorte : là où une route de campagne entre dans la rue
 float portee(float d){return d<440.?d:d<2500.?440.+(d-440.)*.25:955.+800.*(1.-exp((2500.-d)*3.125e-4));}
@@ -218,7 +218,7 @@ export function makePays(city, W_, planete) {
   const api = {
     o: [groupe], get P() { return P; }, get planete() { return P.planete; }, camp, get sorte() { return P.sorte; }, get pret() { return posee > 0; }, U, choisir, pousse,
     qualite(q) { Q = QUAL[q] || QUAL.haute; U.uQ.value = Q.q; if (Q.herbe) { U.uHe.value.set(...Q.herbe, 0); gh.instanceCount = Q.herbe[0] ** 2; } px = 1e9; }, get qualites() { return Q; },
-    presse() { while (it || pose_) pousse(1e9); return P; }, // il sort de la ville avant la fin du calcul : on finit tout de suite
+    presse() { while (it || pose_) pousse(1e9); return P; }, perdu() { saison = null; }, /* la carte graphique a tout oublié : les vignettes des arbres sont à refaire */ // il sort de la ville avant la fin du calcul : on finit tout de suite
     // hors de la ville, l'air est plus clair : la brume est d'abord celle de la ville
     clarte(cam, clim) { PAYS_U.uClair.value = 1 - ss(.05, .5, clim.fog + clim.rain * .4 + clim.snow * .7); if (!P) return 1; const d = P.dist(cam.position.x, cam.position.z), k = ma(ss(-40, 420, d) * .64, ss(24, 130, cam.position.y) * (.70 - .08 * PAYS_S.uDay.value)); return 1 - k * PAYS_U.uClair.value; },
     // loin des rues, la lueur de la ville baisse, les étoiles reviennent, et ce qui reste vient du côté de la ville

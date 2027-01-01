@@ -1,7 +1,10 @@
 // Basse-Lumière — la planète où se trouve la ville : une vraie planète de l'univers de STT (Space Travel & Transport), retrouvée par sa graine.
-// L'étoile, la planète, la place de la ville et le relief viennent de cyber/univers.js, extrait de STT sans rien y changer. Ici : choisir le système, lire le site, en déduire le pays et le climat.
+// L'étoile, la planète, la place de la ville et le relief viennent du moteur commun avec STT (moteur/noyau/). Ici : choisir le système, lire le site, en déduire le pays et le climat.
 // Calcul pur, sans rendu ni DOM. La page lit ?seed= (l'univers, comme dans STT), ?systeme=x,y,z (la cellule de l'étoile) et ?cote=1 (la ville au bord de la mer la plus proche).
-import { univers, RELIEF, ATMO, ASTRO, FLORE, hashStr } from './cyber/univers.js';
+import { hashStr } from './moteur/noyau/hasard.js';
+import { univers } from './moteur/noyau/univers.js';
+import * as RELIEF from './moteur/noyau/relief.js';
+import { ATMO, FLORE, astro } from './moteur/noyau/climat.js';
 
 const { abs, hypot: hyp, PI, sqrt, cos, sin, round, min: mi, max: ma } = Math, cl = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mel = (a, b, t) => a + (b - a) * t;
 export const UNIVERS = 'BASSE-LUMIERE-5629', VILLE = 2077, KM = 1000, reglage = { rive: 760 }; // reglage.rive : du centre de la ville au rivage, en bord de mer ; ville.js le règle d'après la taille choisie
@@ -32,7 +35,7 @@ export function fiche(seed = UNIVERS, cell, cote = false) {
   let a8 = 1e9, b8 = -1e9, a60 = 1e9, b60 = -1e9, sec8 = 0; for (let i = 0; i < 40; i++) { const a = i * 2.39996, d = 8 * KM * sqrt((i + .5) / 40), h = haut(ox + cos(a) * d, oz + sin(a) * d); a8 = mi(a8, h); b8 = ma(b8, h); if (h > 0) sec8++; const d2 = 60 * KM * sqrt((i + .5) / 40), k = haut(ox + cos(a) * d2, oz + sin(a) * d2); a60 = mi(a60, k); b60 = ma(b60, k); }
   const enMer = h0 <= 0 && !(bord && bord.d < 1500), alt = ma(h0, 4), mer = enMer || cote && !!bord ? -4 : -alt; // la ville est à quatre mètres au moins au-dessus de l'eau (GROUND_MIN de STT) ; un port tombé en mer est sur une île
   const auBord = !enMer && !!bord && bord.d < 2600 && alt < 90, massif = cl(ss(.22, .48, mtn * ss(.02, .2, e)) * .62 + ss(.28, .5, e) * .18 + ss(700, 2600, b60 - a60) * .42, 0, 1), neige = ma(0, (temp - .085) / 1.3 * HK); // roche des massifs, comme vue de l'espace ; altitude des neiges éternelles au-dessus de la ville
-  const Ts = ASTRO(leg, p).Ts, base = 27 - .0068 * lat * lat, moy = cl(base + .5 * (Ts - 288) - 3.5 * mi(3.2, alt / KM), -4, 28), frais = ss(.85, .28, temp), doux = ss(.13, .26, temp);
+  const { Ts } = astro(leg, p), base = 27 - .0068 * lat * lat, moy = cl(base + .5 * (Ts - 288) - 3.5 * mi(3.2, alt / KM), -4, 28), frais = ss(.85, .28, temp), doux = ss(.13, .26, temp);
   // Le pays : hauteurs d'après le vrai relief ; bois, champs et herbe rase d'après l'humidité et la température ; lacs des terres fraîches, humides et plates
   const cult = enMer ? .35 : ss(.40, .56, hum) * ss(.24, .42, temp) * (1 - .72 * massif) * (1 - .6 * ss(.85, 1.05, hum)), lac = ss(.56, .74, hum) * ss(.74, .40, temp) * (1 - .75 * ss(.45, .9, massif));
   const Q = { con: enMer ? mel(.7, .05, ss(.3, .85, temp)) : mel(.06, .92, frais), col: cl((b8 - a8) / 15, 8, 34), hm: enMer ? 0 : 200 + 900 * massif, dm: mel(2700, 640, ss(.38, .85, massif)), mont: enMer ? 0 : .22 + .78 * massif, sec: enMer ? .1 * ss(.7, .4, hum) : ss(.62, .40, hum), bois: (enMer ? .46 : .06 + .60 * ss(.44, .84, hum)) * doux, cult, lacs: enMer ? 0 : round(1 + 7.4 * lac), riv: enMer ? 0 : 1, mer: enMer ? 2 : bord && bord.d < 9 * KM ? 1 : 0, eol: round(4 + 9 * ss(.7, .2, massif)), neige };

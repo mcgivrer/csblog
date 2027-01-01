@@ -1,11 +1,10 @@
-// Basse-Lumière — copie de shared/capture-video.js du dépôt STT (capture commune, SPEC-031). Chargée au premier film.
-/* @provides __CAPTURE.video @requires __CAPTURE, __CLIP */
 /* Exécution vidéo de la capture commune (SPEC-031 § 7, lot CAP1), appelée par la poignée de capture.js seulement.
-   A : image par image (host.step), encodeur de __CLIP · B : MediaRecorder sur la toile · C : encodeur de __CLIP au rythme
+   A : image par image (host.step), encodeur de CLIP · B : MediaRecorder sur la toile · C : encodeur de CLIP au rythme
    de l'horloge. Replis : A → B sans son, C → B. Au chargement, rien n'est créé ni écouté. */
-(function(){
-'use strict';
-const core = window.__CAPTURE.core, FPS = 30, WARM = 3, STALL = 10000;   /* STALL : ms sans image avant de couper (chemin C) */
+import { CAPTURE } from './capture.js';
+import { CLIP } from './clip.js';
+
+const core = CAPTURE.core, FPS = 30, WARM = 3, STALL = 10000;   /* STALL : ms sans image avant de couper (chemin C) */
 const WEBM = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'], MP4 = ['video/mp4'];
 let probed = null, known = null, job = null;
 
@@ -15,7 +14,7 @@ const ios = () => core.isIOS(navigator.userAgent, navigator.platform, navigator.
 /* ---------- ce que sait le navigateur ---------- */
 async function probe(canvas){
   let webcodecs = null;
-  if(window.__CLIP && window.VideoEncoder && window.VideoFrame){
+  if(CLIP && window.VideoEncoder && window.VideoFrame){
     webcodecs = { vp9: false, vp8: false };
     for(const [name, codec] of [['vp9', 'vp09.00.31.08'], ['vp8', 'vp8']]){
       try { const r = await VideoEncoder.isConfigSupported({ codec, width: 1280, height: 720, bitrate: 5e6, framerate: FPS }); webcodecs[name] = !!(r && r.supported); }
@@ -118,7 +117,7 @@ function record(J, tracks){
     if(!blob.size) J.cap.note('encoder');
     settle(J, blob.size ? result(J, blob, mime, J.n, (performance.now() - J.t0)/1000) : null);
   };
-  rec.start();                                                    /* d'un seul bloc, comme __CLIP */
+  rec.start();                                                    /* d'un seul bloc, comme CLIP */
   J.rec = rec;
 }
 function startRecorder(J){
@@ -175,7 +174,7 @@ async function setup(J, o){
   canvas.addEventListener('webglcontextlost', J.onLost);
   if(J.path !== 'B'){
     try {
-      J.enc = await window.__CLIP.create(canvas).encoder({ width: J.w - J.w % 2, height: J.h - J.h % 2, bitrate: core.bitrate(J.w, J.h), fps: FPS });
+      J.enc = await CLIP.create(canvas).encoder({ width: J.w - J.w % 2, height: J.h - J.h % 2, bitrate: core.bitrate(J.w, J.h), fps: FPS, auteur: J.host.auteur });
     } catch(e){
       console.error(e);
       if(!toRecorder(J)) return fail(J, 'encoder');
@@ -208,9 +207,10 @@ function frame(){
   if(!J || !J.ready || J.ending || J.path !== 'A') return false;
   if(J.enc.queue > 8) return true;                                /* l'encodeur suit d'abord */
   try {
-    if(J.warm > 0) J.warm--;
-    else if(J.host.step(1/FPS) === false){ finish(J); return false; }
-    else J.drawn = true;
+    /* l'instant est posé, puis rendu quand tout est là : une partie de l'image peut venir d'ailleurs (la ville, dans son cadre) */
+    if(!J.pose && J.warm <= 0){ if(J.host.step(1/FPS) === false){ finish(J); return false; } J.pose = true; }
+    if(J.host.attend && J.host.attend()) return true;
+    if(J.pose){ J.pose = false; J.drawn = true; } else J.warm--;
     const c = J.host.canvas;
     J.host.render({ jitter: [0, 0], aperture: [0, 0], focus: J.host.focusAuto ? J.host.focusAuto() : 100, width: c.width, height: c.height, read: false });
   } catch(e){ console.error(e); J.cap.note('lost'); finish(J); }
@@ -243,5 +243,4 @@ function after(){
   } catch(e){ console.error(e); J.cap.note('encoder'); finish(J); }
 }
 
-window.__CAPTURE.video = { detect, start, frame, after, stop };
-})();
+CAPTURE.video = { detect, start, frame, after, stop };

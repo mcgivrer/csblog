@@ -1,5 +1,7 @@
 // Basse-Lumière — cœur de simulation. Aucun rendu, aucun DOM : tourne dans un Web Worker ou sous Node.
 // Unités : mètres, secondes simulées. 1 minute de jeu = 2 s simulées (journée = 48 min à vitesse x1).
+import { mulberrySuivi as rng } from './moteur/noyau/hasard.js'; // le hasard du moteur commun ; rng(graine).etat() : où en est la suite, pour la sauvegarde
+export { rng };
 import { N, P, VILLE, PLACE, OX, OZ, REF, AXE, ZA, CHOIX } from './ville.js';
 import { DRONES, DR0 } from './drones.js';
 import { AEROS, AE0, aire, loin, toit, CREUX, DESSUS } from './aeros.js';
@@ -52,7 +54,6 @@ const FIRST = 'Aïcha,Kenji,Mara,Ilan,Noor,Teodor,Yuki,Sacha,Inès,Dae,Lucia,Oma
 const LAST = 'Delmas,Tanaka,Okafor,Vasquez,Lindqvist,Haddad,Moreau,Nguyen,Petrov,Sato,Benali,Kowalski,Rossi,Mbaye,Fontaine,Park,Ivanov,Costa,Marchal,Yildiz,Singh,Leroux,Osei,Novak,Arnaud,Kimura,Reyes,Weber,Traoré,Lemaire,Chen,Duval'.split(',');
 const JOBS = [[], ['analyste', 'comptable', 'spécialiste réseau', 'juriste', 'vigile'], ['aux fourneaux', 'en salle', 'à la plonge'], ['derrière le bar', 'DJ', 'à la sécurité', 'en salle'], ['à la soudure', 'à la presse', 'mécano', 'chimiste']];
 
-export function rng(a) { const f = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.etat = () => a | 0; return f; }
 export const nodeX = u => (u >> 1) * P + (u & 1 ? H : -H);
 
 // Feux : cycle de 40 s. axis 0 = circulation selon X, 1 = selon Z. Renvoie [vert, secondes écoulées dans la phase]

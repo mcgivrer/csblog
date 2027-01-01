@@ -1,10 +1,11 @@
-// Basse-Lumière — les passages. D'une ville à l'autre ou d'un lieu à l'autre, des nuages se ferment, la scène change dessous, puis tout se rouvre. Le moteur est celui de STT (cyber/transition-ville.js, copié par outils/stt.mjs) : dix manières de rouvrir, une autre à chaque fois.
+// Basse-Lumière — les passages. D'une ville à l'autre ou d'un lieu à l'autre, des nuages se ferment, la scène change dessous, puis tout se rouvre. Le moteur est commun avec STT (moteur/scenes/transition-ville.js) : dix manières de rouvrir, une autre à chaque fois.
 // Adresse : ?transition=<nom> en choisit une, ?transition=0 n'en joue aucune. Mouvement réduit : un simple fondu. La ville posée en décor dans une autre page n'en a aucune : c'est à cette page de choisir.
 // Ici, ce que le jeu (arrivee.js) et la visite (vitrine.js) ont en commun.
-import './cyber/transition-ville.js';
+import { TRANSVILLE } from './moteur/scenes/transition-ville.js';
+import { lis, garde } from './moteur/interface/reserve.js';
 
-const Q = new URLSearchParams(location.search).get('transition'), sac = { lire: () => localStorage.getItem('bl.transition'), ecrire: x => localStorage.setItem('bl.transition', x) };
-export const TV = self.__TRANSVILLE, COUPE = !TV || Q === '0', DOUX = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const Q = new URLSearchParams(location.search).get('transition'), sac = { lire: () => lis('bl.transition'), ecrire: x => garde('bl.transition', x) };
+export const TV = TRANSVILLE, COUPE = Q === '0', DOUX = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const tirer = () => Q === 'fondu' || TV.LISTE.some(f => f.id === Q) ? Q : DOUX ? 'fondu' : TV.tirer(sac);
 // Part de la transition où le nom est entièrement percé, et où rien d'autre ne s'est encore ouvert
 export const REPOS = { traversee: .33, crue: .35, sas: .37, iris: .24, buee: .35, nuages: .37, neon: .395, trame: .35, arrivees: .45, eclats: .35, fondu: .5 };

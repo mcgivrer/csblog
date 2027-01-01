@@ -1,16 +1,13 @@
-// Basse-Lumière — copie de shared/clip.js du dépôt STT (capture commune, SPEC-031), au nom inscrit dans le fichier vidéo près. Chargée au premier film.
-/* @provides __CLIP */
 /* =====================================================================
-   EXPORT DE CLIP (lot P4) — window.__CLIP.create(canvas) → C
+   EXPORT DE CLIP (lot P4) — CLIP.create(canvas) → C (window.__CLIP dans les pages de STT)
    1. Image par image (WebCodecs) : C.encoder({ width, height, bitrate, fps }) → E ; E.add(canvas) après chaque rendu,
       horodatage exact n/fps ; E.finish() → { blob, bytes, frames, ms }. Le rendu peut être plus lent que le temps réel :
       le clip reste fluide (30 i/s). Conteneur WebM écrit ici (en-tête EBML, durée, grappes, index).
    2. Repli temps réel (MediaRecorder sur captureStream(0)) : C.live.start({ bitrate }) · C.live.frame() · C.live.stop().
    Voir docs/SPEC-P4-lecteur.md.
    ===================================================================== */
-(function(){
-'use strict';
-const CL = window.__CLIP = {};
+const CL = {};
+export { CL as CLIP };
 
 /* ---------- WebM (EBML) minimal : une piste vidéo, grappes à chaque image clé, index ---------- */
 const u8 = a => a instanceof Uint8Array ? a : new Uint8Array(a);
@@ -28,7 +25,7 @@ function float(id, v){ const b = new Uint8Array(8); new DataView(b.buffer).setFl
 function str(id, s){ return el(id, [Array.from(s, c => c.charCodeAt(0) & 0x7f)]); }
 CL.mux = function(chunks, o){
   const head = el(0x1A45DFA3, [...uint(0x4286, 1), ...uint(0x42F7, 1), ...uint(0x42F2, 4), ...uint(0x42F3, 8), ...str(0x4282, 'webm'), ...uint(0x4287, 4), ...uint(0x4285, 2)]);
-  const info = el(0x1549A966, [...uint(0x2AD7B1, 1e6), ...float(0x4489, o.durationMs), ...str(0x4D80, 'basse-lumiere'), ...str(0x5741, 'basse-lumiere')]);
+  const info = el(0x1549A966, [...uint(0x2AD7B1, 1e6), ...float(0x4489, o.durationMs), ...str(0x4D80, o.auteur || 'voyage-spatial'), ...str(0x5741, o.auteur || 'voyage-spatial')]);
   const tracks = el(0x1654AE6B, el(0xAE, [...uint(0xD7, 1), ...uint(0x73C5, 1), ...uint(0x83, 1), ...str(0x86, o.codecId), ...uint(0x23E383, 1e9/o.fps),
     ...el(0xE0, [...uint(0xB0, o.width), ...uint(0xBA, o.height)])]));
   const clusters = [], cues = []; let pos = total(info) + total(tracks), cur = null;
@@ -84,7 +81,7 @@ CL.create = function(canvas){
       async finish(){
         await enc.flush(); enc.close(); if(err) throw err;
         const durationMs = n*1000/o.fps;
-        const blob = CL.mux(chunks, { width: o.width, height: o.height, fps: o.fps, codecId: p.codecId, durationMs });
+        const blob = CL.mux(chunks, { width: o.width, height: o.height, fps: o.fps, codecId: p.codecId, durationMs, auteur: o.auteur });
         return { blob, bytes: blob.size, frames: n, ms: durationMs, mime: 'video/webm;codecs=' + (p.codecId === 'V_VP9' ? 'vp9' : 'vp8') };
       },
       abort(){ try{ enc.close(); }catch(e){} }
@@ -117,4 +114,3 @@ CL.create = function(canvas){
   };
   return C;
 };
-})();

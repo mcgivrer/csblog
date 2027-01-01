@@ -7,6 +7,7 @@ import { ico, barre } from './icones.js';
 import { objectif } from './allee.js';
 import { makeTirage } from './tirage.js';
 import { makeFilm } from './film.js';
+import { lisObjet, complete, garde as range } from './moteur/interface/reserve.js';
 
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), CLE = 'basse-lumiere-photo', R0 = 12, CORPS = .40; // rayon permis autour du coursier ; distance gardée avec les gens
 const FMT = { ecran: ['Écran', 0], large: ['16:9', 16 / 9], carre: ['1:1', 1], portrait: ['4:5', 4 / 5], haut: ['9:16', 9 / 16] }, FSTOP = [0, 16, 11, 8, 5.6, 4, 2.8, 2, 1.4], NVUES = [16, 32, 64, 128], DUREES = [[0, 'Libre'], [10, '10 s'], [20, '20 s'], [30, '30 s'], [60, '1 min']], fr = (v, n = 1) => v.toFixed(n).replace('.', ','), poids = o => o < 1e5 ? Math.ceil(o / 1e3) + ' Ko' : fr(o / 1e6) + ' Mo';
@@ -34,7 +35,7 @@ export function makeModePhoto(X) {
   const { ren, cam, cine, S, me, W, U, oeil } = X, vrai = performance.now.bind(performance), $ = i => document.getElementById(i);
   let on = false, decal = 0, gel = 0, horloge = false, sortir = false, sale = false, repos = 0, tPrec = 0, file = [], av = null, tir = null, el = null, phs = null, V = { ...DEPART }, dom = { k: 'rue' }, corps = [], touches = {}, clef = '', souris = 'souris';
   let faites = 0, prise = null, grand = false, base = 1, cadre = [0, 0, 1, 1, 1], voile = null, photo = null, rec = null, tourner = false, serie = new Map(), marge = .22, centreT = 0, montre = 0, rythme = 16, vif = 0, aide = '';
-  const P = { n: 32, taille: 1, f: 0, grille: false, duree: 0, son: true }; try { const o = JSON.parse(localStorage.getItem(CLE) || '{}'); for (const k in P) if (typeof o[k] === typeof P[k]) P[k] = o[k]; if (!NVUES.includes(P.n)) P.n = 32; if (!FSTOP.includes(P.f)) P.f = 0; P.taille = P.taille === 2 ? 2 : 1; } catch { } const retient = () => { try { localStorage.setItem(CLE, JSON.stringify(P)); } catch { } };
+  const P = complete({ n: 32, taille: 1, f: 0, grille: false, duree: 0, son: true }, lisObjet(CLE)); if (!NVUES.includes(P.n)) P.n = 32; if (!FSTOP.includes(P.f)) P.f = 0; P.taille = P.taille === 2 ? 2 : 1; const retient = () => range(CLE, JSON.stringify(P));
   // --- caméra : position, lacet et tangage du regard, roulis, focale (24 × 36). Sujet : la personne que l'on photographie, vous au départ ; foyer : le point net ; pivot : ce autour de quoi l'on tourne
   const C = { p: [0, 0, 0], y: 0, t: 0, r: 0, foc: 20 }, sujet = { id: -3, p: null, q: null, L: 3 }, foyer = { k: 'sujet', p: null }, pivot = () => foyer.k === 'touche' ? foyer.p : sujet.p, E = new THREE.Euler(0, 0, 0, 'YXZ');
   const axe = (y = C.y, t = C.t) => [Math.sin(y) * Math.cos(t), Math.sin(t), Math.cos(y) * Math.cos(t)], droite = () => [-Math.cos(C.y), 0, Math.sin(C.y)], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], moins = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

@@ -2,10 +2,12 @@
    Moteur du véhicule joué, circulation et sirènes, boutiques, passants, météo, musique synthwave composée en temps réel.
    Le module ne connaît ni la ville ni le rendu : l'hôte lui donne, à chaque image, un instantané (update) et des événements (event).
    Il tourne aussi sur un OfflineAudioContext (tests, rendu de captures sonores) : voir opts.ctx. */
+import { hashStr } from '../moteur/noyau/hasard.js';
+
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const hash01 = s => { s = String(s); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100003) / 100003; };
+const hash01 = s => (hashStr(String(s)) % 100003) / 100003;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
